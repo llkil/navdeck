@@ -474,6 +474,8 @@ const PREFERENCE_VALUE_SCHEMAS: Record<string, z.ZodSchema> = {
   cardStatusBadge: z.boolean(),
   /** 卡片外观风格 */
   cardStyle: z.enum(['glass', 'elevated', 'flat']),
+  /** 首页分类筛选条显示模式 */
+  categoryFilterMode: z.enum(['auto', 'always', 'off']),
   /** 版本更新检测开关（关闭后不再请求 GitHub） */
   versionCheckEnabled: z.boolean(),
   /** 端口助手地址复制格式 */

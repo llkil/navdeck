@@ -8,9 +8,10 @@ import {
   preferencesUpdateSchema,
   validatePreferenceValue,
 } from '@/lib/validation';
-import type { CardStyle, NetworkMode } from '@/types';
+import type { CardStyle, CategoryFilterMode, NetworkMode } from '@/types';
 import {
   CARD_STYLE_DEFAULT,
+  CATEGORY_FILTER_MODE_DEFAULT,
   FONT_SIZE_DEFAULT,
   WALLPAPER_SCRIM_DEFAULT,
 } from '@/types';
@@ -33,6 +34,7 @@ export const GET = withAuth(async () => {
     cardSimpleMode,
     cardStatusBadge,
     cardStyle,
+    categoryFilterMode,
     wallpaperScrim,
     portAddressFormat,
     portCustomIp,
@@ -45,6 +47,10 @@ export const GET = withAuth(async () => {
     getUserPreference<boolean>('cardSimpleMode', false),
     getUserPreference<boolean>('cardStatusBadge', true),
     getUserPreference<CardStyle>('cardStyle', CARD_STYLE_DEFAULT),
+    getUserPreference<CategoryFilterMode>(
+      'categoryFilterMode',
+      CATEGORY_FILTER_MODE_DEFAULT,
+    ),
     getUserPreference<unknown>('wallpaperScrim', WALLPAPER_SCRIM_DEFAULT),
     getUserPreference<'port' | 'ip-port' | 'url'>(
       'portAddressFormat',
@@ -65,6 +71,10 @@ export const GET = withAuth(async () => {
       cardStyle === 'glass' || cardStyle === 'flat'
         ? cardStyle
         : CARD_STYLE_DEFAULT,
+    categoryFilterMode:
+      categoryFilterMode === 'always' || categoryFilterMode === 'off'
+        ? categoryFilterMode
+        : CATEGORY_FILTER_MODE_DEFAULT,
     wallpaperScrim:
       typeof wallpaperScrim === 'number'
         ? wallpaperScrim

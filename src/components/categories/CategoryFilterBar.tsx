@@ -29,7 +29,7 @@ export function CategoryFilterBar({
   activeId,
   onChange,
 }: CategoryFilterBarProps) {
-  if (items.length <= 1) return null;
+  if (total === 0) return null;
   const chips = [
     { id: 'all', name: '全部', color: null, count: total },
     ...items,

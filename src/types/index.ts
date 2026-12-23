@@ -23,6 +23,27 @@ export const CARD_STYLE_OPTIONS: {
   { value: 'flat', label: '扁平', description: '无阴影细描边，清爽极简' },
 ];
 
+/** 首页分类筛选条显示模式：auto 仅多分类时 / always 始终 / off 关闭 */
+export type CategoryFilterMode = 'auto' | 'always' | 'off';
+export const CATEGORY_FILTER_MODE_DEFAULT: CategoryFilterMode = 'auto';
+export const CATEGORY_FILTER_MODE_OPTIONS: {
+  value: CategoryFilterMode;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: 'auto',
+    label: '多分类时',
+    description: '有 2 个及以上分类才显示筛选条',
+  },
+  {
+    value: 'always',
+    label: '始终显示',
+    description: '即使只有「未分类」也显示筛选条',
+  },
+  { value: 'off', label: '关闭', description: '隐藏首页分类筛选条' },
+];
+
 /** 内置搜索引擎 key（5 个常驻，定义见 src/lib/search-engines.ts） */
 export type BuiltinSearchEngine =
   | 'google'

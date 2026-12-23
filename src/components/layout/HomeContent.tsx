@@ -24,6 +24,7 @@ import {
   CARD_SIMPLE_MODE_EVENT,
   CARD_STATUS_BADGE_EVENT,
   CARD_STYLE_EVENT,
+  CATEGORY_FILTER_MODE_EVENT,
 } from '@/components/layout/card-view-events';
 import { EDIT_MODE_CHANGE_EVENT } from '@/components/layout/edit-mode-event';
 import { useBatchDeleteCards } from '@/hooks/useBatchDeleteCards';
@@ -34,11 +35,18 @@ import { useExternalDrop } from '@/hooks/useExternalDrop';
 import { useExternalPaste } from '@/hooks/useExternalPaste';
 import { useUndoableDelete } from '@/hooks/useUndoableDelete';
 import { isCategoryDroppableId } from '@/lib/category-droppable';
+import { shouldShowCategoryFilter } from '@/lib/category-filter';
 import { NETWORK_MODE_CHANGE_EVENT } from '@/lib/network-mode';
 import { cardPendingDeletes } from '@/lib/pending-delete';
 import { ApiError } from '@/lib/request/ApiError';
 import { cardsApi } from '@/services/cards';
-import type { Card, CardStyle, Category, NetworkMode } from '@/types';
+import type {
+  Card,
+  CardStyle,
+  Category,
+  CategoryFilterMode,
+  NetworkMode,
+} from '@/types';
 
 /**
  * 卡片拖拽碰撞检测：指针命中优先
@@ -101,6 +109,8 @@ interface HomeContentProps {
   cardStatusBadge: boolean;
   /** 卡片外观风格（SSR 初始值） */
   cardStyle: CardStyle;
+  /** 首页分类筛选条显示模式（SSR 初始值） */
+  categoryFilterMode: CategoryFilterMode;
 }
 
 /**
@@ -118,6 +128,7 @@ export function HomeContent({
   cardSimpleMode,
   cardStatusBadge,
   cardStyle: initialCardStyle,
+  categoryFilterMode: initialCategoryFilterMode,
 }: HomeContentProps) {
   const [modal, dispatchModal] = useReducer(editModalReducer, {
     mode: 'closed',
@@ -138,6 +149,9 @@ export function HomeContent({
     useState<NetworkMode>(initialNetworkMode);
   // 卡片外观风格（外观设置切换后即时预览）
   const [cardStyle, setCardStyle] = useState<CardStyle>(initialCardStyle);
+  // 分类筛选条显示模式（设置切换后即时生效）
+  const [categoryFilterMode, setCategoryFilterMode] =
+    useState<CategoryFilterMode>(initialCategoryFilterMode);
   // 分类快速筛选：all | 分类 id | unclassified
   const [activeCategory, setActiveCategory] = useState('all');
   const showToast = useToast();
@@ -211,6 +225,19 @@ export function HomeContent({
     return () => window.removeEventListener(CARD_STYLE_EVENT, handler);
   }, []);
 
+  // 分类筛选条显示模式切换事件
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<CategoryFilterMode>).detail;
+      if (detail === 'auto' || detail === 'always' || detail === 'off') {
+        setCategoryFilterMode(detail);
+      }
+    };
+    window.addEventListener(CATEGORY_FILTER_MODE_EVENT, handler);
+    return () =>
+      window.removeEventListener(CATEGORY_FILTER_MODE_EVENT, handler);
+  }, []);
+
   const effectiveNetworkMode: NetworkMode =
     networkMode === 'auto' ? autoNetworkMode : networkMode;
 
@@ -250,14 +277,15 @@ export function HomeContent({
   ];
   // 编辑/批量模式下必须展示全部分类，避免拖拽或全选缺失目标
   const filterEnabled = !reorderMode && !batch.active;
+  // auto：多分类才显示；always：始终显示；off：关闭
+  const filterVisible =
+    filterEnabled &&
+    shouldShowCategoryFilter(categoryFilterMode, filterItems.length);
   const activeFilterValid =
     activeCategory === 'all' ||
     filterItems.some((item) => item.id === activeCategory);
-  const effectiveFilter = filterEnabled
-    ? activeFilterValid
-      ? activeCategory
-      : 'all'
-    : 'all';
+  const effectiveFilter =
+    filterVisible && activeFilterValid ? activeCategory : 'all';
   const visibleCategories =
     effectiveFilter === 'all'
       ? localCategories
@@ -359,7 +387,7 @@ export function HomeContent({
     >
       {hasCards || reorderMode ? (
         <div data-card-style={cardStyle} className="card-style-shell">
-          {filterEnabled && (
+          {filterVisible && (
             <CategoryFilterBar
               items={filterItems}
               total={allCardIds.length}

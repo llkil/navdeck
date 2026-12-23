@@ -38,6 +38,8 @@ export interface Preferences {
   cardStatusBadge: boolean;
   /** 卡片外观风格（毛玻璃 / 立体 / 扁平） */
   cardStyle: 'glass' | 'elevated' | 'flat';
+  /** 首页分类筛选条显示模式 */
+  categoryFilterMode: 'auto' | 'always' | 'off';
   /** 版本更新检测开关（关闭后不再请求 GitHub Releases） */
   versionCheckEnabled: boolean;
   /** 端口助手地址复制格式（'port' | 'ip-port' | 'url'） */

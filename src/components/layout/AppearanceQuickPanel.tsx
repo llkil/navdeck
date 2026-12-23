@@ -7,6 +7,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { X } from 'lucide-react';
 import { CardStatusBadgeSetting } from '@/components/settings/CardStatusBadgeSetting';
+import { CategoryFilterSetting } from '@/components/settings/CategoryFilterSetting';
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { ThemeForm } from '@/components/settings/ThemeForm';
 import { ViewDisplaySetting } from '@/components/settings/ViewDisplaySetting';
@@ -14,6 +15,7 @@ import { WallpaperManager } from '@/components/settings/WallpaperManager';
 import { DIALOG_WIDTH } from '@/lib/design-tokens';
 import type {
   CardStyle,
+  CategoryFilterMode,
   FontSizePreference,
   Wallpaper,
   WallpaperPreferences,
@@ -27,6 +29,7 @@ export interface AppearancePanelData {
   fontSize: FontSizePreference;
   cardStatusBadge: boolean;
   cardStyle: CardStyle;
+  categoryFilterMode: CategoryFilterMode;
 }
 
 interface AppearanceQuickPanelProps {
@@ -81,6 +84,7 @@ export function AppearanceQuickPanel({
               initialFontSize={data.fontSize}
               initialCardStyle={data.cardStyle}
             >
+              <CategoryFilterSetting initialMode={data.categoryFilterMode} />
               <CardStatusBadgeSetting initialEnabled={data.cardStatusBadge} />
             </ThemeForm>
             <SettingsSection

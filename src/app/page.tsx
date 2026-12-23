@@ -13,6 +13,7 @@ import { WidgetBar } from '@/components/layout/WidgetBar';
 import { SearchBox } from '@/components/search/SearchBox';
 import { getBrandConfig } from '@/lib/brand';
 import { normalizeCardStyle } from '@/lib/card-style';
+import { normalizeCategoryFilterMode } from '@/lib/category-filter';
 import { prisma } from '@/lib/db';
 import { normalizeFontSize } from '@/lib/font-size';
 import { resolveAutoNetworkMode } from '@/lib/network-mode';
@@ -60,6 +61,7 @@ export default async function HomePage() {
     cardSimpleMode,
     cardStatusBadge,
     cardStyle,
+    categoryFilterMode,
     usingDefaultPassword,
     wallpaperScrim,
     rawFontSize,
@@ -93,6 +95,8 @@ export default async function HomePage() {
     getUserPreference<boolean>('cardStatusBadge', true),
     // 卡片外观风格（SSR 初始值，避免客户端闪烁）
     getUserPreference<unknown>('cardStyle', 'elevated'),
+    // 分类筛选条显示模式（SSR 初始值）
+    getUserPreference<unknown>('categoryFilterMode', 'auto'),
     // 默认密码检测（安全提示横幅）
     isUsingDefaultPassword(),
     // 壁纸遮罩强度（外观设置可调）
@@ -144,6 +148,8 @@ export default async function HomePage() {
   }));
 
   const normalizedCardStyle = normalizeCardStyle(cardStyle);
+  const normalizedCategoryFilterMode =
+    normalizeCategoryFilterMode(categoryFilterMode);
 
   // 自动模式：按访问面板时的 Host 决定卡片默认走内网还是外网。
   // 反代通常通过 x-forwarded-host 透传原始域名，优先使用它。
@@ -178,6 +184,7 @@ export default async function HomePage() {
               fontSize: normalizeFontSize(rawFontSize),
               cardStatusBadge,
               cardStyle: normalizedCardStyle,
+              categoryFilterMode: normalizedCategoryFilterMode,
             } satisfies AppearancePanelData
           }
         />
@@ -201,6 +208,7 @@ export default async function HomePage() {
             cardSimpleMode={cardSimpleMode}
             cardStatusBadge={cardStatusBadge}
             cardStyle={normalizedCardStyle}
+            categoryFilterMode={normalizedCategoryFilterMode}
           />
         </VStack>
       </AppShell>
