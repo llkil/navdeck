@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api';
 import { prisma } from '@/lib/db';
-import { probeUrl, resolveAutoUrl } from '@/lib/network';
+import { probeUrlDetailed, resolveAutoUrl } from '@/lib/network';
 import { getUserPreference } from '@/lib/preferences';
 import type { CardStatus, CardStatusResult, NetworkMode } from '@/types';
 
@@ -27,27 +27,31 @@ export const GET = withAuth(async (_session, _req, ctx) => {
   const mode = await getUserPreference<NetworkMode>('networkMode', 'auto');
 
   let status: CardStatus;
+  let latencyMs: number | null = null;
 
   if (mode === 'internal') {
-    const ok = await probeUrl(card.internalUrl, 3000);
-    status = ok ? 'online' : 'offline';
+    const probe = await probeUrlDetailed(card.internalUrl, 3000);
+    status = probe.ok ? 'online' : 'offline';
+    latencyMs = probe.ok ? probe.latencyMs : null;
   } else if (mode === 'external') {
-    const ok = await probeUrl(card.externalUrl, 3000);
-    status = ok ? 'online' : 'offline';
+    const probe = await probeUrlDetailed(card.externalUrl, 3000);
+    status = probe.ok ? 'online' : 'offline';
+    latencyMs = probe.ok ? probe.latencyMs : null;
   } else {
     // auto: 并行探测两个 URL
     const [internal, external] = await Promise.all([
-      probeUrl(card.internalUrl, 3000),
-      probeUrl(card.externalUrl, 3000),
+      probeUrlDetailed(card.internalUrl, 3000),
+      probeUrlDetailed(card.externalUrl, 3000),
     ]);
-    const resolved = resolveAutoUrl(card, { internal, external });
-    status =
-      (resolved.source === 'external' && external) ||
-      (resolved.source === 'internal' && internal)
-        ? 'online'
-        : 'offline';
+    const resolved = resolveAutoUrl(card, {
+      internal: internal.ok,
+      external: external.ok,
+    });
+    const chosen = resolved.source === 'external' ? external : internal;
+    status = chosen.ok ? 'online' : 'offline';
+    latencyMs = status === 'online' ? chosen.latencyMs : null;
   }
 
-  const result: CardStatusResult = { id: card.id, status };
+  const result: CardStatusResult = { id: card.id, status, latencyMs };
   return NextResponse.json(result);
 });

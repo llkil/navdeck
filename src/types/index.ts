@@ -6,6 +6,62 @@ export type NetworkMode = 'auto' | 'internal' | 'external';
 /** 主题模式 */
 export type ThemeMode = 'light' | 'dark' | 'system';
 
+/** 全局界面字体风格（使用系统字体栈，无需额外字体文件） */
+export type FontFamilyPreference = 'default' | 'rounded' | 'serif' | 'mono';
+export const FONT_FAMILY_DEFAULT: FontFamilyPreference = 'default';
+export const FONT_FAMILY_OPTIONS: {
+  value: FontFamilyPreference;
+  label: string;
+  description: string;
+  sample: string;
+}[] = [
+  {
+    value: 'default',
+    label: '默认',
+    description: '系统无衬线，清晰通用',
+    sample: 'Aa 导航',
+  },
+  {
+    value: 'rounded',
+    label: '圆润',
+    description: '圆角字形，轻快柔和',
+    sample: 'Aa 导航',
+  },
+  {
+    value: 'serif',
+    label: '衬线',
+    description: '宋体 / Georgia，书卷感',
+    sample: 'Aa 导航',
+  },
+  {
+    value: 'mono',
+    label: '等宽',
+    description: '等宽字形，极客风',
+    sample: 'Aa 导航',
+  },
+];
+
+/** 动态氛围背景（纯 CSS 光影，不依赖外部图片） */
+export type AmbientBackground = 'none' | 'aurora' | 'dusk';
+export const AMBIENT_BACKGROUND_DEFAULT: AmbientBackground = 'none';
+export const AMBIENT_BACKGROUND_OPTIONS: {
+  value: AmbientBackground;
+  label: string;
+  description: string;
+}[] = [
+  { value: 'none', label: '关闭', description: '使用纯色或自定义壁纸背景' },
+  {
+    value: 'aurora',
+    label: '极光流光',
+    description: '缓慢流动的冷色极光，适合深色模式',
+  },
+  {
+    value: 'dusk',
+    label: '暮色星云',
+    description: '暖紫粉渐变光晕，适合浅色与深色',
+  },
+];
+
 /** 卡片外观风格（glass 毛玻璃 / elevated 立体 / flat 扁平） */
 export type CardStyle = 'glass' | 'elevated' | 'flat';
 export const CARD_STYLE_DEFAULT: CardStyle = 'elevated';
@@ -205,6 +261,8 @@ export interface QbittorrentStats {
 export interface CardStatusResult {
   id: string;
   status: CardStatus;
+  /** 可达时的探测耗时（毫秒）；离线或未探测为 null */
+  latencyMs?: number | null;
 }
 
 /** 卡片拖拽重排项 */

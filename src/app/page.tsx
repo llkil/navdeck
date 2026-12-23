@@ -11,10 +11,12 @@ import { HomeClock } from '@/components/layout/HomeClock';
 import { HomeContent } from '@/components/layout/HomeContent';
 import { WidgetBar } from '@/components/layout/WidgetBar';
 import { SearchBox } from '@/components/search/SearchBox';
+import { normalizeAmbientBackground } from '@/lib/ambient-background';
 import { getBrandConfig } from '@/lib/brand';
 import { normalizeCardStyle } from '@/lib/card-style';
 import { normalizeCategoryFilterMode } from '@/lib/category-filter';
 import { prisma } from '@/lib/db';
+import { normalizeFontFamily } from '@/lib/font-family';
 import { normalizeFontSize } from '@/lib/font-size';
 import { resolveAutoNetworkMode } from '@/lib/network-mode';
 import { getUserPreference } from '@/lib/preferences';
@@ -60,6 +62,9 @@ export default async function HomePage() {
     engines,
     cardSimpleMode,
     cardStatusBadge,
+    cardLatency,
+    rawFontFamily,
+    rawAmbientBackground,
     cardStyle,
     categoryFilterMode,
     usingDefaultPassword,
@@ -93,6 +98,12 @@ export default async function HomePage() {
     getUserPreference<boolean>('cardSimpleMode', false),
     // 卡片状态徽章显隐（SSR 初始值，避免客户端闪烁）
     getUserPreference<boolean>('cardStatusBadge', true),
+    // 卡片延迟徽章显隐（SSR 初始值）
+    getUserPreference<boolean>('cardLatency', true),
+    // 界面字体风格（SSR 初始值）
+    getUserPreference<unknown>('fontFamily', 'default'),
+    // 动态背景（SSR 初始值）
+    getUserPreference<unknown>('ambientBackground', 'none'),
     // 卡片外观风格（SSR 初始值，避免客户端闪烁）
     getUserPreference<unknown>('cardStyle', 'elevated'),
     // 分类筛选条显示模式（SSR 初始值）
@@ -150,6 +161,9 @@ export default async function HomePage() {
   const normalizedCardStyle = normalizeCardStyle(cardStyle);
   const normalizedCategoryFilterMode =
     normalizeCategoryFilterMode(categoryFilterMode);
+  const normalizedFontFamily = normalizeFontFamily(rawFontFamily);
+  const normalizedAmbientBackground =
+    normalizeAmbientBackground(rawAmbientBackground);
 
   // 自动模式：按访问面板时的 Host 决定卡片默认走内网还是外网。
   // 反代通常通过 x-forwarded-host 透传原始域名，优先使用它。
@@ -164,6 +178,7 @@ export default async function HomePage() {
         wallpapers={wallpapers}
         preferences={wallpaperPreferences}
         scrim={wallpaperScrimValue}
+        ambientBackground={normalizedAmbientBackground}
       />
       <AppShell
         contentPadding={4}
@@ -182,9 +197,12 @@ export default async function HomePage() {
               wallpaperPreferences,
               wallpaperScrim: wallpaperScrimValue,
               fontSize: normalizeFontSize(rawFontSize),
+              fontFamily: normalizedFontFamily,
               cardStatusBadge,
+              cardLatency,
               cardStyle: normalizedCardStyle,
               categoryFilterMode: normalizedCategoryFilterMode,
+              ambientBackground: normalizedAmbientBackground,
             } satisfies AppearancePanelData
           }
         />
@@ -207,6 +225,7 @@ export default async function HomePage() {
             autoNetworkMode={autoNetworkMode}
             cardSimpleMode={cardSimpleMode}
             cardStatusBadge={cardStatusBadge}
+            cardLatency={cardLatency}
             cardStyle={normalizedCardStyle}
             categoryFilterMode={normalizedCategoryFilterMode}
           />

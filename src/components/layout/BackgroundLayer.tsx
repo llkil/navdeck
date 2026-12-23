@@ -1,9 +1,11 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { AMBIENT_BACKGROUND_EVENT } from '@/components/layout/card-view-events';
 import { useTheme } from '@/hooks/useTheme';
 import { findWallpaper } from '@/lib/wallpaper-client';
 import {
+  type AmbientBackground,
   WALLPAPER_SCRIM_MAX,
   WALLPAPER_SCRIM_MIN,
   type Wallpaper,
@@ -15,6 +17,8 @@ interface BackgroundLayerProps {
   preferences: WallpaperPreferences;
   /** 遮罩强度 0-80（百分比），由调用方归一化 */
   scrim: number;
+  /** 动态氛围背景（SSR 初始值） */
+  ambientBackground?: AmbientBackground;
 }
 
 /**
@@ -47,22 +51,33 @@ function useMounted(): boolean {
 /**
  * 主页背景层
  *
- * 渲染一个 fixed 定位 div 覆盖整个视口作为背景层：
- * - 不依赖 <html> 的 background（避免与浏览器主题扩展、useTheme 同步、
- *   Astryx 重置样式等冲突——之前直接设置 html 的 background-image 时
- *   视觉上不显示，疑似浏览器扩展干扰 html 元素背景）
- * - fixed + inset-0 + -z-10：覆盖整个视口，位于内容之下
- * - AppShell 内部 main 元素已通过 globals.css 设为透明，让背景层透出
- * - 50% 黑/白遮罩叠加在壁纸之上，保证前景内容可读性
- * - 无壁纸时返回 null，回退到主题默认背景色
+ * 渲染 fixed 定位层覆盖整个视口作为背景：
+ * - 动态氛围背景（极光 / 暮色）在最底层，纯 CSS 动画，可单独使用
+ * - 自定义壁纸叠在氛围层之上，遮罩保证前景内容可读性
+ * - fixed + inset-0 + 负 z-index，AppShell main 已设为透明
+ * - 无壁纸且关闭动态背景时返回 null，回退到主题默认背景色
  */
 export function BackgroundLayer({
   wallpapers,
   preferences,
   scrim,
+  ambientBackground = 'none',
 }: BackgroundLayerProps) {
   const mounted = useMounted();
   const { resolved } = useTheme();
+  const [ambient, setAmbient] = useState<AmbientBackground>(ambientBackground);
+
+  useEffect(() => {
+    setAmbient(ambientBackground);
+  }, [ambientBackground]);
+
+  useEffect(() => {
+    const handler = (event: Event) => {
+      setAmbient((event as CustomEvent<AmbientBackground>).detail);
+    };
+    window.addEventListener(AMBIENT_BACKGROUND_EVENT, handler);
+    return () => window.removeEventListener(AMBIENT_BACKGROUND_EVENT, handler);
+  }, []);
 
   // SSR 或首次 hydration 前不渲染：
   // - 服务端不知道客户端系统主题，渲染的壁纸一定不对
@@ -74,7 +89,7 @@ export function BackgroundLayer({
   // 一张图适配两种主题（light/dark 共用），只读单个 wallpaper 字段
   const wallpaper = findWallpaper(wallpapers, preferences.wallpaper);
 
-  if (!wallpaper) {
+  if (!wallpaper && ambient === 'none') {
     return null;
   }
 
@@ -89,12 +104,26 @@ export function BackgroundLayer({
       : `linear-gradient(rgba(255,255,255,${strength / 100}), rgba(255,255,255,${strength / 100}))`;
 
   return (
-    <div
-      aria-hidden
-      className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat pointer-events-none"
-      style={{
-        backgroundImage: `${overlay}, url(${wallpaper.path})`,
-      }}
-    />
+    <>
+      {ambient !== 'none' && (
+        <div
+          aria-hidden
+          className={`ambient-bg ambient-bg-${ambient} fixed inset-0 -z-20 pointer-events-none overflow-hidden`}
+        >
+          <span className="ambient-blob ambient-blob-a" />
+          <span className="ambient-blob ambient-blob-b" />
+          <span className="ambient-blob ambient-blob-c" />
+        </div>
+      )}
+      {wallpaper && (
+        <div
+          aria-hidden
+          className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat pointer-events-none"
+          style={{
+            backgroundImage: `${overlay}, url(${wallpaper.path})`,
+          }}
+        />
+      )}
+    </>
   );
 }

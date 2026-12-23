@@ -1,7 +1,9 @@
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { validateBody, withAuth } from '@/lib/api';
+import { normalizeAmbientBackground } from '@/lib/ambient-background';
 import { DEFAULT_BRAND_CONFIG, getBrandConfig } from '@/lib/brand';
+import { normalizeFontFamily } from '@/lib/font-family';
 import { normalizeFontSize } from '@/lib/font-size';
 import { getUserPreference, setUserPreference } from '@/lib/preferences';
 import {
@@ -33,6 +35,9 @@ export const GET = withAuth(async () => {
     brand,
     cardSimpleMode,
     cardStatusBadge,
+    cardLatency,
+    rawFontFamily,
+    rawAmbientBackground,
     cardStyle,
     categoryFilterMode,
     wallpaperScrim,
@@ -46,6 +51,9 @@ export const GET = withAuth(async () => {
     getBrandConfig(),
     getUserPreference<boolean>('cardSimpleMode', false),
     getUserPreference<boolean>('cardStatusBadge', true),
+    getUserPreference<boolean>('cardLatency', true),
+    getUserPreference<unknown>('fontFamily', 'default'),
+    getUserPreference<unknown>('ambientBackground', 'none'),
     getUserPreference<CardStyle>('cardStyle', CARD_STYLE_DEFAULT),
     getUserPreference<CategoryFilterMode>(
       'categoryFilterMode',
@@ -67,6 +75,9 @@ export const GET = withAuth(async () => {
     brand: brand ?? DEFAULT_BRAND_CONFIG,
     cardSimpleMode,
     cardStatusBadge,
+    cardLatency,
+    fontFamily: normalizeFontFamily(rawFontFamily),
+    ambientBackground: normalizeAmbientBackground(rawAmbientBackground),
     cardStyle:
       cardStyle === 'glass' || cardStyle === 'flat'
         ? cardStyle

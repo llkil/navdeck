@@ -8,6 +8,8 @@ import type { CardStatus, CardStatusResult } from '@/types';
 
 interface UseCardStatusesResult {
   statuses: Record<string, CardStatus>;
+  /** 可达时的探测耗时（毫秒） */
+  latencies: Record<string, number | null>;
   isLoading: boolean;
   refresh: () => Promise<void>;
   /** 单卡片刷新（点击卡片时触发，乐观更新） */
@@ -41,6 +43,14 @@ export function useCardStatuses(): UseCardStatusesResult {
     return map;
   }, [data]);
 
+  const latencies = useMemo(() => {
+    const map: Record<string, number | null> = {};
+    data?.items.forEach((i: CardStatusResult) => {
+      map[i.id] = i.latencyMs ?? null;
+    });
+    return map;
+  }, [data]);
+
   const refresh = useCallback(async () => {
     await swrMutate();
   }, [swrMutate]);
@@ -55,7 +65,13 @@ export function useCardStatuses(): UseCardStatusesResult {
             if (!prev) return prev;
             return {
               items: prev.items.map((i) =>
-                i.id === cardId ? { ...i, status: result.status } : i,
+                i.id === cardId
+                  ? {
+                      ...i,
+                      status: result.status,
+                      latencyMs: result.latencyMs ?? null,
+                    }
+                  : i,
               ),
             };
           },
@@ -77,5 +93,5 @@ export function useCardStatuses(): UseCardStatusesResult {
     return () => window.removeEventListener(NETWORK_MODE_CHANGE_EVENT, handler);
   }, [swrMutate]);
 
-  return { statuses, isLoading, refresh, refreshOne };
+  return { statuses, latencies, isLoading, refresh, refreshOne };
 }

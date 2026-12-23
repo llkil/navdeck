@@ -6,6 +6,8 @@ import { IconButton } from '@astryxdesign/core/IconButton';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { X } from 'lucide-react';
+import { AmbientBackgroundSetting } from '@/components/settings/AmbientBackgroundSetting';
+import { CardLatencySetting } from '@/components/settings/CardLatencySetting';
 import { CardStatusBadgeSetting } from '@/components/settings/CardStatusBadgeSetting';
 import { CategoryFilterSetting } from '@/components/settings/CategoryFilterSetting';
 import { SettingsSection } from '@/components/settings/SettingsSection';
@@ -14,8 +16,10 @@ import { ViewDisplaySetting } from '@/components/settings/ViewDisplaySetting';
 import { WallpaperManager } from '@/components/settings/WallpaperManager';
 import { DIALOG_WIDTH } from '@/lib/design-tokens';
 import type {
+  AmbientBackground,
   CardStyle,
   CategoryFilterMode,
+  FontFamilyPreference,
   FontSizePreference,
   Wallpaper,
   WallpaperPreferences,
@@ -27,9 +31,12 @@ export interface AppearancePanelData {
   wallpaperPreferences: WallpaperPreferences;
   wallpaperScrim: number;
   fontSize: FontSizePreference;
+  fontFamily: FontFamilyPreference;
   cardStatusBadge: boolean;
+  cardLatency: boolean;
   cardStyle: CardStyle;
   categoryFilterMode: CategoryFilterMode;
+  ambientBackground: AmbientBackground;
 }
 
 interface AppearanceQuickPanelProps {
@@ -82,10 +89,15 @@ export function AppearanceQuickPanel({
             <ThemeForm
               title="主题与字体"
               initialFontSize={data.fontSize}
+              initialFontFamily={data.fontFamily}
               initialCardStyle={data.cardStyle}
             >
               <CategoryFilterSetting initialMode={data.categoryFilterMode} />
               <CardStatusBadgeSetting initialEnabled={data.cardStatusBadge} />
+              <CardLatencySetting initialEnabled={data.cardLatency} />
+              <AmbientBackgroundSetting
+                initialValue={data.ambientBackground}
+              />
             </ThemeForm>
             <SettingsSection
               title="显示"

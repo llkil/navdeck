@@ -21,6 +21,10 @@ interface SortableCardGridProps {
   simple?: boolean;
   /** 是否显示右上角状态徽章 */
   showStatus?: boolean;
+  /** 是否显示延迟徽章 */
+  showLatency?: boolean;
+  /** 卡片探测耗时映射 */
+  latencies?: Record<string, number | null>;
   /** 批量选择模式（透传给 SortableCardItem） */
   selectionMode?: boolean;
   /** 批量选择模式下已选中的卡片 id 集合 */
@@ -58,6 +62,8 @@ export function SortableCardGrid({
   onCardClick,
   simple = false,
   showStatus = true,
+  showLatency = true,
+  latencies,
   selectionMode = false,
   selectedIds,
   onToggleSelect,
@@ -208,6 +214,8 @@ export function SortableCardGrid({
                 onDelete={onDeleteCard ? () => onDeleteCard(card) : undefined}
                 simple={simple}
                 showStatus={showStatus}
+                showLatency={showLatency}
+                latencyMs={latencies?.[card.id] ?? null}
                 selectionMode={selectionMode}
                 selected={selectedIds?.has(card.id) ?? false}
                 onToggleSelect={

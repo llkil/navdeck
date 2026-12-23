@@ -1,10 +1,14 @@
 import { VStack } from '@astryxdesign/core/VStack';
+import { AmbientBackgroundSetting } from '@/components/settings/AmbientBackgroundSetting';
+import { CardLatencySetting } from '@/components/settings/CardLatencySetting';
 import { CardStatusBadgeSetting } from '@/components/settings/CardStatusBadgeSetting';
 import { CategoryFilterSetting } from '@/components/settings/CategoryFilterSetting';
 import { ThemeForm } from '@/components/settings/ThemeForm';
 import { WallpaperManager } from '@/components/settings/WallpaperManager';
+import { normalizeAmbientBackground } from '@/lib/ambient-background';
 import { normalizeCardStyle } from '@/lib/card-style';
 import { normalizeCategoryFilterMode } from '@/lib/category-filter';
+import { normalizeFontFamily } from '@/lib/font-family';
 import { normalizeFontSize } from '@/lib/font-size';
 import { getUserPreference } from '@/lib/preferences';
 import { getWallpaperPreferences, getWallpapers } from '@/lib/wallpaper';
@@ -24,7 +28,10 @@ export default async function AppearanceSettingsPage() {
     wallpapers,
     preferences,
     rawFontSize,
+    rawFontFamily,
+    rawAmbientBackground,
     cardStatusBadge,
+    cardLatency,
     cardStyle,
     categoryFilterMode,
     wallpaperScrim,
@@ -32,7 +39,10 @@ export default async function AppearanceSettingsPage() {
     getWallpapers(),
     getWallpaperPreferences(),
     getUserPreference<unknown>('fontSize', FONT_SIZE_DEFAULT),
+    getUserPreference<unknown>('fontFamily', 'default'),
+    getUserPreference<unknown>('ambientBackground', 'none'),
     getUserPreference<boolean>('cardStatusBadge', true),
+    getUserPreference<boolean>('cardLatency', true),
     getUserPreference<unknown>('cardStyle', 'elevated'),
     getUserPreference<unknown>('categoryFilterMode', 'auto'),
     getUserPreference<unknown>('wallpaperScrim', WALLPAPER_SCRIM_DEFAULT),
@@ -42,12 +52,17 @@ export default async function AppearanceSettingsPage() {
     <VStack gap={6}>
       <ThemeForm
         initialFontSize={normalizeFontSize(rawFontSize)}
+        initialFontFamily={normalizeFontFamily(rawFontFamily)}
         initialCardStyle={normalizeCardStyle(cardStyle)}
       >
         <CategoryFilterSetting
           initialMode={normalizeCategoryFilterMode(categoryFilterMode)}
         />
         <CardStatusBadgeSetting initialEnabled={cardStatusBadge} />
+        <CardLatencySetting initialEnabled={cardLatency} />
+        <AmbientBackgroundSetting
+          initialValue={normalizeAmbientBackground(rawAmbientBackground)}
+        />
       </ThemeForm>
       <WallpaperManager
         wallpapers={wallpapers}

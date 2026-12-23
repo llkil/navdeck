@@ -1,8 +1,10 @@
 import { request } from '@/lib/request/request';
 import type {
+  AmbientBackground,
   BrandConfig,
   DateItem,
   DockerStats,
+  FontFamilyPreference,
   FontSizePreference,
   ManualOccupiedPort,
   QbittorrentConfigView,
@@ -36,6 +38,12 @@ export interface Preferences {
   cardSimpleMode: boolean;
   /** 卡片状态徽章（右上角在线/离线圆点） */
   cardStatusBadge: boolean;
+  /** 卡片延迟徽章（右下角探测耗时） */
+  cardLatency: boolean;
+  /** 全局界面字体风格 */
+  fontFamily: FontFamilyPreference;
+  /** 动态氛围背景 */
+  ambientBackground: AmbientBackground;
   /** 卡片外观风格（毛玻璃 / 立体 / 扁平） */
   cardStyle: 'glass' | 'elevated' | 'flat';
   /** 首页分类筛选条显示模式 */

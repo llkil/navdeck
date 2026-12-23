@@ -23,6 +23,7 @@ import { BatchDeleteBar } from '@/components/layout/BatchDeleteBar';
 import {
   CARD_SIMPLE_MODE_EVENT,
   CARD_STATUS_BADGE_EVENT,
+  CARD_LATENCY_EVENT,
   CARD_STYLE_EVENT,
   CATEGORY_FILTER_MODE_EVENT,
 } from '@/components/layout/card-view-events';
@@ -107,6 +108,8 @@ interface HomeContentProps {
   cardSimpleMode: boolean;
   /** 卡片状态徽章显隐（SSR 初始值） */
   cardStatusBadge: boolean;
+  /** 卡片延迟徽章显隐（SSR 初始值） */
+  cardLatency: boolean;
   /** 卡片外观风格（SSR 初始值） */
   cardStyle: CardStyle;
   /** 首页分类筛选条显示模式（SSR 初始值） */
@@ -127,6 +130,7 @@ export function HomeContent({
   autoNetworkMode,
   cardSimpleMode,
   cardStatusBadge,
+  cardLatency,
   cardStyle: initialCardStyle,
   categoryFilterMode: initialCategoryFilterMode,
 }: HomeContentProps) {
@@ -144,6 +148,8 @@ export function HomeContent({
   const [simpleMode, setSimpleMode] = useState(cardSimpleMode);
   // 卡片状态徽章显隐（FloatingToolbar 切换，事件同步；SSR 初始值避免闪烁）
   const [showStatusBadge, setShowStatusBadge] = useState(cardStatusBadge);
+  // 卡片延迟徽章显隐
+  const [showLatency, setShowLatency] = useState(cardLatency);
   // 网络模式：监听工具栏切换事件，实时更新卡片链接（修复切换后必须刷新才生效）
   const [networkMode, setNetworkMode] =
     useState<NetworkMode>(initialNetworkMode);
@@ -170,7 +176,7 @@ export function HomeContent({
   } = useCardReorder(categories, unclassifiedCards);
 
   // 状态灯批量探测 + 网络模式切换重探测
-  const { statuses, refreshOne } = useCardStatuses();
+  const { statuses, latencies, refreshOne } = useCardStatuses();
 
   // 监听 FloatingToolbar 统一编辑模式开关（同时管控卡片排序态 + widget 编辑态）
   // ESC 退出由 FloatingToolbar 统一处理，此处只同步状态
@@ -199,6 +205,15 @@ export function HomeContent({
     };
     window.addEventListener(CARD_STATUS_BADGE_EVENT, handler);
     return () => window.removeEventListener(CARD_STATUS_BADGE_EVENT, handler);
+  }, []);
+
+  // 卡片延迟徽章显隐开关
+  useEffect(() => {
+    const handler = (e: Event) => {
+      setShowLatency((e as CustomEvent<boolean>).detail);
+    };
+    window.addEventListener(CARD_LATENCY_EVENT, handler);
+    return () => window.removeEventListener(CARD_LATENCY_EVENT, handler);
   }, []);
 
   // 网络模式切换事件：FloatingToolbar 切换后即时更新所有卡片链接
@@ -414,6 +429,8 @@ export function HomeContent({
               onDeleteCategory={() => handleDeleteCategory(category.id)}
               simple={simpleMode}
               showStatus={showStatusBadge}
+              showLatency={showLatency}
+              latencies={latencies}
               selectionMode={batch.active}
               selectedIds={batch.selectedIds}
               onToggleSelect={batch.toggle}
@@ -438,6 +455,8 @@ export function HomeContent({
               onAddCard={() => handleNewCard(null)}
               simple={simpleMode}
               showStatus={showStatusBadge}
+              showLatency={showLatency}
+              latencies={latencies}
               selectionMode={batch.active}
               selectedIds={batch.selectedIds}
               onToggleSelect={batch.toggle}
@@ -515,6 +534,8 @@ export function HomeContent({
               href={getCardUrl(activeCard, effectiveNetworkMode)}
               simple={simpleMode}
               showStatus={showStatusBadge}
+              showLatency={showLatency}
+              latencyMs={latencies[activeCard.id] ?? null}
             />
           </div>
         ) : null}

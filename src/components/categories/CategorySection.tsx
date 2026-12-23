@@ -27,6 +27,10 @@ interface CategorySectionProps {
   simple?: boolean;
   /** 是否显示右上角状态徽章 */
   showStatus?: boolean;
+  /** 是否显示延迟徽章 */
+  showLatency?: boolean;
+  /** 卡片探测耗时映射 */
+  latencies?: Record<string, number | null>;
   /** 批量选择模式：隐藏新建入口，卡片点击切换选中 */
   selectionMode?: boolean;
   /** 批量选择模式下已选中的卡片 id 集合 */
@@ -76,6 +80,8 @@ export function CategorySection({
   onCardClick,
   simple = false,
   showStatus = true,
+  showLatency = true,
+  latencies,
   selectionMode = false,
   selectedIds,
   onToggleSelect,
@@ -161,6 +167,8 @@ export function CategorySection({
           onCardClick={onCardClick}
           simple={simple}
           showStatus={showStatus}
+          showLatency={showLatency}
+          latencies={latencies}
           selectionMode={selectionMode}
           selectedIds={selectedIds}
           onToggleSelect={onToggleSelect}
@@ -178,6 +186,8 @@ export function CategorySection({
           onCardClick={onCardClick}
           simple={simple}
           showStatus={showStatus}
+          showLatency={showLatency}
+          latencies={latencies}
           selectionMode={selectionMode}
           selectedIds={selectedIds}
           onToggleSelect={onToggleSelect}

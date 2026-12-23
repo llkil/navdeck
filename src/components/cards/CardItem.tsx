@@ -29,6 +29,10 @@ interface CardItemProps {
   simple?: boolean;
   /** 是否显示右上角状态徽章（默认显示） */
   showStatus?: boolean;
+  /** 是否显示可达延迟徽章（默认显示） */
+  showLatency?: boolean;
+  /** 可达时的探测耗时（毫秒） */
+  latencyMs?: number | null;
   /** 批量选择模式：卡片不可交互，点击切换选中 */
   selectionMode?: boolean;
   /** 批量选择模式下是否已选中（仅 selectionMode 时使用） */
@@ -131,6 +135,8 @@ function CardItemImpl({
   onDelete,
   simple = false,
   showStatus = true,
+  showLatency = true,
+  latencyMs = null,
   selectionMode = false,
   selected = false,
   onToggleSelect,
@@ -145,6 +151,8 @@ function CardItemImpl({
       card={card}
       status={status}
       showStatus={showStatus}
+      showLatency={showLatency}
+      latencyMs={latencyMs}
       selectionMode={selectionMode}
       selected={selected}
       simple={simple}
@@ -248,16 +256,25 @@ interface CardItemVisualProps {
   card: CardItemProps['card'];
   status: CardItemProps['status'];
   showStatus: boolean;
+  showLatency: boolean;
+  latencyMs: number | null;
   selectionMode: boolean;
   selected: boolean;
   interactive: boolean;
   simple: boolean;
 }
 
+function formatLatency(ms: number): string {
+  if (ms >= 1000) return `${(ms / 1000).toFixed(1)}s`;
+  return `${Math.round(ms)}ms`;
+}
+
 function CardItemVisual({
   card,
   status = 'unknown',
   showStatus,
+  showLatency,
+  latencyMs,
   selectionMode,
   selected,
   simple,
@@ -289,6 +306,25 @@ function CardItemVisual({
             <StatusDot status={status} />
           </span>
         )}
+
+        {/* 延迟徽章：在线且已测得耗时时显示在右下角 */}
+        {showLatency &&
+          status === 'online' &&
+          typeof latencyMs === 'number' &&
+          Number.isFinite(latencyMs) && (
+            <span
+              title={`探测延迟 ${Math.round(latencyMs)} ms`}
+              className={`absolute bottom-1.5 right-1.5 z-raised rounded-full border border-border/50 bg-surface/85 px-1.5 py-0.5 text-[9px] font-semibold leading-none backdrop-blur-sm ${
+                latencyMs > 800
+                  ? 'text-warning'
+                  : latencyMs > 300
+                    ? 'text-secondary'
+                    : 'text-success'
+              }`}
+            >
+              {formatLatency(latencyMs)}
+            </span>
+          )}
 
         {/* 反代规则失效标记 */}
         {card.lucky?.missing && (
@@ -341,9 +377,11 @@ function areCardItemPropsEqual(a: CardItemProps, b: CardItemProps): boolean {
   return (
     a.card === b.card &&
     a.status === b.status &&
+    a.latencyMs === b.latencyMs &&
     a.href === b.href &&
     a.simple === b.simple &&
     a.showStatus === b.showStatus &&
+    a.showLatency === b.showLatency &&
     a.selectionMode === b.selectionMode &&
     a.selected === b.selected &&
     a.interactive === b.interactive
@@ -356,9 +394,11 @@ export const CardItem = memo(CardItemImpl, areCardItemPropsEqual);
 type ComparedDataProps =
   | 'card'
   | 'status'
+  | 'latencyMs'
   | 'href'
   | 'simple'
   | 'showStatus'
+  | 'showLatency'
   | 'selectionMode'
   | 'selected'
   | 'interactive';

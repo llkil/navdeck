@@ -18,17 +18,23 @@ import { installContextMenuTouchGuard } from '@/lib/context-menu-touch-guard';
 import { errorMiddleware } from '@/lib/request/middleware';
 import { swrFetcher } from '@/lib/request/request';
 import { preferencesApi } from '@/services';
-import type { FontSizePreference, ThemeMode } from '@/types';
+import type {
+  FontFamilyPreference,
+  FontSizePreference,
+  ThemeMode,
+} from '@/types';
 
 interface ProvidersProps {
   children: React.ReactNode;
   initialFontSize: FontSizePreference;
+  initialFontFamily: FontFamilyPreference;
   initialTheme: ThemeMode;
 }
 
 export function Providers({
   children,
   initialFontSize,
+  initialFontFamily,
   initialTheme,
 }: ProvidersProps) {
   // SSR 已读取数据库偏好；hydration 首帧必须保持同一主题，避免二次切换
@@ -56,6 +62,12 @@ export function Providers({
   useEffect(() => {
     document.documentElement.style.fontSize = `${prefs?.fontSize ?? initialFontSize}%`;
   }, [initialFontSize, prefs?.fontSize]);
+
+  // 字体风格以 DB 偏好为准同步到根节点，切换设备或恢复备份后也能自动生效
+  useEffect(() => {
+    document.documentElement.dataset.fontFamily =
+      prefs?.fontFamily ?? initialFontFamily;
+  }, [initialFontFamily, prefs?.fontFamily]);
 
   // 老内核浏览器（如 360 极速）不支持 CSS anchor positioning，
   // 右键菜单位置会退化；仅在不支持时安装 JS 定位降级

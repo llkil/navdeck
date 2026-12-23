@@ -11,13 +11,20 @@ import type { Card, ResolvedUrl } from '@/types';
  * 内外网强制模式由前端直接取 internalUrl/externalUrl 即可。
  */
 
-/** 探测单个 URL 是否可达（3 秒超时，HEAD 方法，失败回退 GET） */
-export async function probeUrl(
+/** 单次探测结果：可达性与请求耗时（毫秒） */
+export interface ProbeResult {
+  ok: boolean;
+  latencyMs: number | null;
+}
+
+/** 探测单个 URL，同时记录可达时的耗时（3 秒超时，HEAD 失败回退 GET） */
+export async function probeUrlDetailed(
   url: string,
   timeoutMs = 3000,
-): Promise<boolean> {
+): Promise<ProbeResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const startedAt = Date.now();
   try {
     // 先尝试 HEAD（节省流量），不支持再 GET
     let res = await fetch(url, {
@@ -33,28 +40,41 @@ export async function probeUrl(
         redirect: 'follow',
       });
     }
-    return res.ok;
+    return res.ok
+      ? { ok: true, latencyMs: Math.max(0, Date.now() - startedAt) }
+      : { ok: false, latencyMs: null };
   } catch {
-    return false;
+    return { ok: false, latencyMs: null };
   } finally {
     clearTimeout(timer);
   }
 }
 
-/** 并发探测多个 URL，限制并发数避免请求风暴 */
-export async function probeUrls(
+/** 探测单个 URL 是否可达（3 秒超时，HEAD 方法，失败回退 GET） */
+export async function probeUrl(
+  url: string,
+  timeoutMs = 3000,
+): Promise<boolean> {
+  return (await probeUrlDetailed(url, timeoutMs)).ok;
+}
+
+/** 并发探测多个 URL（带耗时），限制并发数避免请求风暴 */
+export async function probeUrlsDetailed(
   urls: string[],
   options?: { timeoutMs?: number; concurrency?: number },
-): Promise<boolean[]> {
+): Promise<ProbeResult[]> {
   const timeoutMs = options?.timeoutMs ?? 3000;
   const concurrency = options?.concurrency ?? 6;
-  const results: boolean[] = new Array(urls.length).fill(false);
+  const results: ProbeResult[] = new Array(urls.length).fill({
+    ok: false,
+    latencyMs: null,
+  });
 
   let index = 0;
   async function worker() {
     while (index < urls.length) {
       const i = index++;
-      results[i] = await probeUrl(urls[i], timeoutMs);
+      results[i] = await probeUrlDetailed(urls[i], timeoutMs);
     }
   }
 
@@ -64,6 +84,15 @@ export async function probeUrls(
   );
   await Promise.all(workers);
   return results;
+}
+
+/** 并发探测多个 URL，限制并发数避免请求风暴 */
+export async function probeUrls(
+  urls: string[],
+  options?: { timeoutMs?: number; concurrency?: number },
+): Promise<boolean[]> {
+  const detailed = await probeUrlsDetailed(urls, options);
+  return detailed.map((result) => result.ok);
 }
 
 /** 根据 auto 模式探测结果决定最终 URL */

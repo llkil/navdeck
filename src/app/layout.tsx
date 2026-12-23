@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { THEME_SCRIPT_CODE } from '@/hooks/useTheme';
 import { getBrandConfig } from '@/lib/brand';
+import { normalizeFontFamily } from '@/lib/font-family';
 import { normalizeFontSize } from '@/lib/font-size';
 import { getUserPreference } from '@/lib/preferences';
 import type { ThemeMode } from '@/types';
@@ -62,6 +63,8 @@ export default async function RootLayout({
       : 'system';
   const rawFontSize = await safePreference<unknown>('fontSize', 100);
   const fontSize = normalizeFontSize(rawFontSize);
+  const rawFontFamily = await safePreference<unknown>('fontFamily', 'default');
+  const fontFamily = normalizeFontFamily(rawFontFamily);
   const isDark = theme === 'dark';
   // 仅显式 light/dark 由 SSR 输出主题属性；system 不输出任何明暗信息，
   // 交给 THEME_SCRIPT_CODE 在首帧前解析（localStorage → 系统偏好）。
@@ -78,6 +81,7 @@ export default async function RootLayout({
     <html
       lang="zh-CN"
       data-theme={explicitTheme}
+      data-font-family={fontFamily}
       style={{
         colorScheme: explicitTheme,
         backgroundColor: isDark
@@ -111,7 +115,11 @@ export default async function RootLayout({
         // 例如 data-atm-ext-installed，允许这类非业务属性差异避免开发期误报
         suppressHydrationWarning
       >
-        <Providers initialFontSize={fontSize} initialTheme={theme}>
+        <Providers
+          initialFontSize={fontSize}
+          initialFontFamily={fontFamily}
+          initialTheme={theme}
+        >
           {children}
         </Providers>
       </body>

@@ -47,6 +47,14 @@ export const WIDGET_REGISTRY = {
     description: '查看端口占用与推荐空闲端口',
     supportedSizes: ['S', 'M'],
   },
+  weather: {
+    label: '天气',
+    description: '指定城市实时天气、高低温与风力（点击可改城市）',
+  },
+  rss: {
+    label: 'RSS 信息流',
+    description: '订阅 RSS / Atom，在首页直接浏览最新更新',
+  },
 } satisfies Record<string, WidgetRegistryEntry>;
 
 export type WidgetKey = keyof typeof WIDGET_REGISTRY;

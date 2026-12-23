@@ -10,9 +10,11 @@ import {
   ArrowLeft,
   CalendarClock,
   CalendarPlus,
+  CloudSun,
   Download,
   type LucideIcon,
   Network,
+  Rss,
   Server,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -74,6 +76,14 @@ const LIBRARY_META: Record<
     icon: Network,
     tile: 'bg-accent/10 text-accent',
   },
+  weather: {
+    icon: CloudSun,
+    tile: 'bg-sky-500/10 text-sky-500',
+  },
+  rss: {
+    icon: Rss,
+    tile: 'bg-orange-500/10 text-orange-500',
+  },
 };
 
 /** 行内迷你预览的 mock 数据（沿用真实 widget 的点阵字体与卡片样式） */
@@ -116,6 +126,18 @@ const PREVIEW_META: Record<
     value: '8085',
     unit: '空闲',
     valueClass: 'text-accent',
+  },
+  weather: {
+    kicker: '东营 · 晴',
+    value: '18°',
+    unit: '体感 17°',
+    valueClass: 'text-sky-500',
+  },
+  rss: {
+    kicker: 'RSS 信息流',
+    value: '5',
+    unit: '条更新',
+    valueClass: 'text-orange-500',
   },
 };
 

@@ -1397,3 +1397,104 @@ html[data-entered="1"] .stagger-cards > * {
     }
   }
 }
+
+/* === 界面字体风格：覆盖 Astryx 主题字体变量，使用系统字体栈 === */
+html[data-font-family="rounded"],
+html[data-font-family="rounded"] [data-astryx-theme="neutral"] {
+  --font-family-body: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "YouYuan", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  --font-family-heading: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "YouYuan", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+}
+
+html[data-font-family="serif"],
+html[data-font-family="serif"] [data-astryx-theme="neutral"] {
+  --font-family-body: Georgia, "Songti SC", STSong, SimSun, "Noto Serif SC", serif;
+  --font-family-heading: Georgia, "Songti SC", STSong, SimSun, "Noto Serif SC", serif;
+}
+
+html[data-font-family="mono"],
+html[data-font-family="mono"] [data-astryx-theme="neutral"] {
+  --font-family-body: "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, "PingFang SC", "Microsoft YaHei UI", monospace;
+  --font-family-heading: "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, "PingFang SC", "Microsoft YaHei UI", monospace;
+}
+
+/* === 动态氛围背景（纯 CSS 光影） === */
+.ambient-bg {
+  background: transparent;
+}
+
+.ambient-blob {
+  position: absolute;
+  width: 58vmax;
+  height: 58vmax;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.42;
+  will-change: transform;
+}
+
+html[data-theme="light"] .ambient-blob {
+  opacity: 0.32;
+}
+
+.ambient-bg-aurora .ambient-blob-a {
+  top: -24%;
+  left: -14%;
+  background: radial-gradient(circle, #22d3ee 0%, rgba(34, 211, 238, 0.35) 42%, transparent 68%);
+  animation: ambient-drift-a 24s ease-in-out infinite alternate;
+}
+
+.ambient-bg-aurora .ambient-blob-b {
+  top: -18%;
+  right: -18%;
+  background: radial-gradient(circle, #38bdf8 0%, rgba(56, 189, 248, 0.3) 40%, transparent 68%);
+  animation: ambient-drift-b 30s ease-in-out infinite alternate;
+}
+
+.ambient-bg-aurora .ambient-blob-c {
+  bottom: -34%;
+  left: 22%;
+  background: radial-gradient(circle, #818cf8 0%, rgba(129, 140, 248, 0.32) 42%, transparent 68%);
+  animation: ambient-drift-c 26s ease-in-out infinite alternate;
+}
+
+.ambient-bg-dusk .ambient-blob-a {
+  top: -22%;
+  left: -16%;
+  background: radial-gradient(circle, #fb7185 0%, rgba(251, 113, 133, 0.32) 42%, transparent 68%);
+  animation: ambient-drift-a 26s ease-in-out infinite alternate;
+}
+
+.ambient-bg-dusk .ambient-blob-b {
+  top: -20%;
+  right: -20%;
+  background: radial-gradient(circle, #c084fc 0%, rgba(192, 132, 252, 0.32) 42%, transparent 68%);
+  animation: ambient-drift-b 32s ease-in-out infinite alternate;
+}
+
+.ambient-bg-dusk .ambient-blob-c {
+  bottom: -36%;
+  left: 18%;
+  background: radial-gradient(circle, #fbbf24 0%, rgba(251, 191, 36, 0.28) 40%, transparent 68%);
+  animation: ambient-drift-c 28s ease-in-out infinite alternate;
+}
+
+@keyframes ambient-drift-a {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(14vw, 10vh, 0) scale(1.16); }
+}
+
+@keyframes ambient-drift-b {
+  0% { transform: translate3d(0, 0, 0) scale(1.08); }
+  100% { transform: translate3d(-15vw, 12vh, 0) scale(0.94); }
+}
+
+@keyframes ambient-drift-c {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(12vw, -12vh, 0) scale(1.18); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-bg .ambient-blob {
+    animation: none;
+  }
+}

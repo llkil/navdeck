@@ -8,6 +8,7 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { useRef, useState } from 'react';
 import { useSWRConfig } from 'swr';
 import { CardStyleSetting } from '@/components/settings/CardStyleSetting';
+import { FontFamilySetting } from '@/components/settings/FontFamilySetting';
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { useTheme } from '@/hooks/useTheme';
 import { ApiError } from '@/lib/request/ApiError';
@@ -15,6 +16,8 @@ import { preferencesApi } from '@/services';
 import {
   CARD_STYLE_DEFAULT,
   type CardStyle,
+  FONT_FAMILY_DEFAULT,
+  type FontFamilyPreference,
   FONT_SIZE_MAX,
   FONT_SIZE_MIN,
   FONT_SIZE_STEP,
@@ -34,6 +37,8 @@ interface ThemeFormProps {
   initialFontSize: FontSizePreference;
   /** 卡片风格（SSR 初始值） */
   initialCardStyle?: CardStyle;
+  /** 界面字体风格（SSR 初始值） */
+  initialFontFamily?: FontFamilyPreference;
   /** 外观卡片内的附加设置行（如可达状态开关），渲染在卡片风格之后 */
   children?: React.ReactNode;
 }
@@ -55,6 +60,7 @@ export function ThemeForm({
   title = '外观',
   initialFontSize,
   initialCardStyle = CARD_STYLE_DEFAULT,
+  initialFontFamily = FONT_FAMILY_DEFAULT,
   children,
 }: ThemeFormProps) {
   const { mode, setMode } = useTheme();
@@ -124,7 +130,7 @@ export function ThemeForm({
   return (
     <SettingsSection
       title={title}
-      description="选择主题模式、界面字体大小与卡片状态点显示"
+      description="选择主题模式、界面字体、字号与卡片显示方式"
     >
       <VStack gap={5}>
         {/* 主题模式：视觉化预览瓦片 */}
@@ -192,6 +198,8 @@ export function ThemeForm({
             </StackItem>
           </HStack>
         </VStack>
+
+        <FontFamilySetting initialFont={initialFontFamily} />
 
         <CardStyleSetting initialStyle={initialCardStyle} />
 

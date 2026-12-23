@@ -16,6 +16,10 @@ interface SortableCardItemProps {
   simple?: boolean;
   /** 是否显示右上角状态徽章 */
   showStatus?: boolean;
+  /** 是否显示延迟徽章 */
+  showLatency?: boolean;
+  /** 卡片探测耗时（毫秒） */
+  latencyMs?: number | null;
   /** 批量选择模式：禁用拖拽，点击切换选中 */
   selectionMode?: boolean;
   /** 批量选择模式下是否已选中 */
@@ -54,6 +58,8 @@ export function SortableCardItem({
   onDelete,
   simple = false,
   showStatus = true,
+  showLatency = true,
+  latencyMs = null,
   selectionMode = false,
   selected = false,
   onToggleSelect,
@@ -99,6 +105,8 @@ export function SortableCardItem({
         onDelete={onDelete}
         simple={simple}
         showStatus={showStatus}
+        showLatency={showLatency}
+        latencyMs={latencyMs}
         selectionMode={selectionMode}
         selected={selected}
         onToggleSelect={onToggleSelect}

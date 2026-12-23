@@ -472,6 +472,12 @@ const PREFERENCE_VALUE_SCHEMAS: Record<string, z.ZodSchema> = {
   cardSimpleMode: z.boolean(),
   /** 卡片状态徽章（右上角在线/离线圆点） */
   cardStatusBadge: z.boolean(),
+  /** 卡片延迟徽章（右下角探测耗时） */
+  cardLatency: z.boolean(),
+  /** 全局界面字体风格 */
+  fontFamily: z.enum(['default', 'rounded', 'serif', 'mono']),
+  /** 动态氛围背景 */
+  ambientBackground: z.enum(['none', 'aurora', 'dusk']),
   /** 卡片外观风格 */
   cardStyle: z.enum(['glass', 'elevated', 'flat']),
   /** 首页分类筛选条显示模式 */
@@ -516,6 +522,32 @@ export function validatePreferenceValue(key: string, value: unknown): boolean {
   if (!schema) return true;
   return schema.safeParse(value).success;
 }
+
+/** 天气 widget 配置 */
+export const weatherWidgetConfigSchema = z.object({
+  instanceId: z.string().trim().min(1),
+  city: z.string().trim().min(1, '请填写城市名').max(40, '城市名过长'),
+});
+
+/** RSS widget 配置 */
+export const rssWidgetConfigSchema = z.object({
+  instanceId: z.string().trim().min(1),
+  url: z
+    .string()
+    .trim()
+    .min(1, '请填写 RSS 地址')
+    .max(500, '地址过长')
+    .refine((value) => {
+      try {
+        const url = new URL(value);
+        return url.protocol === 'http:' || url.protocol === 'https:';
+      } catch {
+        return false;
+      }
+    }, '仅支持 http/https 订阅地址'),
+  title: z.string().trim().max(60).optional(),
+  limit: z.number().int().min(1).max(8).optional(),
+});
 
 // ============ 工具函数 ============
 

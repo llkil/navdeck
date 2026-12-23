@@ -15,6 +15,8 @@ import { NasStatus } from './NasStatus';
 import { PortHelper } from './PortHelper';
 import { Qbittorrent } from './Qbittorrent';
 import { ResourceGauge } from './ResourceGauge';
+import { RssFeed } from './RssFeed';
+import { Weather } from './Weather';
 
 /** WidgetGrid 注入给 render 的渲染上下文 */
 export interface WidgetRenderContext {
@@ -61,5 +63,11 @@ export const WIDGET_RENDERERS: Record<
   ),
   'port-helper': ({ instance, size, inEditMode }) => (
     <PortHelper instanceId={instance.id} size={size} inEditMode={inEditMode} />
+  ),
+  weather: ({ instance, size, inEditMode }) => (
+    <Weather instanceId={instance.id} size={size} inEditMode={inEditMode} />
+  ),
+  rss: ({ instance, size, inEditMode }) => (
+    <RssFeed instanceId={instance.id} size={size} inEditMode={inEditMode} />
   ),
 };

@@ -235,6 +235,13 @@ function getWidgetMenuContent(inst: WidgetInstance, cb: WidgetMenuCallbacks) {
           onClick={cb.onReconfigureQb}
         />
       )}
+      {(inst.widgetKey === 'weather' || inst.widgetKey === 'rss') && (
+        <ContextMenuItem
+          icon={<Settings size={14} />}
+          label="设置"
+          onClick={() => openWidgetConfig(inst.id)}
+        />
+      )}
       {inst.widgetKey === 'port-helper' && (
         <ContextMenuItem
           icon={<Network size={14} />}
