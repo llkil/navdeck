@@ -1,18 +1,24 @@
+# 基础镜像与 npm 源可通过 build args 替换，方便国内 NAS / 私有仓库构建
+ARG NODE_IMAGE=node:22-alpine
+
 # 多阶段构建：deps → builder → runner
-FROM node:22-alpine AS deps
+FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
 COPY package.json package-lock.json* ./
 # 安装全部依赖（含 devDependencies），供 builder 阶段类型检查与构建使用
 # .git 不在构建上下文中，需跳过 husky 的 prepare 钩子（同 prod-deps 阶段）
+ARG NPM_REGISTRY=https://registry.npmjs.org
 ENV HUSKY=0
-RUN npm ci
+RUN npm config set registry "${NPM_REGISTRY}" && npm ci
 
-FROM node:22-alpine AS prod-deps
+FROM ${NODE_IMAGE} AS prod-deps
 WORKDIR /app
 COPY package.json package-lock.json* ./
+ARG NPM_REGISTRY=https://registry.npmjs.org
 ENV HUSKY=0
-RUN npm ci --omit=dev --ignore-scripts
-FROM node:22-alpine AS builder
+RUN npm config set registry "${NPM_REGISTRY}" && npm ci --omit=dev --ignore-scripts
+
+FROM ${NODE_IMAGE} AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -25,7 +31,7 @@ RUN npx prisma generate
 RUN npx prisma migrate deploy
 RUN npm run build
 
-FROM node:22-alpine AS runner
+FROM ${NODE_IMAGE} AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1

@@ -19,7 +19,12 @@
 - `自动` 模式不再无条件使用外网 URL：通过当前请求 Host 判断，局域网 IP / localhost / `.local` / `.lan` 访问时自动走内网 URL，用域名访问时走外网 URL。
 - 修复原版右上角切换网络模式后，卡片链接需刷新页面才生效的问题：首页监听 `network-mode-change` 事件即时更新所有卡片和拖拽预览。
 
+## Docker 构建增强
+- `Dockerfile` 支持构建参数 `NODE_IMAGE`（默认 `node:22-alpine`）与 `NPM_REGISTRY`（默认官方源），国内 NAS 可替换为 `docker.1ms.run/library/node:22-alpine` 与 `https://registry.npmmirror.com` 进行本地构建。
+- 默认参数与上游行为保持一致，不改变原有 GHCR 镜像部署方式。
+
 ## 兼容性验证
 - `npm run typecheck`：通过。
-- `npm test`：34 个测试文件 / 326 个用例通过（含新增网络模式与卡片风格测试）。
-- `npm run build`：Next.js 生产构建通过；Dockerfile / docker-compose 未改动，仍可按原方式构建镜像。
+- `npm test`：328 个测试全部通过（含新增网络模式与卡片风格测试）。
+- `npm run build`：Next.js 生产构建通过。
+- NAS 真机验证：已按定制版 Dockerfile 构建为 `navdeck-custom:latest`，容器健康检查通过。
