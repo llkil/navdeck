@@ -5,6 +5,7 @@ import { normalizeAmbientBackground } from '@/lib/ambient-background';
 import { DEFAULT_BRAND_CONFIG, getBrandConfig } from '@/lib/brand';
 import { normalizeFontFamily } from '@/lib/font-family';
 import { normalizeFontSize } from '@/lib/font-size';
+import { normalizeIconStyle } from '@/lib/icon-style';
 import { getUserPreference, setUserPreference } from '@/lib/preferences';
 import {
   preferencesUpdateSchema,
@@ -38,6 +39,7 @@ export const GET = withAuth(async () => {
     cardLatency,
     rawFontFamily,
     rawAmbientBackground,
+    rawIconStyle,
     cardStyle,
     categoryFilterMode,
     wallpaperScrim,
@@ -54,6 +56,7 @@ export const GET = withAuth(async () => {
     getUserPreference<boolean>('cardLatency', true),
     getUserPreference<unknown>('fontFamily', 'default'),
     getUserPreference<unknown>('ambientBackground', 'none'),
+    getUserPreference<unknown>('iconStyle', 'color'),
     getUserPreference<CardStyle>('cardStyle', CARD_STYLE_DEFAULT),
     getUserPreference<CategoryFilterMode>(
       'categoryFilterMode',
@@ -78,6 +81,7 @@ export const GET = withAuth(async () => {
     cardLatency,
     fontFamily: normalizeFontFamily(rawFontFamily),
     ambientBackground: normalizeAmbientBackground(rawAmbientBackground),
+    iconStyle: normalizeIconStyle(rawIconStyle),
     cardStyle:
       cardStyle === 'glass' || cardStyle === 'flat'
         ? cardStyle

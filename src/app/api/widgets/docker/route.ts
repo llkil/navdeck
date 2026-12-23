@@ -22,7 +22,13 @@ export const GET = withAuth(async () => {
     return NextResponse.json(
       {
         available: false,
-        status: { running: 0, total: 0, stopped: 0, runningNames: [] },
+        status: {
+          running: 0,
+          total: 0,
+          stopped: 0,
+          runningNames: [],
+          containers: [],
+        },
         resource: {
           cpuPercent: 0,
           memoryPercent: 0,

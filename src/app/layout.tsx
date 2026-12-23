@@ -5,6 +5,7 @@ import { THEME_SCRIPT_CODE } from '@/hooks/useTheme';
 import { getBrandConfig } from '@/lib/brand';
 import { normalizeFontFamily } from '@/lib/font-family';
 import { normalizeFontSize } from '@/lib/font-size';
+import { normalizeIconStyle } from '@/lib/icon-style';
 import { getUserPreference } from '@/lib/preferences';
 import type { ThemeMode } from '@/types';
 import { Providers } from './providers';
@@ -65,6 +66,8 @@ export default async function RootLayout({
   const fontSize = normalizeFontSize(rawFontSize);
   const rawFontFamily = await safePreference<unknown>('fontFamily', 'default');
   const fontFamily = normalizeFontFamily(rawFontFamily);
+  const rawIconStyle = await safePreference<unknown>('iconStyle', 'color');
+  const iconStyle = normalizeIconStyle(rawIconStyle);
   const isDark = theme === 'dark';
   // 仅显式 light/dark 由 SSR 输出主题属性；system 不输出任何明暗信息，
   // 交给 THEME_SCRIPT_CODE 在首帧前解析（localStorage → 系统偏好）。
@@ -82,6 +85,7 @@ export default async function RootLayout({
       lang="zh-CN"
       data-theme={explicitTheme}
       data-font-family={fontFamily}
+      data-icon-style={iconStyle}
       style={{
         colorScheme: explicitTheme,
         backgroundColor: isDark
@@ -118,6 +122,7 @@ export default async function RootLayout({
         <Providers
           initialFontSize={fontSize}
           initialFontFamily={fontFamily}
+          initialIconStyle={iconStyle}
           initialTheme={theme}
         >
           {children}

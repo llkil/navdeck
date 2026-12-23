@@ -3,6 +3,7 @@ import { AmbientBackgroundSetting } from '@/components/settings/AmbientBackgroun
 import { CardLatencySetting } from '@/components/settings/CardLatencySetting';
 import { CardStatusBadgeSetting } from '@/components/settings/CardStatusBadgeSetting';
 import { CategoryFilterSetting } from '@/components/settings/CategoryFilterSetting';
+import { IconStyleSetting } from '@/components/settings/IconStyleSetting';
 import { ThemeForm } from '@/components/settings/ThemeForm';
 import { WallpaperManager } from '@/components/settings/WallpaperManager';
 import { normalizeAmbientBackground } from '@/lib/ambient-background';
@@ -10,6 +11,7 @@ import { normalizeCardStyle } from '@/lib/card-style';
 import { normalizeCategoryFilterMode } from '@/lib/category-filter';
 import { normalizeFontFamily } from '@/lib/font-family';
 import { normalizeFontSize } from '@/lib/font-size';
+import { normalizeIconStyle } from '@/lib/icon-style';
 import { getUserPreference } from '@/lib/preferences';
 import { getWallpaperPreferences, getWallpapers } from '@/lib/wallpaper';
 import { FONT_SIZE_DEFAULT, WALLPAPER_SCRIM_DEFAULT } from '@/types';
@@ -30,6 +32,7 @@ export default async function AppearanceSettingsPage() {
     rawFontSize,
     rawFontFamily,
     rawAmbientBackground,
+    rawIconStyle,
     cardStatusBadge,
     cardLatency,
     cardStyle,
@@ -41,6 +44,7 @@ export default async function AppearanceSettingsPage() {
     getUserPreference<unknown>('fontSize', FONT_SIZE_DEFAULT),
     getUserPreference<unknown>('fontFamily', 'default'),
     getUserPreference<unknown>('ambientBackground', 'none'),
+    getUserPreference<unknown>('iconStyle', 'color'),
     getUserPreference<boolean>('cardStatusBadge', true),
     getUserPreference<boolean>('cardLatency', true),
     getUserPreference<unknown>('cardStyle', 'elevated'),
@@ -63,6 +67,7 @@ export default async function AppearanceSettingsPage() {
         <AmbientBackgroundSetting
           initialValue={normalizeAmbientBackground(rawAmbientBackground)}
         />
+        <IconStyleSetting initialStyle={normalizeIconStyle(rawIconStyle)} />
       </ThemeForm>
       <WallpaperManager
         wallpapers={wallpapers}

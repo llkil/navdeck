@@ -38,6 +38,19 @@ describe('qBittorrent 聚合', () => {
     expect(lifetime.total).toBe(0);
   });
 
+  it('生成活跃下载队列并按速度排序', () => {
+    const { queue } = aggregateTorrents([
+      raw({ name: '慢任务', progress: 0.2, dlspeed: 100 }),
+      raw({ name: '快任务', progress: 0.75, dlspeed: 900 }),
+      raw({ name: '做种任务', progress: 1, upspeed: 500, state: 'uploading' }),
+      raw({ name: '暂停任务', progress: 0.1, state: 'pausedDL' }),
+    ]);
+    expect(queue).toHaveLength(3);
+    expect(queue?.[0]?.name).toBe('快任务');
+    expect(queue?.[0]?.progress).toBe(75);
+    expect(queue?.some((q) => q.name === '暂停任务')).toBe(false);
+  });
+
   it('统计全生命周期累计上传与下载', () => {
     const { lifetime } = aggregateTorrents([
       raw({ uploaded: 300, downloaded: 100 }),

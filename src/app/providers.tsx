@@ -21,6 +21,7 @@ import { preferencesApi } from '@/services';
 import type {
   FontFamilyPreference,
   FontSizePreference,
+  IconStylePreference,
   ThemeMode,
 } from '@/types';
 
@@ -28,6 +29,7 @@ interface ProvidersProps {
   children: React.ReactNode;
   initialFontSize: FontSizePreference;
   initialFontFamily: FontFamilyPreference;
+  initialIconStyle: IconStylePreference;
   initialTheme: ThemeMode;
 }
 
@@ -35,6 +37,7 @@ export function Providers({
   children,
   initialFontSize,
   initialFontFamily,
+  initialIconStyle,
   initialTheme,
 }: ProvidersProps) {
   // SSR 已读取数据库偏好；hydration 首帧必须保持同一主题，避免二次切换
@@ -68,6 +71,12 @@ export function Providers({
     document.documentElement.dataset.fontFamily =
       prefs?.fontFamily ?? initialFontFamily;
   }, [initialFontFamily, prefs?.fontFamily]);
+
+  // 图标风格以 DB 偏好为准同步到根节点
+  useEffect(() => {
+    document.documentElement.dataset.iconStyle =
+      prefs?.iconStyle ?? initialIconStyle;
+  }, [initialIconStyle, prefs?.iconStyle]);
 
   // 老内核浏览器（如 360 极速）不支持 CSS anchor positioning，
   // 右键菜单位置会退化；仅在不支持时安装 JS 定位降级

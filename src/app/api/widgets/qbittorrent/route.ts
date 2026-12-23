@@ -30,6 +30,7 @@ function unavailable(error: string) {
     summary: EMPTY_SUMMARY,
     freeSpace: null,
     lifetime: EMPTY_LIFETIME,
+    queue: [],
   };
   return NextResponse.json(body, { headers: NO_STORE_HEADERS });
 }

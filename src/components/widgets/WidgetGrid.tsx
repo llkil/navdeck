@@ -60,7 +60,13 @@ const MARGIN: [number, number] = [WIDGET_GRID_MARGIN_X, 8];
 
 const INITIAL_DOCKER_STATS: DockerStats = {
   available: false,
-  status: { running: 0, total: 0, stopped: 0, runningNames: [] },
+  status: {
+    running: 0,
+    total: 0,
+    stopped: 0,
+    runningNames: [],
+    containers: [],
+  },
   resource: {
     cpuPercent: 0,
     memoryPercent: 0,
@@ -82,6 +88,7 @@ const INITIAL_QB_STATS: QbittorrentStats = {
   },
   lifetime: { uploaded: 0, downloaded: 0, total: 0 },
   freeSpace: null,
+  queue: [],
 };
 
 /**
@@ -235,7 +242,9 @@ function getWidgetMenuContent(inst: WidgetInstance, cb: WidgetMenuCallbacks) {
           onClick={cb.onReconfigureQb}
         />
       )}
-      {(inst.widgetKey === 'weather' || inst.widgetKey === 'rss') && (
+      {(inst.widgetKey === 'weather' ||
+        inst.widgetKey === 'rss' ||
+        inst.widgetKey === 'media-library') && (
         <ContextMenuItem
           icon={<Settings size={14} />}
           label="设置"

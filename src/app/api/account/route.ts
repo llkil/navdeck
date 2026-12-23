@@ -13,8 +13,11 @@ export const dynamic = 'force-dynamic';
  * - PATCH: 更新账号（用户名和/或密码）
  *   body: { username?: string, currentPassword?: string, newPassword?: string }
  */
-export const GET = withAuth(async () => {
-  const user = await prisma.user.findFirst();
+export const GET = withAuth(async (session) => {
+  const userId = session.user?.id ?? '';
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+  });
   if (!user) {
     return NextResponse.json({ error: '账号不存在' }, { status: 404 });
   }
@@ -25,13 +28,16 @@ export const GET = withAuth(async () => {
   });
 });
 
-export const PATCH = withAuth(async (_session, req) => {
+export const PATCH = withAuth(async (session, req) => {
   const body = await req.json();
   const parsed = validateBody(accountUpdateSchema, body);
   if (!parsed.ok) return parsed.response;
   const data = parsed.data;
 
-  const user = await prisma.user.findFirst();
+  const userId = session.user?.id ?? '';
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+  });
   if (!user) {
     return NextResponse.json({ error: '账号不存在' }, { status: 404 });
   }

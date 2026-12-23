@@ -6,6 +6,7 @@ import {
   Palette,
   Search,
   Settings,
+  UserRound,
 } from 'lucide-react';
 
 export interface SettingsNavItem {
@@ -49,6 +50,11 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     href: '/settings/ports',
     label: '端口',
     icon: Network,
+  },
+  {
+    href: '/settings/account',
+    label: '账号',
+    icon: UserRound,
   },
 ];
 

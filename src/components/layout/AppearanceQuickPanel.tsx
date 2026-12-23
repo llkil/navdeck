@@ -10,6 +10,7 @@ import { AmbientBackgroundSetting } from '@/components/settings/AmbientBackgroun
 import { CardLatencySetting } from '@/components/settings/CardLatencySetting';
 import { CardStatusBadgeSetting } from '@/components/settings/CardStatusBadgeSetting';
 import { CategoryFilterSetting } from '@/components/settings/CategoryFilterSetting';
+import { IconStyleSetting } from '@/components/settings/IconStyleSetting';
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { ThemeForm } from '@/components/settings/ThemeForm';
 import { ViewDisplaySetting } from '@/components/settings/ViewDisplaySetting';
@@ -21,6 +22,7 @@ import type {
   CategoryFilterMode,
   FontFamilyPreference,
   FontSizePreference,
+  IconStylePreference,
   Wallpaper,
   WallpaperPreferences,
 } from '@/types';
@@ -37,6 +39,7 @@ export interface AppearancePanelData {
   cardStyle: CardStyle;
   categoryFilterMode: CategoryFilterMode;
   ambientBackground: AmbientBackground;
+  iconStyle: IconStylePreference;
 }
 
 interface AppearanceQuickPanelProps {
@@ -98,6 +101,7 @@ export function AppearanceQuickPanel({
               <AmbientBackgroundSetting
                 initialValue={data.ambientBackground}
               />
+              <IconStyleSetting initialStyle={data.iconStyle} />
             </ThemeForm>
             <SettingsSection
               title="显示"

@@ -178,6 +178,22 @@ export const accountUpdateSchema = z
     }
   });
 
+// ============ 多用户 ============
+
+/** 新增导航站登录账号 */
+export const userCreateSchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .min(1, '用户名必填')
+    .max(50, '用户名最多 50 个字符')
+    .regex(/^[a-zA-Z0-9_.-]+$/, '用户名只能包含字母、数字、点、下划线和短横线'),
+  password: z
+    .string()
+    .min(6, '密码至少 6 位')
+    .max(100, '密码最多 100 位'),
+});
+
 // ============ 备份导入 ============
 
 /**
@@ -478,6 +494,8 @@ const PREFERENCE_VALUE_SCHEMAS: Record<string, z.ZodSchema> = {
   fontFamily: z.enum(['default', 'rounded', 'serif', 'mono']),
   /** 动态氛围背景 */
   ambientBackground: z.enum(['none', 'aurora', 'dusk']),
+  /** 统一图标风格 */
+  iconStyle: z.enum(['color', 'mono']),
   /** 卡片外观风格 */
   cardStyle: z.enum(['glass', 'elevated', 'flat']),
   /** 首页分类筛选条显示模式 */
@@ -527,6 +545,15 @@ export function validatePreferenceValue(key: string, value: unknown): boolean {
 export const weatherWidgetConfigSchema = z.object({
   instanceId: z.string().trim().min(1),
   city: z.string().trim().min(1, '请填写城市名').max(40, '城市名过长'),
+});
+
+/** 媒体库 widget 配置（Jellyfin / Emby） */
+export const mediaLibraryWidgetConfigSchema = z.object({
+  instanceId: z.string().trim().min(1),
+  url: urlSchema,
+  /** 编辑时留空表示沿用已保存的 Key */
+  apiKey: z.string().trim().max(300).optional(),
+  provider: z.enum(['jellyfin', 'emby']).optional(),
 });
 
 /** RSS widget 配置 */

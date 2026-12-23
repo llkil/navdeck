@@ -9,8 +9,12 @@ import type { ReactNode } from 'react';
 import type { WidgetKey } from '@/lib/widgets/registry';
 import type { DockerStats } from '@/services/widgets';
 import type { QbittorrentStats, WidgetInstance, WidgetSize } from '@/types';
+import { Calendar } from './Calendar';
+import { Clock } from './Clock';
 import { Countdown } from './Countdown';
 import { Countup } from './Countup';
+import { DockerContainers } from './DockerContainers';
+import { MediaLibrary } from './MediaLibrary';
 import { NasStatus } from './NasStatus';
 import { PortHelper } from './PortHelper';
 import { Qbittorrent } from './Qbittorrent';
@@ -47,6 +51,9 @@ export const WIDGET_RENDERERS: Record<
       size={size}
     />
   ),
+  'docker-containers': ({ size, dockerStats }) => (
+    <DockerContainers stats={dockerStats} size={size} />
+  ),
   qbittorrent: ({ size, qbStats, inEditMode, onReconfigureQb }) => (
     <Qbittorrent
       stats={qbStats}
@@ -69,5 +76,14 @@ export const WIDGET_RENDERERS: Record<
   ),
   rss: ({ instance, size, inEditMode }) => (
     <RssFeed instanceId={instance.id} size={size} inEditMode={inEditMode} />
+  ),
+  clock: ({ size }) => <Clock size={size} />,
+  calendar: ({ size }) => <Calendar size={size} />,
+  'media-library': ({ instance, size, inEditMode }) => (
+    <MediaLibrary
+      instanceId={instance.id}
+      size={size}
+      inEditMode={inEditMode}
+    />
   ),
 };

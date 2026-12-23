@@ -9,10 +9,14 @@ import {
   Activity,
   ArrowLeft,
   CalendarClock,
+  CalendarDays,
   CalendarPlus,
+  Clock3,
   CloudSun,
+  Container,
   Download,
   type LucideIcon,
+  Film,
   Network,
   Rss,
   Server,
@@ -60,6 +64,10 @@ const LIBRARY_META: Record<
     icon: Activity,
     tile: 'bg-sky-500/10 text-sky-500',
   },
+  'docker-containers': {
+    icon: Container,
+    tile: 'bg-emerald-500/10 text-emerald-500',
+  },
   qbittorrent: {
     icon: Download,
     tile: 'bg-amber-500/10 text-amber-500',
@@ -84,6 +92,18 @@ const LIBRARY_META: Record<
     icon: Rss,
     tile: 'bg-orange-500/10 text-orange-500',
   },
+  clock: {
+    icon: Clock3,
+    tile: 'bg-violet-500/10 text-violet-500',
+  },
+  calendar: {
+    icon: CalendarDays,
+    tile: 'bg-rose-500/10 text-rose-500',
+  },
+  'media-library': {
+    icon: Film,
+    tile: 'bg-purple-500/10 text-purple-500',
+  },
 };
 
 /** 行内迷你预览的 mock 数据（沿用真实 widget 的点阵字体与卡片样式） */
@@ -102,6 +122,12 @@ const PREVIEW_META: Record<
     value: '32%',
     unit: 'CPU',
     valueClass: 'text-sky-500',
+  },
+  'docker-containers': {
+    kicker: 'Docker 容器',
+    value: '5/8',
+    unit: '运行',
+    valueClass: 'text-emerald-500',
   },
   qbittorrent: {
     kicker: 'qBittorrent',
@@ -138,6 +164,24 @@ const PREVIEW_META: Record<
     value: '5',
     unit: '条更新',
     valueClass: 'text-orange-500',
+  },
+  clock: {
+    kicker: '时钟',
+    value: '14:30',
+    unit: '周二',
+    valueClass: 'text-violet-500',
+  },
+  calendar: {
+    kicker: '日历',
+    value: '23',
+    unit: '12 月',
+    valueClass: 'text-rose-500',
+  },
+  'media-library': {
+    kicker: '媒体库',
+    value: '128',
+    unit: '部影片',
+    valueClass: 'text-purple-500',
   },
 };
 

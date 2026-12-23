@@ -55,12 +55,31 @@ export async function isDockerAvailable(): Promise<boolean> {
 export async function getDockerStatus(): Promise<DockerStatusSummary> {
   const docker = getDocker();
   if (!docker) {
-    return { running: 0, total: 0, stopped: 0, runningNames: [] };
+    return {
+      running: 0,
+      total: 0,
+      stopped: 0,
+      runningNames: [],
+      containers: [],
+    };
   }
   try {
     const containers = await docker.listContainers({ all: true });
     const total = containers.length;
     const runningList = containers.filter((c) => c.State === 'running');
+    const mapped = containers
+      .map((c) => ({
+        id: c.Id,
+        name: (c.Names[0] ?? '').replace(/^\//, ''),
+        state: c.State,
+        status: c.Status,
+        image: c.Image,
+      }))
+      .sort((a, b) => {
+        const ar = a.state === 'running' ? 0 : 1;
+        const br = b.state === 'running' ? 0 : 1;
+        return ar - br || a.name.localeCompare(b.name);
+      });
     return {
       running: runningList.length,
       total,
@@ -68,10 +87,17 @@ export async function getDockerStatus(): Promise<DockerStatusSummary> {
       runningNames: runningList.map((c) =>
         (c.Names[0] ?? '').replace(/^\//, ''),
       ),
+      containers: mapped,
     };
   } catch (e) {
     console.error('获取容器列表失败', e);
-    return { running: 0, total: 0, stopped: 0, runningNames: [] };
+    return {
+      running: 0,
+      total: 0,
+      stopped: 0,
+      runningNames: [],
+      containers: [],
+    };
   }
 }
 

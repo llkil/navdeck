@@ -18,6 +18,7 @@ import { normalizeCategoryFilterMode } from '@/lib/category-filter';
 import { prisma } from '@/lib/db';
 import { normalizeFontFamily } from '@/lib/font-family';
 import { normalizeFontSize } from '@/lib/font-size';
+import { normalizeIconStyle } from '@/lib/icon-style';
 import { resolveAutoNetworkMode } from '@/lib/network-mode';
 import { getUserPreference } from '@/lib/preferences';
 import { listSearchEngines } from '@/lib/search-engines';
@@ -65,6 +66,7 @@ export default async function HomePage() {
     cardLatency,
     rawFontFamily,
     rawAmbientBackground,
+    rawIconStyle,
     cardStyle,
     categoryFilterMode,
     usingDefaultPassword,
@@ -104,6 +106,8 @@ export default async function HomePage() {
     getUserPreference<unknown>('fontFamily', 'default'),
     // 动态背景（SSR 初始值）
     getUserPreference<unknown>('ambientBackground', 'none'),
+    // 图标风格（SSR 初始值）
+    getUserPreference<unknown>('iconStyle', 'color'),
     // 卡片外观风格（SSR 初始值，避免客户端闪烁）
     getUserPreference<unknown>('cardStyle', 'elevated'),
     // 分类筛选条显示模式（SSR 初始值）
@@ -164,6 +168,7 @@ export default async function HomePage() {
   const normalizedFontFamily = normalizeFontFamily(rawFontFamily);
   const normalizedAmbientBackground =
     normalizeAmbientBackground(rawAmbientBackground);
+  const normalizedIconStyle = normalizeIconStyle(rawIconStyle);
 
   // 自动模式：按访问面板时的 Host 决定卡片默认走内网还是外网。
   // 反代通常通过 x-forwarded-host 透传原始域名，优先使用它。
@@ -203,6 +208,7 @@ export default async function HomePage() {
               cardStyle: normalizedCardStyle,
               categoryFilterMode: normalizedCategoryFilterMode,
               ambientBackground: normalizedAmbientBackground,
+              iconStyle: normalizedIconStyle,
             } satisfies AppearancePanelData
           }
         />

@@ -133,8 +133,9 @@ export function Qbittorrent({
       );
     }
 
-    // L 档：对称双英雄（与 NAS 卡英雄同量级）+ 归组累计
+    // L 档：M + 下载队列（最多 2 条）+ 空间与分享率
     if (size === 'L') {
+      const queue = (stats.queue ?? []).slice(0, 2);
       return (
         <VStack gap={gap} className="h-full justify-between">
           {header}
@@ -152,6 +153,31 @@ export function Qbittorrent({
               large
             />
           </div>
+          {queue.length > 0 && (
+            <div className="flex min-h-0 flex-col gap-1">
+              {queue.map((item) => (
+                <div
+                  key={`${item.name}-${item.state}-${item.progress}`}
+                  className="min-w-0"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-[11px] text-primary">
+                      {item.name}
+                    </span>
+                    <span className="shrink-0 text-[10px] text-tertiary">
+                      {item.progress}%
+                    </span>
+                  </div>
+                  <div className="mt-0.5 h-1 w-full overflow-hidden rounded-full bg-border/60">
+                    <div
+                      className="h-full rounded-full bg-accent"
+                      style={{ width: `${item.progress}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
           <span className="nas-widget-legend nas-widget-legend-wrap">
             剩余空间 {free ? `${free.value} ${free.unit}` : '—'} · 分享率{' '}
             {ratio}

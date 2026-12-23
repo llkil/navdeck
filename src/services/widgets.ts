@@ -44,6 +44,8 @@ export interface Preferences {
   fontFamily: FontFamilyPreference;
   /** 动态氛围背景 */
   ambientBackground: AmbientBackground;
+  /** 统一图标风格 */
+  iconStyle: 'color' | 'mono';
   /** 卡片外观风格（毛玻璃 / 立体 / 扁平） */
   cardStyle: 'glass' | 'elevated' | 'flat';
   /** 首页分类筛选条显示模式 */

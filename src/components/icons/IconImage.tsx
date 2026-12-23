@@ -48,7 +48,7 @@ export function IconImage({
         loading="lazy"
         decoding="async"
         unoptimized
-        className={`object-contain shrink-0 ${imageClassName}`}
+        className={`nav-icon-image object-contain shrink-0 ${imageClassName}`}
         style={{ width: size, height: size }}
         onError={() => setBrokenIcon(icon)}
       />

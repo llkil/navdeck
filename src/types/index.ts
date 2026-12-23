@@ -41,6 +41,22 @@ export const FONT_FAMILY_OPTIONS: {
   },
 ];
 
+/** 统一图标风格（color 原色 / mono 单色） */
+export type IconStylePreference = 'color' | 'mono';
+export const ICON_STYLE_DEFAULT: IconStylePreference = 'color';
+export const ICON_STYLE_OPTIONS: {
+  value: IconStylePreference;
+  label: string;
+  description: string;
+}[] = [
+  { value: 'color', label: '原色', description: '保留服务图标的原始颜色' },
+  {
+    value: 'mono',
+    label: '单色',
+    description: '统一灰度处理，视觉更克制一致',
+  },
+];
+
 /** 动态氛围背景（纯 CSS 光影，不依赖外部图片） */
 export type AmbientBackground = 'none' | 'aurora' | 'dusk';
 export const AMBIENT_BACKGROUND_DEFAULT: AmbientBackground = 'none';
@@ -160,7 +176,16 @@ export interface CustomSearchEngine {
   order: number;
 }
 
-/** Docker 容器状态聚合（NasStatus widget 数据） */
+/** Docker 容器条目（容器列表挂件用） */
+export interface DockerContainerInfo {
+  id: string;
+  name: string;
+  state: string;
+  status: string;
+  image: string;
+}
+
+/** Docker 容器状态聚合（NasStatus / Docker 容器列表 widget 数据） */
 export interface DockerStatusSummary {
   /** 运行中容器数 */
   running: number;
@@ -170,6 +195,8 @@ export interface DockerStatusSummary {
   stopped: number;
   /** 运行中容器名 */
   runningNames: string[];
+  /** 全部容器明细（按运行中优先排序） */
+  containers?: DockerContainerInfo[];
 }
 
 /** Docker 资源水位（ResourceGauge widget 数据） */
@@ -245,6 +272,16 @@ export interface QbLifetimeStats {
   total: number;
 }
 
+/** qBittorrent 下载队列条目（L 尺寸展示） */
+export interface QbittorrentQueueItem {
+  name: string;
+  /** 0-100 */
+  progress: number;
+  state: string;
+  dlspeed: number;
+  upspeed: number;
+}
+
 /** qBittorrent widget 数据（/api/widgets/qbittorrent 响应体） */
 export interface QbittorrentStats {
   available: boolean;
@@ -255,6 +292,8 @@ export interface QbittorrentStats {
   lifetime: QbLifetimeStats;
   /** 下载目录剩余空间（bytes；首次同步成功前为 null） */
   freeSpace: number | null;
+  /** 活跃下载/做种队列，按速度排序 */
+  queue?: QbittorrentQueueItem[];
 }
 
 /** 卡片探测结果 */

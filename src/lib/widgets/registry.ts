@@ -28,6 +28,10 @@ export const WIDGET_REGISTRY = {
     label: '资源水位',
     description: 'CPU / 内存 / 磁盘 IO 实时水位',
   },
+  'docker-containers': {
+    label: 'Docker 容器',
+    description: '逐个查看容器运行状态与重启/停止情况',
+  },
   qbittorrent: {
     label: 'qBittorrent',
     description: '下载/上传速度与做种统计',
@@ -54,6 +58,18 @@ export const WIDGET_REGISTRY = {
   rss: {
     label: 'RSS 信息流',
     description: '订阅 RSS / Atom，在首页直接浏览最新更新',
+  },
+  clock: {
+    label: '时钟',
+    description: '实时时钟与日期、星期，每秒刷新',
+  },
+  calendar: {
+    label: '日历',
+    description: '月历视图，高亮今天并支持切换月份',
+  },
+  'media-library': {
+    label: '媒体库',
+    description: '统计 Jellyfin / Emby 的影片、剧集与集数',
   },
 } satisfies Record<string, WidgetRegistryEntry>;
 

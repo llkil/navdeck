@@ -1493,6 +1493,11 @@ html[data-theme="light"] .ambient-blob {
   100% { transform: translate3d(12vw, -12vh, 0) scale(1.18); }
 }
 
+html[data-icon-style="mono"] img.nav-icon-image {
+  filter: grayscale(1) contrast(1.04);
+  opacity: 0.86;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ambient-bg .ambient-blob {
     animation: none;

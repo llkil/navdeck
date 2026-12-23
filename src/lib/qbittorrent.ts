@@ -23,6 +23,10 @@ export interface QbTorrentRaw {
   /** 累计下载（bytes，全生命周期） */
   downloaded: number;
   state: string;
+  /** 种子名称（队列展示用） */
+  name?: string;
+  /** 进度 0-1 */
+  progress?: number;
 }
 
 /** 下载中状态（含排队 / 校验 / 元数据获取） */
@@ -66,6 +70,7 @@ const FETCH_TIMEOUT_MS = 10_000;
 export function aggregateTorrents(raw: QbTorrentRaw[]): {
   summary: QbittorrentSummary;
   lifetime: QbLifetimeStats;
+  queue: QbittorrentStats['queue'];
 } {
   let lifetimeUploaded = 0;
   let lifetimeDownloaded = 0;
@@ -85,6 +90,19 @@ export function aggregateTorrents(raw: QbTorrentRaw[]): {
     else if (SEEDING_STATES.has(t.state)) summary.seeding += 1;
     else if (PAUSED_STATES.has(t.state)) summary.paused += 1;
   }
+  const active = raw.filter(
+    (t) => DOWNLOADING_STATES.has(t.state) || SEEDING_STATES.has(t.state),
+  );
+  const queue = active
+    .map((t) => ({
+      name: (t.name ?? '').trim() || '未命名任务',
+      progress: Math.max(0, Math.min(100, Math.round((t.progress ?? 0) * 100))),
+      state: t.state,
+      dlspeed: t.dlspeed,
+      upspeed: t.upspeed,
+    }))
+    .sort((a, b) => b.dlspeed + b.upspeed - (a.dlspeed + a.upspeed))
+    .slice(0, 8);
   return {
     summary,
     lifetime: {
@@ -92,6 +110,7 @@ export function aggregateTorrents(raw: QbTorrentRaw[]): {
       downloaded: lifetimeDownloaded,
       total: raw.length,
     },
+    queue,
   };
 }
 
@@ -299,7 +318,7 @@ export async function fetchQbittorrentStats(
   } catch {
     // 下次轮询自动重试
   }
-  const { summary, lifetime } = aggregateTorrents(
+  const { summary, lifetime, queue } = aggregateTorrents(
     Array.isArray(raw) ? raw : [],
   );
   return {
@@ -308,5 +327,6 @@ export async function fetchQbittorrentStats(
     summary,
     lifetime,
     freeSpace: freeSpaceBytes,
+    queue,
   };
 }
