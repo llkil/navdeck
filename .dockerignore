@@ -1,0 +1,17 @@
+node_modules
+.next
+.tmp
+.git
+.env
+.env.local
+coverage
+data
+uploads
+*.md
+.agents
+.claude
+.hallmark
+docs
+tasks
+tests
+!CHANGELOG.md
