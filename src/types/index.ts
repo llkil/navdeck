@@ -6,6 +6,23 @@ export type NetworkMode = 'auto' | 'internal' | 'external';
 /** 主题模式 */
 export type ThemeMode = 'light' | 'dark' | 'system';
 
+/** 卡片外观风格（glass 毛玻璃 / elevated 立体 / flat 扁平） */
+export type CardStyle = 'glass' | 'elevated' | 'flat';
+export const CARD_STYLE_DEFAULT: CardStyle = 'elevated';
+export const CARD_STYLE_OPTIONS: {
+  value: CardStyle;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: 'glass',
+    label: '毛玻璃',
+    description: '半透明 + 背景模糊，适合壁纸背景',
+  },
+  { value: 'elevated', label: '立体', description: '经典悬浮阴影，通用耐看' },
+  { value: 'flat', label: '扁平', description: '无阴影细描边，清爽极简' },
+];
+
 /** 内置搜索引擎 key（5 个常驻，定义见 src/lib/search-engines.ts） */
 export type BuiltinSearchEngine =
   | 'google'

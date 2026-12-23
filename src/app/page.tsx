@@ -1,5 +1,6 @@
 import { AppShell } from '@astryxdesign/core/AppShell';
 import { VStack } from '@astryxdesign/core/VStack';
+import { headers } from 'next/headers';
 import type { AppearancePanelData } from '@/components/layout/AppearanceQuickPanel';
 import { BackgroundLayer } from '@/components/layout/BackgroundLayer';
 import { DefaultPasswordBanner } from '@/components/layout/DefaultPasswordBanner';
@@ -11,8 +12,10 @@ import { HomeContent } from '@/components/layout/HomeContent';
 import { WidgetBar } from '@/components/layout/WidgetBar';
 import { SearchBox } from '@/components/search/SearchBox';
 import { getBrandConfig } from '@/lib/brand';
+import { normalizeCardStyle } from '@/lib/card-style';
 import { prisma } from '@/lib/db';
 import { normalizeFontSize } from '@/lib/font-size';
+import { resolveAutoNetworkMode } from '@/lib/network-mode';
 import { getUserPreference } from '@/lib/preferences';
 import { listSearchEngines } from '@/lib/search-engines';
 import { isUsingDefaultPassword } from '@/lib/security';
@@ -56,9 +59,11 @@ export default async function HomePage() {
     engines,
     cardSimpleMode,
     cardStatusBadge,
+    cardStyle,
     usingDefaultPassword,
     wallpaperScrim,
     rawFontSize,
+    requestHeaders,
   ] = await Promise.all([
     // 取所有分类（含卡片），按 order 排序
     prisma.category.findMany({
@@ -86,12 +91,16 @@ export default async function HomePage() {
     getUserPreference<boolean>('cardSimpleMode', false),
     // 卡片状态徽章显隐（SSR 初始值，避免客户端闪烁）
     getUserPreference<boolean>('cardStatusBadge', true),
+    // 卡片外观风格（SSR 初始值，避免客户端闪烁）
+    getUserPreference<unknown>('cardStyle', 'elevated'),
     // 默认密码检测（安全提示横幅）
     isUsingDefaultPassword(),
     // 壁纸遮罩强度（外观设置可调）
     getUserPreference<unknown>('wallpaperScrim', WALLPAPER_SCRIM_DEFAULT),
     // 字体大小（外观快捷面板初始值）
     getUserPreference<unknown>('fontSize', FONT_SIZE_DEFAULT),
+    // 读取当前请求的 Host，用于自动网络模式判断内外网
+    headers(),
   ]);
 
   // 遮罩强度兜底：BackgroundLayer 与外观快捷面板共用同一解析值
@@ -134,6 +143,15 @@ export default async function HomePage() {
     lucky: c.lucky as CardLuckyState | null,
   }));
 
+  const normalizedCardStyle = normalizeCardStyle(cardStyle);
+
+  // 自动模式：按访问面板时的 Host 决定卡片默认走内网还是外网。
+  // 反代通常通过 x-forwarded-host 透传原始域名，优先使用它。
+  const forwardedHost = requestHeaders.get('x-forwarded-host');
+  const rawHost = forwardedHost ?? requestHeaders.get('host') ?? '';
+  const hostname = rawHost.split(',')[0].trim().replace(/:\d+$/, '');
+  const autoNetworkMode = resolveAutoNetworkMode(hostname);
+
   return (
     <>
       <BackgroundLayer
@@ -159,6 +177,7 @@ export default async function HomePage() {
               wallpaperScrim: wallpaperScrimValue,
               fontSize: normalizeFontSize(rawFontSize),
               cardStatusBadge,
+              cardStyle: normalizedCardStyle,
             } satisfies AppearancePanelData
           }
         />
@@ -178,8 +197,10 @@ export default async function HomePage() {
             categories={serializedCategories}
             unclassifiedCards={serializedUnclassified}
             networkMode={networkMode}
+            autoNetworkMode={autoNetworkMode}
             cardSimpleMode={cardSimpleMode}
             cardStatusBadge={cardStatusBadge}
+            cardStyle={normalizedCardStyle}
           />
         </VStack>
       </AppShell>

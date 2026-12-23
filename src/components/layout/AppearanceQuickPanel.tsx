@@ -13,6 +13,7 @@ import { ViewDisplaySetting } from '@/components/settings/ViewDisplaySetting';
 import { WallpaperManager } from '@/components/settings/WallpaperManager';
 import { DIALOG_WIDTH } from '@/lib/design-tokens';
 import type {
+  CardStyle,
   FontSizePreference,
   Wallpaper,
   WallpaperPreferences,
@@ -25,6 +26,7 @@ export interface AppearancePanelData {
   wallpaperScrim: number;
   fontSize: FontSizePreference;
   cardStatusBadge: boolean;
+  cardStyle: CardStyle;
 }
 
 interface AppearanceQuickPanelProps {
@@ -74,7 +76,11 @@ export function AppearanceQuickPanel({
         {/* 高度 = 对话框 maxHeight 偏移(32px) + 内边距/标题行/间距(约 5.5rem，随字号缩放) */}
         <div className="max-h-[calc(100dvh-32px-5.5rem)] overflow-y-auto">
           <VStack gap={4}>
-            <ThemeForm title="主题与字体" initialFontSize={data.fontSize}>
+            <ThemeForm
+              title="主题与字体"
+              initialFontSize={data.fontSize}
+              initialCardStyle={data.cardStyle}
+            >
               <CardStatusBadgeSetting initialEnabled={data.cardStatusBadge} />
             </ThemeForm>
             <SettingsSection

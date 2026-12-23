@@ -16,12 +16,14 @@ import { useEffect, useReducer, useState } from 'react';
 import { CardEditModal } from '@/components/cards/CardEditModal';
 import { CardItem } from '@/components/cards/CardItem';
 import { getCardUrl } from '@/components/cards/card-url';
+import { CategoryFilterBar } from '@/components/categories/CategoryFilterBar';
 import { CategorySection } from '@/components/categories/CategorySection';
 import { DeleteCategoryDialog } from '@/components/categories/DeleteCategoryDialog';
 import { BatchDeleteBar } from '@/components/layout/BatchDeleteBar';
 import {
   CARD_SIMPLE_MODE_EVENT,
   CARD_STATUS_BADGE_EVENT,
+  CARD_STYLE_EVENT,
 } from '@/components/layout/card-view-events';
 import { EDIT_MODE_CHANGE_EVENT } from '@/components/layout/edit-mode-event';
 import { useBatchDeleteCards } from '@/hooks/useBatchDeleteCards';
@@ -32,10 +34,11 @@ import { useExternalDrop } from '@/hooks/useExternalDrop';
 import { useExternalPaste } from '@/hooks/useExternalPaste';
 import { useUndoableDelete } from '@/hooks/useUndoableDelete';
 import { isCategoryDroppableId } from '@/lib/category-droppable';
+import { NETWORK_MODE_CHANGE_EVENT } from '@/lib/network-mode';
 import { cardPendingDeletes } from '@/lib/pending-delete';
 import { ApiError } from '@/lib/request/ApiError';
 import { cardsApi } from '@/services/cards';
-import type { Card, Category, NetworkMode } from '@/types';
+import type { Card, CardStyle, Category, NetworkMode } from '@/types';
 
 /**
  * 卡片拖拽碰撞检测：指针命中优先
@@ -88,11 +91,16 @@ function editModalReducer(
 interface HomeContentProps {
   categories: Category[];
   unclassifiedCards: Card[];
+  /** 原始网络模式偏好（工具栏循环切换的基准） */
   networkMode: NetworkMode;
+  /** 自动模式按当前访问 Host 解析后的实际模式 */
+  autoNetworkMode: 'internal' | 'external';
   /** 卡片简洁模式（SSR 初始值） */
   cardSimpleMode: boolean;
   /** 卡片状态徽章显隐（SSR 初始值） */
   cardStatusBadge: boolean;
+  /** 卡片外观风格（SSR 初始值） */
+  cardStyle: CardStyle;
 }
 
 /**
@@ -105,9 +113,11 @@ interface HomeContentProps {
 export function HomeContent({
   categories,
   unclassifiedCards,
-  networkMode,
+  networkMode: initialNetworkMode,
+  autoNetworkMode,
   cardSimpleMode,
   cardStatusBadge,
+  cardStyle: initialCardStyle,
 }: HomeContentProps) {
   const [modal, dispatchModal] = useReducer(editModalReducer, {
     mode: 'closed',
@@ -123,6 +133,13 @@ export function HomeContent({
   const [simpleMode, setSimpleMode] = useState(cardSimpleMode);
   // 卡片状态徽章显隐（FloatingToolbar 切换，事件同步；SSR 初始值避免闪烁）
   const [showStatusBadge, setShowStatusBadge] = useState(cardStatusBadge);
+  // 网络模式：监听工具栏切换事件，实时更新卡片链接（修复切换后必须刷新才生效）
+  const [networkMode, setNetworkMode] =
+    useState<NetworkMode>(initialNetworkMode);
+  // 卡片外观风格（外观设置切换后即时预览）
+  const [cardStyle, setCardStyle] = useState<CardStyle>(initialCardStyle);
+  // 分类快速筛选：all | 分类 id | unclassified
+  const [activeCategory, setActiveCategory] = useState('all');
   const showToast = useToast();
   const router = useRouter();
 
@@ -170,6 +187,33 @@ export function HomeContent({
     return () => window.removeEventListener(CARD_STATUS_BADGE_EVENT, handler);
   }, []);
 
+  // 网络模式切换事件：FloatingToolbar 切换后即时更新所有卡片链接
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<NetworkMode>).detail;
+      if (detail === 'auto' || detail === 'internal' || detail === 'external') {
+        setNetworkMode(detail);
+      }
+    };
+    window.addEventListener(NETWORK_MODE_CHANGE_EVENT, handler);
+    return () => window.removeEventListener(NETWORK_MODE_CHANGE_EVENT, handler);
+  }, []);
+
+  // 卡片风格切换事件：外观设置里选中后立即生效
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<CardStyle>).detail;
+      if (detail === 'glass' || detail === 'elevated' || detail === 'flat') {
+        setCardStyle(detail);
+      }
+    };
+    window.addEventListener(CARD_STYLE_EVENT, handler);
+    return () => window.removeEventListener(CARD_STYLE_EVENT, handler);
+  }, []);
+
+  const effectiveNetworkMode: NetworkMode =
+    networkMode === 'auto' ? autoNetworkMode : networkMode;
+
   const { scheduleDelete } = useUndoableDelete();
 
   const hasCards =
@@ -182,6 +226,48 @@ export function HomeContent({
     ...localUnclassified,
   ].map((c) => c.id);
   const batch = useBatchDeleteCards(allCardIds);
+
+  // 分类筛选条数据：只列出有卡片的分类，未分类排最后
+  const filterItems = [
+    ...localCategories
+      .filter((c) => (c.cards ?? []).length > 0)
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        color: c.color,
+        count: (c.cards ?? []).length,
+      })),
+    ...(localUnclassified.length > 0
+      ? [
+          {
+            id: 'unclassified',
+            name: '未分类',
+            color: null,
+            count: localUnclassified.length,
+          },
+        ]
+      : []),
+  ];
+  // 编辑/批量模式下必须展示全部分类，避免拖拽或全选缺失目标
+  const filterEnabled = !reorderMode && !batch.active;
+  const activeFilterValid =
+    activeCategory === 'all' ||
+    filterItems.some((item) => item.id === activeCategory);
+  const effectiveFilter = filterEnabled
+    ? activeFilterValid
+      ? activeCategory
+      : 'all'
+    : 'all';
+  const visibleCategories =
+    effectiveFilter === 'all'
+      ? localCategories
+      : effectiveFilter === 'unclassified'
+        ? []
+        : localCategories.filter((c) => c.id === effectiveFilter);
+  const visibleUnclassified =
+    effectiveFilter === 'all' || effectiveFilter === 'unclassified'
+      ? localUnclassified
+      : [];
 
   // 删除分类（编辑模式）：确认弹窗 + 删除后卡片归到未分类（与设置页共用流程）
   const {
@@ -272,10 +358,18 @@ export function HomeContent({
       onDragEnd={handleDragEnd}
     >
       {hasCards || reorderMode ? (
-        <div>
+        <div data-card-style={cardStyle} className="card-style-shell">
+          {filterEnabled && (
+            <CategoryFilterBar
+              items={filterItems}
+              total={allCardIds.length}
+              activeId={effectiveFilter}
+              onChange={setActiveCategory}
+            />
+          )}
           {/* 分类分区纵向铺开，保持所有分区共用同一条左边界（启用拖拽）
            * 编辑模式下标题右侧 hover 显示 新建卡片 / 删除分类 操作。 */}
-          {localCategories.map((category) => (
+          {visibleCategories.map((category) => (
             <CategorySection
               key={category.id}
               title={category.name}
@@ -284,7 +378,7 @@ export function HomeContent({
               categoryId={category.id}
               cards={category.cards ?? []}
               statuses={statuses}
-              networkMode={networkMode}
+              networkMode={effectiveNetworkMode}
               onCardClick={refreshOne}
               onEditCard={handleEditCard}
               onDeleteCard={handleDeleteCard}
@@ -302,13 +396,14 @@ export function HomeContent({
           ))}
 
           {/* 未分类排在最后 */}
-          {(localUnclassified.length > 0 || reorderMode) && (
+          {(visibleUnclassified.length > 0 ||
+            (reorderMode && effectiveFilter === 'all')) && (
             <CategorySection
               title={null}
               categoryId={null}
-              cards={localUnclassified}
+              cards={visibleUnclassified}
               statuses={statuses}
-              networkMode={networkMode}
+              networkMode={effectiveNetworkMode}
               onCardClick={refreshOne}
               onEditCard={handleEditCard}
               onDeleteCard={handleDeleteCard}
@@ -382,11 +477,14 @@ export function HomeContent({
         }}
       >
         {activeCard ? (
-          <div className="pointer-events-none w-[80px]">
+          <div
+            data-card-style={cardStyle}
+            className="card-style-shell pointer-events-none w-[80px]"
+          >
             <CardItem
               card={activeCard}
               status={statuses[activeCard.id]}
-              href={getCardUrl(activeCard, networkMode)}
+              href={getCardUrl(activeCard, effectiveNetworkMode)}
               simple={simpleMode}
               showStatus={showStatusBadge}
             />

@@ -2,6 +2,7 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { CardStatusBadgeSetting } from '@/components/settings/CardStatusBadgeSetting';
 import { ThemeForm } from '@/components/settings/ThemeForm';
 import { WallpaperManager } from '@/components/settings/WallpaperManager';
+import { normalizeCardStyle } from '@/lib/card-style';
 import { normalizeFontSize } from '@/lib/font-size';
 import { getUserPreference } from '@/lib/preferences';
 import { getWallpaperPreferences, getWallpapers } from '@/lib/wallpaper';
@@ -22,18 +23,23 @@ export default async function AppearanceSettingsPage() {
     preferences,
     rawFontSize,
     cardStatusBadge,
+    cardStyle,
     wallpaperScrim,
   ] = await Promise.all([
     getWallpapers(),
     getWallpaperPreferences(),
     getUserPreference<unknown>('fontSize', FONT_SIZE_DEFAULT),
     getUserPreference<boolean>('cardStatusBadge', true),
+    getUserPreference<unknown>('cardStyle', 'elevated'),
     getUserPreference<unknown>('wallpaperScrim', WALLPAPER_SCRIM_DEFAULT),
   ]);
 
   return (
     <VStack gap={6}>
-      <ThemeForm initialFontSize={normalizeFontSize(rawFontSize)}>
+      <ThemeForm
+        initialFontSize={normalizeFontSize(rawFontSize)}
+        initialCardStyle={normalizeCardStyle(cardStyle)}
+      >
         <CardStatusBadgeSetting initialEnabled={cardStatusBadge} />
       </ThemeForm>
       <WallpaperManager

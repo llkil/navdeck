@@ -8,8 +8,12 @@ import {
   preferencesUpdateSchema,
   validatePreferenceValue,
 } from '@/lib/validation';
-import type { NetworkMode } from '@/types';
-import { FONT_SIZE_DEFAULT, WALLPAPER_SCRIM_DEFAULT } from '@/types';
+import type { CardStyle, NetworkMode } from '@/types';
+import {
+  CARD_STYLE_DEFAULT,
+  FONT_SIZE_DEFAULT,
+  WALLPAPER_SCRIM_DEFAULT,
+} from '@/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +32,7 @@ export const GET = withAuth(async () => {
     brand,
     cardSimpleMode,
     cardStatusBadge,
+    cardStyle,
     wallpaperScrim,
     portAddressFormat,
     portCustomIp,
@@ -39,6 +44,7 @@ export const GET = withAuth(async () => {
     getBrandConfig(),
     getUserPreference<boolean>('cardSimpleMode', false),
     getUserPreference<boolean>('cardStatusBadge', true),
+    getUserPreference<CardStyle>('cardStyle', CARD_STYLE_DEFAULT),
     getUserPreference<unknown>('wallpaperScrim', WALLPAPER_SCRIM_DEFAULT),
     getUserPreference<'port' | 'ip-port' | 'url'>(
       'portAddressFormat',
@@ -55,6 +61,10 @@ export const GET = withAuth(async () => {
     brand: brand ?? DEFAULT_BRAND_CONFIG,
     cardSimpleMode,
     cardStatusBadge,
+    cardStyle:
+      cardStyle === 'glass' || cardStyle === 'flat'
+        ? cardStyle
+        : CARD_STYLE_DEFAULT,
     wallpaperScrim:
       typeof wallpaperScrim === 'number'
         ? wallpaperScrim

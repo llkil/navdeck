@@ -218,6 +218,98 @@ dialog[aria-modal="true"] h2 {
   --_card-radius: var(--radius-widget);
 }
 
+/* === 卡片外观风格（毛玻璃 / 立体 / 扁平）===
+ * 由首页 .card-style-shell[data-card-style] 控制，三档只改质感不改变尺寸，
+ * 和现有 Grid / 拖拽 / 图标逻辑完全解耦，老数据默认 elevated 保持原样。
+ */
+.card-style-shell .widget-card {
+  transition:
+    translate 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.card-style-shell[data-card-style="glass"] .widget-card {
+  border: 1px solid color-mix(in srgb, var(--color-border) 62%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--color-background-surface) 64%,
+    transparent
+  );
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+  backdrop-filter: blur(16px) saturate(1.25);
+  box-shadow:
+    0 8px 24px color-mix(in srgb, #0f172a 12%, transparent),
+    0 1px 3px color-mix(in srgb, #0f172a 8%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.card-style-shell[data-card-style="glass"] .widget-card:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--color-accent) 45%,
+    var(--color-border)
+  );
+  box-shadow:
+    0 12px 28px color-mix(in srgb, var(--color-accent) 18%, transparent),
+    0 2px 6px color-mix(in srgb, #0f172a 10%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+html[data-theme="dark"]
+  .card-style-shell[data-card-style="glass"]
+  .widget-card {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: color-mix(in srgb, #1c1c20 60%, transparent);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+html[data-theme="dark"]
+  .card-style-shell[data-card-style="glass"]
+  .widget-card:hover {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  box-shadow:
+    0 12px 30px color-mix(in srgb, var(--color-accent) 20%, transparent),
+    0 2px 8px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.card-style-shell[data-card-style="elevated"] .widget-card {
+  box-shadow:
+    0 6px 18px color-mix(in srgb, #0f172a 10%, transparent),
+    0 1px 3px color-mix(in srgb, #0f172a 7%, transparent);
+}
+
+html[data-theme="dark"]
+  .card-style-shell[data-card-style="elevated"]
+  .widget-card {
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.38),
+    0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.card-style-shell[data-card-style="flat"] .widget-card {
+  border: 1px solid var(--color-border);
+  background: color-mix(
+    in srgb,
+    var(--color-background-surface) 94%,
+    transparent
+  );
+  box-shadow: none;
+}
+
+.card-style-shell[data-card-style="flat"] .widget-card:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--color-accent) 55%,
+    var(--color-border)
+  );
+  box-shadow: none;
+}
+
 .widget-surface {
   --shadow-widget-rest:
     0 8px 24px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.04),

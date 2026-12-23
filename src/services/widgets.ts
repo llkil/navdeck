@@ -36,6 +36,8 @@ export interface Preferences {
   cardSimpleMode: boolean;
   /** 卡片状态徽章（右上角在线/离线圆点） */
   cardStatusBadge: boolean;
+  /** 卡片外观风格（毛玻璃 / 立体 / 扁平） */
+  cardStyle: 'glass' | 'elevated' | 'flat';
   /** 版本更新检测开关（关闭后不再请求 GitHub Releases） */
   versionCheckEnabled: boolean;
   /** 端口助手地址复制格式（'port' | 'ip-port' | 'url'） */

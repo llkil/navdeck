@@ -7,11 +7,14 @@ import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useRef, useState } from 'react';
 import { useSWRConfig } from 'swr';
+import { CardStyleSetting } from '@/components/settings/CardStyleSetting';
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { useTheme } from '@/hooks/useTheme';
 import { ApiError } from '@/lib/request/ApiError';
 import { preferencesApi } from '@/services';
 import {
+  CARD_STYLE_DEFAULT,
+  type CardStyle,
   FONT_SIZE_MAX,
   FONT_SIZE_MIN,
   FONT_SIZE_STEP,
@@ -29,7 +32,9 @@ interface ThemeFormProps {
   /** 分区标题（默认「外观」；快捷面板内传入别的标题避免与面板头重复） */
   title?: string;
   initialFontSize: FontSizePreference;
-  /** 外观卡片内的附加设置行（如可达状态开关），渲染在字体大小之后 */
+  /** 卡片风格（SSR 初始值） */
+  initialCardStyle?: CardStyle;
+  /** 外观卡片内的附加设置行（如可达状态开关），渲染在卡片风格之后 */
   children?: React.ReactNode;
 }
 
@@ -49,6 +54,7 @@ const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
 export function ThemeForm({
   title = '外观',
   initialFontSize,
+  initialCardStyle = CARD_STYLE_DEFAULT,
   children,
 }: ThemeFormProps) {
   const { mode, setMode } = useTheme();
@@ -186,6 +192,8 @@ export function ThemeForm({
             </StackItem>
           </HStack>
         </VStack>
+
+        <CardStyleSetting initialStyle={initialCardStyle} />
 
         {children}
 
