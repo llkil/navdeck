@@ -7,6 +7,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import {
   Activity,
+  ArrowDownUp,
   ArrowLeft,
   CalendarClock,
   CalendarDays,
@@ -16,9 +17,12 @@ import {
   Container,
   Download,
   Gauge,
+  HardDrive,
   ListTodo,
   type LucideIcon,
   Film,
+  MemoryStick,
+  MonitorCog,
   Network,
   Rss,
   Server,
@@ -110,6 +114,22 @@ const LIBRARY_META: Record<
     icon: Gauge,
     tile: 'bg-teal-500/10 text-teal-500',
   },
+  'disk-usage': {
+    icon: HardDrive,
+    tile: 'bg-indigo-500/10 text-indigo-500',
+  },
+  'memory-usage': {
+    icon: MemoryStick,
+    tile: 'bg-cyan-500/10 text-cyan-500',
+  },
+  'network-speed': {
+    icon: ArrowDownUp,
+    tile: 'bg-blue-500/10 text-blue-500',
+  },
+  'host-info': {
+    icon: MonitorCog,
+    tile: 'bg-slate-500/10 text-slate-500',
+  },
   todo: {
     icon: ListTodo,
     tile: 'bg-amber-500/10 text-amber-500',
@@ -198,6 +218,30 @@ const PREVIEW_META: Record<
     value: '32%',
     unit: 'CPU',
     valueClass: 'text-teal-500',
+  },
+  'disk-usage': {
+    kicker: '存储空间',
+    value: '12%',
+    unit: '磁盘',
+    valueClass: 'text-indigo-500',
+  },
+  'memory-usage': {
+    kicker: '内存占用',
+    value: '66%',
+    unit: 'RAM',
+    valueClass: 'text-cyan-500',
+  },
+  'network-speed': {
+    kicker: '网速',
+    value: '7.6',
+    unit: 'KB/s',
+    valueClass: 'text-blue-500',
+  },
+  'host-info': {
+    kicker: '主机信息',
+    value: '49',
+    unit: '天',
+    valueClass: 'text-slate-500',
   },
   todo: {
     kicker: '待办便签',

@@ -3,44 +3,17 @@
 import { Card } from '@astryxdesign/core/Card';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
+import {
+  formatBytes,
+  formatRate,
+  formatUptime,
+  systemTone,
+} from '@/components/widgets/system-format';
 import type { SystemStats, WidgetSize } from '@/types';
 
 interface SystemMonitorProps {
   stats: SystemStats;
   size?: WidgetSize;
-}
-
-function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let value = bytes;
-  let i = 0;
-  while (value >= 1024 && i < units.length - 1) {
-    value /= 1024;
-    i++;
-  }
-  return `${value >= 100 ? value.toFixed(0) : value.toFixed(1)} ${units[i]}`;
-}
-
-function formatRate(bytesPerSec: number): string {
-  if (!Number.isFinite(bytesPerSec) || bytesPerSec <= 0) return '0 KB/s';
-  if (bytesPerSec >= 1024 * 1024) return `${(bytesPerSec / 1024 / 1024).toFixed(1)} MB/s`;
-  return `${Math.max(0.1, bytesPerSec / 1024).toFixed(1)} KB/s`;
-}
-
-function formatUptime(seconds: number): string {
-  const days = Math.floor(seconds / 86400);
-  const hours = Math.floor((seconds % 86400) / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  if (days > 0) return `${days} 天 ${hours} 小时`;
-  if (hours > 0) return `${hours} 小时 ${minutes} 分`;
-  return `${minutes} 分钟`;
-}
-
-function tone(percent: number): string {
-  if (percent >= 90) return 'var(--color-error)';
-  if (percent >= 75) return 'var(--color-warning)';
-  return 'var(--color-success)';
 }
 
 function Meter({
@@ -64,7 +37,7 @@ function Meter({
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-track">
         <div
           className="h-full rounded-full transition-[width] duration-500"
-          style={{ width: `${clamped}%`, backgroundColor: tone(percent) }}
+          style={{ width: `${clamped}%`, backgroundColor: systemTone(percent) }}
         />
       </div>
       <span className="mt-0.5 block truncate text-[10px] text-tertiary">

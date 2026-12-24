@@ -3,6 +3,7 @@ import { validateBody, withAuth } from '@/lib/api';
 import { prisma } from '@/lib/db';
 import {
   fetchMediaLibrary,
+  normalizeMediaServerProvider,
   type MediaLibraryConfig,
 } from '@/lib/media-library';
 import { getUserPreference, setUserPreference } from '@/lib/preferences';
@@ -36,44 +37,42 @@ export const GET = withAuth(async (_session, req) => {
   if (!config?.url || !config.apiKey) {
     return NextResponse.json({
       configured: false,
-      config: { url: '', provider: 'jellyfin', hasApiKey: false },
+      config: { url: '', provider: 'jellyfin', name: '', hasApiKey: false },
       media: null,
       error: null,
     });
   }
 
+  const baseConfig = {
+    url: config.url,
+    provider: normalizeMediaServerProvider(config.provider),
+    name: (config.name ?? '').trim(),
+    hasApiKey: true,
+  };
   try {
     const media = await fetchMediaLibrary(config);
     return NextResponse.json({
       configured: true,
-      config: {
-        url: config.url,
-        provider: config.provider ?? 'jellyfin',
-        hasApiKey: true,
-      },
+      config: baseConfig,
       media,
       error: null,
     });
   } catch (error) {
     return NextResponse.json({
       configured: true,
-      config: {
-        url: config.url,
-        provider: config.provider ?? 'jellyfin',
-        hasApiKey: true,
-      },
+      config: baseConfig,
       media: null,
       error: error instanceof Error ? error.message : '媒体库加载失败',
     });
   }
 });
 
-/** PUT /api/widgets/media-library：保存 Jellyfin / Emby 地址与 API Key */
+/** PUT /api/widgets/media-library：保存媒体服务器地址、API Key、类型与自定义名称 */
 export const PUT = withAuth(async (_session, req) => {
   const body = await req.json();
   const parsed = validateBody(mediaLibraryWidgetConfigSchema, body);
   if (!parsed.ok) return parsed.response;
-  const { instanceId, url, apiKey, provider } = parsed.data;
+  const { instanceId, url, apiKey, provider, name } = parsed.data;
 
   const instance = await prisma.widgetInstance.findUnique({
     where: { id: instanceId },
@@ -94,10 +93,12 @@ export const PUT = withAuth(async (_session, req) => {
       { status: 400 },
     );
   }
+  const trimmedName = (name ?? '').trim();
   const nextConfig: MediaLibraryConfig = {
     url: url.trim(),
     apiKey: effectiveKey,
-    provider: provider ?? 'jellyfin',
+    provider: normalizeMediaServerProvider(provider ?? 'jellyfin'),
+    ...(trimmedName ? { name: trimmedName } : {}),
   };
 
   try {

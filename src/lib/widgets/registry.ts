@@ -22,7 +22,7 @@ export interface WidgetRegistryEntry {
 export const WIDGET_REGISTRY = {
   'nas-status': {
     label: 'NAS 状态',
-    description: 'Docker 容器运行状态总览',
+    description: 'Docker 容器运行状态 + 系统监控（CPU / 内存 / 磁盘 / 网络）',
   },
   'resource-gauge': {
     label: '资源水位',
@@ -69,11 +69,27 @@ export const WIDGET_REGISTRY = {
   },
   'media-library': {
     label: '媒体库',
-    description: '统计 Jellyfin / Emby 的影片、剧集与集数',
+    description: '统计 Jellyfin / Emby / MovieClaw 等媒体服务器的影片、剧集与集数',
   },
   'system-monitor': {
     label: '系统监控',
     description: '宿主机 CPU / 内存 / 磁盘 / 网络与负载实时监控',
+  },
+  'disk-usage': {
+    label: '存储空间',
+    description: '磁盘占用百分比、已用与总容量一目了然',
+  },
+  'memory-usage': {
+    label: '内存占用',
+    description: '宿主机内存使用百分比、已用 / 总量 / 可用',
+  },
+  'network-speed': {
+    label: '网速',
+    description: '实时下行与上行网络速率',
+  },
+  'host-info': {
+    label: '主机信息',
+    description: '主机名、系统平台、运行时长、核心数与负载',
   },
   todo: {
     label: '待办便签',

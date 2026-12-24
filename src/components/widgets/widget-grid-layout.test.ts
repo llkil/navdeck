@@ -108,7 +108,7 @@ describe('widget-grid-layout', () => {
     ]);
   });
 
-  it('四角拖动后的自定义宽高优先于 S/M/L 预设，且限制在 1-4 列 / 2-8 行', () => {
+  it('四角拖动后的自定义宽高优先于 S/M/L 预设，且限制在 1-4 列 / 2-12 行', () => {
     const layout = buildWidgetLayout(
       [
         {
@@ -130,8 +130,35 @@ describe('widget-grid-layout', () => {
     );
 
     expect(layout).toMatchObject([
-      { i: 'a', x: 0, y: 0, w: 3, h: 6, minW: 1, maxW: 4, minH: 2, maxH: 8 },
+      { i: 'a', x: 0, y: 0, w: 3, h: 6, minW: 1, maxW: 4, minH: 2, maxH: 12 },
       { i: 'b', x: 3, y: 0, w: 4, h: 2 },
+    ]);
+  });
+
+  it('calendar 的 L 预设更接近方形（2 列 × 11 行），已有自定义 w/h 时仍以自定义为准', () => {
+    const layout = buildWidgetLayout(
+      [
+        {
+          ...createInstance('cal', 0, 'L'),
+          widgetKey: 'calendar',
+          x: 0,
+          y: 0,
+        },
+        {
+          ...createInstance('cal2', 1, 'L'),
+          widgetKey: 'calendar',
+          x: 2,
+          y: 0,
+          w: 2,
+          h: 4,
+        },
+      ],
+      'four',
+    );
+
+    expect(layout).toMatchObject([
+      { i: 'cal', x: 0, y: 0, w: 2, h: 11 },
+      { i: 'cal2', x: 2, y: 0, w: 2, h: 4 },
     ]);
   });
 

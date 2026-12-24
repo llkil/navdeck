@@ -11,6 +11,7 @@ import {
 import type { WidgetSize } from '@/types';
 
 const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
+const WEEKDAY_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
 
 interface DayCell {
   date: Date;
@@ -44,7 +45,7 @@ const TONE_CLASS: Record<CalendarTone, string> = {
   workday: 'calendar-label-workday',
 };
 
-/** 当天摘要（L 尺寸底部与 S 尺寸使用） */
+/** 当天摘要（左侧面板与 S 尺寸使用） */
 function eventSummary(info: CalendarDayInfo): string {
   if (info.holidayName) {
     return info.isAdjustedWorkday
@@ -135,13 +136,125 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
     d.getMonth() === today.getMonth() &&
     d.getDate() === today.getDate();
 
+  const weekdayHeader = (
+    <div className="grid grid-cols-7 text-center">
+      {WEEKDAYS.map((w, index) => (
+        <span
+          key={w}
+          className={`text-[10px] leading-none ${
+            index >= 5 ? 'calendar-weekday-weekend' : 'text-tertiary'
+          }`}
+        >
+          {w}
+        </span>
+      ))}
+    </div>
+  );
+
+  const monthGrid = (
+    <div
+      className={`grid min-h-0 flex-1 grid-cols-7 grid-rows-6 text-center ${
+        detailed ? 'gap-x-0.5 gap-y-1' : 'gap-y-px'
+      }`}
+    >
+      {cells.map((cell, index) => {
+        if (!cell) {
+          return (
+            <div
+              key={`calendar-blank-${index}`}
+              aria-hidden="true"
+              className="min-h-0"
+            />
+          );
+        }
+        const { date, info } = cell;
+        const current = isToday(date);
+        const selected = detailed && info.key === selectedKey;
+        const numberClass = current
+          ? 'calendar-today-num'
+          : info.isAdjustedWorkday
+            ? 'text-tertiary'
+            : info.isHolidayOff
+              ? 'calendar-num-holiday font-semibold'
+              : info.weekday === 0 || info.weekday === 6
+                ? 'calendar-num-weekend'
+                : 'text-primary';
+        const labelClass = current
+          ? 'calendar-today-label'
+          : TONE_CLASS[info.cellTone];
+        const badge =
+          info.isHolidayOff || info.isAdjustedWorkday ? (
+            <span
+              className={`calendar-badge ${
+                info.isAdjustedWorkday
+                  ? 'calendar-badge-work'
+                  : 'calendar-badge-off'
+              }`}
+            >
+              {info.isAdjustedWorkday ? '班' : '休'}
+            </span>
+          ) : null;
+        const inner = (
+          <>
+            {badge}
+            <span
+              className={`leading-none tabular-nums ${
+                detailed ? 'text-[13px]' : 'text-[11px]'
+              } ${numberClass}`}
+            >
+              {date.getDate()}
+            </span>
+            <span
+              className={`mt-0.5 max-w-full truncate leading-none ${
+                detailed ? 'text-[10px]' : 'text-[8px]'
+              } ${labelClass}`}
+            >
+              {info.cellLabel}
+            </span>
+          </>
+        );
+        const boxClass = `relative flex min-h-0 flex-col items-center justify-center overflow-hidden rounded-lg ${
+          current
+            ? 'calendar-today'
+            : selected
+              ? 'bg-accent/10'
+              : ''
+        }`;
+        if (detailed) {
+          return (
+            <button
+              key={info.key}
+              type="button"
+              title={info.detailText}
+              aria-label={info.detailText.replace(/\n/g, '，')}
+              onClick={() => setSelectedKey(info.key)}
+              className={`${boxClass} transition-colors ${
+                current ? '' : 'hover:bg-overlay-hover'
+              }`}
+            >
+              {inner}
+            </button>
+          );
+        }
+        return (
+          <div key={info.key} title={info.detailText} className={boxClass}>
+            {inner}
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const selectedIsToday =
+    !!today && !!selectedInfo && selectedInfo.key === dateKey(today);
+
   return (
     <Card
       className="widget-surface h-full"
       elevation="none"
       padding={compact ? 3 : 4}
     >
-      <div className="flex h-full min-w-0 flex-col gap-1">
+      <div className="flex h-full min-w-0 flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
           <span
             className="widget-kicker"
@@ -197,159 +310,53 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
               </span>
             )}
           </div>
-        ) : (
-          <>
-            <div className="grid grid-cols-7 text-center">
-              {WEEKDAYS.map((w, index) => (
+        ) : detailed && selectedInfo ? (
+          <div className="flex min-h-0 flex-1 gap-3">
+            {/* 左侧：所选日期信息面板（接近传统万年历的竖排今日栏） */}
+            <div className="flex w-[136px] shrink-0 flex-col justify-center gap-1 border-r border-border/50 pr-3">
+              <span
+                className={`calendar-side-day tabular-nums ${
+                  selectedIsToday ? 'calendar-today-num' : 'text-primary'
+                }`}
+              >
+                {selectedInfo.day}
+              </span>
+              <span className="text-[11px] font-medium text-secondary">
+                {selectedInfo.month}月{selectedInfo.day}日 星期
+                {WEEKDAY_NAMES[selectedInfo.weekday]}
+              </span>
+              <span className="text-[11px] text-tertiary">
+                农历{selectedInfo.lunarText}
+              </span>
+              <span className="text-[10px] text-tertiary">
+                {selectedInfo.ganZhi}
+              </span>
+              {eventSummary(selectedInfo) && (
                 <span
-                  key={w}
-                  className={`text-[10px] leading-none ${
-                    index >= 5 ? 'calendar-weekday-weekend' : 'text-tertiary'
+                  className={`mt-0.5 text-[11px] font-medium ${
+                    TONE_CLASS[selectedInfo.cellTone]
                   }`}
                 >
-                  {w}
+                  {eventSummary(selectedInfo)}
                 </span>
-              ))}
+              )}
+              {selectedInfo.vacation && selectedInfo.holidayName && (
+                <span className="text-[10px] text-tertiary">
+                  {selectedInfo.vacation.scope}
+                  {selectedInfo.vacation.label}
+                </span>
+              )}
             </div>
-            <div
-              className={`grid min-h-0 flex-1 grid-cols-7 grid-rows-6 text-center ${
-                detailed ? 'gap-x-0.5 gap-y-1' : 'gap-y-px'
-              }`}
-            >
-              {cells.map((cell, index) => {
-                if (!cell) {
-                  return (
-                    <div
-                      key={`calendar-blank-${index}`}
-                      aria-hidden="true"
-                      className="min-h-0"
-                    />
-                  );
-                }
-                const { date, info } = cell;
-                const current = isToday(date);
-                const selected = detailed && info.key === selectedKey;
-                const numberClass = current
-                  ? 'calendar-today-num'
-                  : info.isAdjustedWorkday
-                    ? 'text-tertiary'
-                    : info.isHolidayOff
-                      ? 'calendar-num-holiday font-semibold'
-                      : info.weekday === 0 || info.weekday === 6
-                        ? 'calendar-num-weekend'
-                        : 'text-primary';
-                const labelClass = current
-                  ? 'calendar-today-label'
-                  : TONE_CLASS[info.cellTone];
-                const badge =
-                  info.isHolidayOff || info.isAdjustedWorkday ? (
-                    <span
-                      className={`calendar-badge ${
-                        info.isAdjustedWorkday
-                          ? 'calendar-badge-work'
-                          : 'calendar-badge-off'
-                      }`}
-                    >
-                      {info.isAdjustedWorkday ? '班' : '休'}
-                    </span>
-                  ) : null;
-                const cellInner = detailed ? (
-                  <>
-                    {badge}
-                    <span
-                      className={`text-xs leading-none tabular-nums ${numberClass}`}
-                    >
-                      {date.getDate()}
-                    </span>
-                    <span
-                      className={`max-w-[72%] truncate text-[9px] leading-none ${labelClass}`}
-                    >
-                      {info.cellLabel}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    {badge}
-                    <span
-                      className={`text-[11px] leading-none tabular-nums ${numberClass}`}
-                    >
-                      {date.getDate()}
-                    </span>
-                    <span
-                      className={`mt-px max-w-full truncate text-[8px] leading-none ${labelClass}`}
-                    >
-                      {info.cellLabel}
-                    </span>
-                  </>
-                );
-                if (detailed) {
-                  return (
-                    <button
-                      key={info.key}
-                      type="button"
-                      title={info.detailText}
-                      aria-label={info.detailText.replace(/\n/g, '，')}
-                      onClick={() => setSelectedKey(info.key)}
-                      className={`relative flex min-h-0 flex-row items-center justify-center gap-1 overflow-hidden rounded-lg px-0.5 leading-none transition-colors ${
-                        current
-                          ? 'calendar-today'
-                          : selected
-                            ? 'bg-accent/10 hover:bg-accent/15'
-                            : 'hover:bg-overlay-hover'
-                      }`}
-                    >
-                      {cellInner}
-                    </button>
-                  );
-                }
-                return (
-                  <div
-                    key={info.key}
-                    title={info.detailText}
-                    className={`relative flex min-h-0 flex-col items-center justify-center overflow-hidden rounded-md ${
-                      current ? 'calendar-today' : ''
-                    }`}
-                  >
-                    {cellInner}
-                  </div>
-                );
-              })}
+            {/* 右侧：方形月历网格 */}
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              {weekdayHeader}
+              {monthGrid}
             </div>
-            {detailed && selectedInfo && (
-              <div className="calendar-detail mt-1 flex min-w-0 flex-col gap-0.5 border-t border-border/50 pt-1.5">
-                <div className="flex min-w-0 items-baseline justify-between gap-2">
-                  <span className="truncate text-[11px] font-medium text-primary">
-                    {selectedInfo.month}月{selectedInfo.day}日 星期
-                    {
-                      ['日', '一', '二', '三', '四', '五', '六'][
-                        selectedInfo.weekday
-                      ]
-                    }
-                    · 农历{selectedInfo.lunarText}
-                  </span>
-                  <span className="shrink-0 text-[10px] text-tertiary">
-                    {selectedInfo.ganZhi}
-                  </span>
-                </div>
-                <div className="flex min-w-0 items-center gap-1.5 text-[10px]">
-                  {eventSummary(selectedInfo) ? (
-                    <span
-                      className={`truncate font-medium ${TONE_CLASS[selectedInfo.cellTone]}`}
-                    >
-                      {eventSummary(selectedInfo)}
-                    </span>
-                  ) : (
-                    <span className="text-tertiary">无特殊节日</span>
-                  )}
-                  {selectedInfo.vacation && selectedInfo.holidayName && (
-                    <span className="truncate text-tertiary">
-                      · {selectedInfo.vacation.scope}
-                      {selectedInfo.vacation.label}
-                    </span>
-                  )}
-                </div>
-              </div>
-            )}
+          </div>
+        ) : (
+          <>
+            {weekdayHeader}
+            {monthGrid}
           </>
         )}
       </div>

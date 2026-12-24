@@ -1915,6 +1915,15 @@ html[data-accent="ocean"] [data-astryx-theme] {
   background: light-dark(#fee2e2, color-mix(in srgb, #ef4444 20%, transparent));
 }
 
+/* L 尺寸左侧「所选日期」竖排面板的大号日期数字 */
+.calendar-side-day {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
 /* 快捷方式名称：12px medium 偏小费眼，统一用 rem 字号（跟随外观字号设置） */
 .card-shortcut-label {
   font-size: 0.875rem;
@@ -2043,6 +2052,9 @@ html[data-accent="ocean"] [data-astryx-theme] {
 [data-widget-font-scale] .calendar-s-event {
   font-size: calc(0.6rem * var(--widget-font-scale, 1.2));
 }
+[data-widget-font-scale] .calendar-side-day {
+  font-size: calc(2.5rem * var(--widget-font-scale, 1.2));
+}
 
 [data-widget-font-scale] .date-widget-reference-kicker {
   font-size: calc(0.68rem * var(--widget-font-scale, 1.2));
@@ -2093,4 +2105,73 @@ html[data-accent="ocean"] [data-astryx-theme] {
 }
 [data-widget-font-scale] .date-widget-compact-inline {
   font-size: calc(0.72rem * var(--widget-font-scale, 1.2));
+}
+
+/* === 界面字号统一放大（全局）===
+ * 重新定义 Astryx 字号 token（约放大 1.14 倍）：工具栏、头像菜单、弹窗、设置页
+ * 共用同一套字号，避免「首页大、设置小」的割裂感。挂件内自定义字号类不受影响。
+ */
+:root {
+  --font-size-4xs: 0.4375rem;
+  --font-size-3xs: 0.5rem;
+  --font-size-2xs: 0.5625rem;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.1875rem;
+  --font-size-xl: 1.375rem;
+  --font-size-2xl: 1.625rem;
+  --font-size-3xl: 1.9375rem;
+  --font-size-4xl: 2.3125rem;
+  --font-size-5xl: 2.75rem;
+}
+
+/* === 设置页字号（再大一档）===
+ * 设置页（尤其「外观」分类）字号偏小：在全局基础上再放大一档，并同步放大
+ * Tailwind 命名字号与常用像素字号。头像菜单里的「外观」快捷面板也带
+ * .settings-scope，保证与设置页字号一致。
+ */
+.settings-scope {
+  --font-size-4xs: 0.5rem;
+  --font-size-3xs: 0.5625rem;
+  --font-size-2xs: 0.625rem;
+  --font-size-xs: 0.8125rem;
+  --font-size-sm: 0.9375rem;
+  --font-size-base: 1.0625rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.5rem;
+  --font-size-2xl: 1.75rem;
+  --font-size-3xl: 2.0625rem;
+  --font-size-4xl: 2.5rem;
+  --font-size-5xl: 2.875rem;
+}
+
+.settings-scope .text-xs {
+  font-size: 0.875rem;
+  line-height: 1.3rem;
+}
+.settings-scope .text-sm {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+.settings-scope .text-base {
+  font-size: 1.0625rem;
+  line-height: 1.6rem;
+}
+.settings-scope .text-lg {
+  font-size: 1.1875rem;
+  line-height: 1.6rem;
+}
+.settings-scope .text-xl {
+  font-size: 1.4375rem;
+  line-height: 1.5;
+}
+.settings-scope .text-\[10px\] {
+  font-size: 12px;
+}
+.settings-scope .text-\[11px\] {
+  font-size: 13px;
+}
+.settings-scope .text-\[12px\] {
+  font-size: 14px;
 }

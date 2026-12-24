@@ -513,9 +513,18 @@ export function WidgetGrid({
   );
   const qbStats = qbData ?? INITIAL_QB_STATS;
 
-  // 系统监控仅在存在该挂件时轮询
-  const hasSystemInstance = instances.some(
-    (i) => i.widgetKey === 'system-monitor',
+  // 系统监控仅在需要宿主机指标的挂件存在时轮询（系统监控 / 合并后的 NAS 状态 / 存储 / 内存 / 网速 / 主机信息）
+  const hasSystemInstance = instances.some((i) =>
+    (
+      [
+        'system-monitor',
+        'nas-status',
+        'disk-usage',
+        'memory-usage',
+        'network-speed',
+        'host-info',
+      ] as string[]
+    ).includes(i.widgetKey),
   );
   const { data: systemData } = useSWR(
     hasSystemInstance ? widgetsApi.systemKey : null,

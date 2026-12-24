@@ -10,13 +10,24 @@ import { useEffect, useState } from 'react';
 import useSWR from 'swr';
 import { WIDGET_CONFIG_OPEN_EVENT } from '@/components/widgets/widget-events';
 import { DIALOG_WIDTH } from '@/lib/design-tokens';
+import {
+  MEDIA_SERVER_LABELS,
+  mediaServerDisplayName,
+  normalizeMediaServerProvider,
+  type MediaLibraryStats,
+  type MediaServerProvider,
+} from '@/lib/media-library';
 import { request } from '@/lib/request/request';
-import type { MediaLibraryStats } from '@/lib/media-library';
 import type { WidgetSize } from '@/types';
 
 interface MediaLibraryResponse {
   configured: boolean;
-  config: { url: string; provider: string; hasApiKey: boolean };
+  config: {
+    url: string;
+    provider: string;
+    name?: string;
+    hasApiKey: boolean;
+  };
   media: MediaLibraryStats | null;
   error: string | null;
 }
@@ -30,7 +41,14 @@ interface MediaLibraryProps {
 const INPUT_CLASS =
   'w-full rounded-control border border-border bg-surface px-3 py-2 text-sm text-primary outline-none focus:border-accent focus:ring-2 focus:ring-accent/25';
 
-/** Jellyfin / Emby 媒体库数量 widget */
+const PROVIDER_OPTIONS: { value: MediaServerProvider; label: string }[] = [
+  { value: 'jellyfin', label: 'Jellyfin' },
+  { value: 'emby', label: 'Emby' },
+  { value: 'movieclaw', label: 'MovieClaw' },
+  { value: 'custom', label: '其他（Jellyfin 兼容服务）' },
+];
+
+/** 媒体库数量 widget：支持 Jellyfin / Emby / MovieClaw 等 Jellyfin 兼容服务与自定义名称 */
 export function MediaLibrary({
   instanceId,
   size = 'M',
@@ -39,7 +57,9 @@ export function MediaLibrary({
   const [configOpen, setConfigOpen] = useState(false);
   const [urlInput, setUrlInput] = useState('');
   const [apiKeyInput, setApiKeyInput] = useState('');
-  const [providerInput, setProviderInput] = useState<'jellyfin' | 'emby'>('jellyfin');
+  const [providerInput, setProviderInput] =
+    useState<MediaServerProvider>('jellyfin');
+  const [nameInput, setNameInput] = useState('');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -52,9 +72,8 @@ export function MediaLibrary({
 
   const fillForm = () => {
     setUrlInput(data?.config?.url ?? '');
-    setProviderInput(
-      data?.config?.provider === 'emby' ? 'emby' : 'jellyfin',
-    );
+    setProviderInput(normalizeMediaServerProvider(data?.config?.provider));
+    setNameInput(data?.config?.name ?? '');
     setApiKeyInput('');
     setFormError(null);
   };
@@ -69,17 +88,13 @@ export function MediaLibrary({
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<{ instanceId?: string }>).detail;
       if (detail?.instanceId === instanceId) {
-        setUrlInput(data?.config?.url ?? '');
-        setProviderInput(
-          data?.config?.provider === 'emby' ? 'emby' : 'jellyfin',
-        );
-        setApiKeyInput('');
-        setFormError(null);
+        fillForm();
         setConfigOpen(true);
       }
     };
     window.addEventListener(WIDGET_CONFIG_OPEN_EVENT, handler);
     return () => window.removeEventListener(WIDGET_CONFIG_OPEN_EVENT, handler);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [instanceId, data?.config]);
 
   const handleSave = async () => {
@@ -101,6 +116,7 @@ export function MediaLibrary({
           instanceId,
           url,
           provider: providerInput,
+          name: nameInput.trim(),
           ...(apiKeyInput.trim() ? { apiKey: apiKeyInput.trim() } : {}),
         },
       });
@@ -116,6 +132,12 @@ export function MediaLibrary({
   const media = data?.media;
   const compact = size === 'S';
   const errorText = error?.message || data?.error;
+  const displayName = data?.configured
+    ? mediaServerDisplayName(
+        normalizeMediaServerProvider(data.config?.provider),
+        data.config?.name,
+      )
+    : '媒体库';
 
   return (
     <Card
@@ -133,9 +155,10 @@ export function MediaLibrary({
       >
         <VStack gap={3}>
           <VStack gap={0.5}>
-            <Text as="h2">连接 Jellyfin / Emby</Text>
+            <Text as="h2">连接媒体服务器</Text>
             <Text size="sm" color="secondary">
-              在媒体服务器后台创建一个 API Key，保存时会先验证连接。
+              支持 Jellyfin / Emby / MovieClaw 等 Jellyfin 兼容服务；在服务后台创建 API
+              Key，保存时会先验证连接。
             </Text>
           </VStack>
           <label className="flex flex-col gap-1.5">
@@ -164,13 +187,33 @@ export function MediaLibrary({
             <select
               value={providerInput}
               onChange={(e) =>
-                setProviderInput(e.target.value === 'emby' ? 'emby' : 'jellyfin')
+                setProviderInput(
+                  normalizeMediaServerProvider(e.target.value),
+                )
               }
               className={INPUT_CLASS}
             >
-              <option value="jellyfin">Jellyfin</option>
-              <option value="emby">Emby</option>
+              {PROVIDER_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
             </select>
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-secondary">
+              显示名称（可选）
+            </span>
+            <input
+              value={nameInput}
+              onChange={(e) => setNameInput(e.target.value)}
+              maxLength={24}
+              placeholder={`默认显示：${MEDIA_SERVER_LABELS[providerInput]}`}
+              className={INPUT_CLASS}
+            />
+            <span className="text-[11px] text-tertiary">
+              留空则使用服务默认名称，填写后可显示为任意名称（如 MovieClaw）。
+            </span>
           </label>
           {formError && (
             <Text size="sm" className="text-error">
@@ -202,7 +245,7 @@ export function MediaLibrary({
           <div className="flex min-w-0 items-center gap-1.5">
             <Film size={14} className="flex-none text-purple-500" />
             <span className="truncate text-xs font-semibold text-secondary">
-              媒体库
+              {displayName}
             </span>
           </div>
           <button
@@ -223,7 +266,7 @@ export function MediaLibrary({
           <span className="text-sm text-tertiary">加载中…</span>
         ) : !data?.configured ? (
           <span className="text-xs text-tertiary">
-            点击卡片配置 Jellyfin / Emby 地址与 API Key
+            点击卡片配置媒体服务器（Jellyfin / Emby / MovieClaw）地址与 API Key
           </span>
         ) : media ? (
           <div className="flex min-h-0 flex-1 flex-col justify-between gap-1">
@@ -239,7 +282,10 @@ export function MediaLibrary({
               </span>
               {!compact && (
                 <span className="flex items-baseline gap-1">
-                  <span className="nas-widget-value" style={{ fontSize: '1.6rem' }}>
+                  <span
+                    className="nas-widget-value"
+                    style={{ fontSize: '1.6rem' }}
+                  >
                     {media.series}
                   </span>
                   <span className="nas-widget-legend">部剧集</span>
@@ -247,11 +293,7 @@ export function MediaLibrary({
               )}
             </div>
             {!compact && (
-              <span className="nas-widget-legend">
-                {size === 'L'
-                  ? `共 ${media.episodes} 集 · ${media.provider === 'emby' ? 'Emby' : 'Jellyfin'}`
-                  : `${data.config?.provider === 'emby' ? 'Emby' : 'Jellyfin'}`}
-              </span>
+              <span className="nas-widget-legend">共 {media.episodes} 集</span>
             )}
           </div>
         ) : (

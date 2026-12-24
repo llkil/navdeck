@@ -3,11 +3,11 @@ import type { WidgetInstance, WidgetSize } from '@/types';
 
 export const WIDGET_GRID_COLUMNS = 4;
 export const WIDGET_GRID_MARGIN_X = 8;
-/** 四角拖动缩放范围（网格单位）：宽 1-4 列、高 2-8 行（约 96px-408px） */
+/** 四角拖动缩放范围（网格单位）：宽 1-4 列、高 2-12 行（约 96px-616px） */
 export const WIDGET_GRID_MIN_W = 1;
 export const WIDGET_GRID_MAX_W = WIDGET_GRID_COLUMNS;
 export const WIDGET_GRID_MIN_H = 2;
-export const WIDGET_GRID_MAX_H = 8;
+export const WIDGET_GRID_MAX_H = 12;
 // 每列至少保留 256px：容器低于 4 列总宽先降 2 列，低于 2 列总宽再降单列。
 const WIDGET_GRID_MIN_COLUMN_WIDTH = 256;
 // 列数切换滞回：临界宽度附近测宽抖动时避免反复重排。
@@ -28,11 +28,26 @@ const SIZE_TO_WH: Record<WidgetSize, { w: number; h: number }> = {
   L: { w: 2, h: 4 },
 };
 
+/**
+ * 个别挂件内容天然偏方形（如月历 6 行 7 列），预设高度单独放宽，
+ * 避免两列宽的大卡只有 200px 高显得又扁又挤。仅当实例没有自定义 w/h 时生效。
+ */
+const WIDGET_SIZE_TO_WH: Record<
+  string,
+  Partial<Record<WidgetSize, { w: number; h: number }>>
+> = {
+  calendar: {
+    M: { w: 1, h: 5 },
+    L: { w: 2, h: 11 },
+  },
+};
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
 type DimensionInput = {
+  widgetKey?: string;
   size: WidgetSize;
   w?: number | null;
   h?: number | null;
@@ -43,7 +58,10 @@ export function getWidgetDimensions(inst: DimensionInput): {
   w: number;
   h: number;
 } {
-  const preset = SIZE_TO_WH[inst.size] ?? SIZE_TO_WH.M;
+  const preset =
+    (inst.widgetKey ? WIDGET_SIZE_TO_WH[inst.widgetKey]?.[inst.size] : undefined) ??
+    SIZE_TO_WH[inst.size] ??
+    SIZE_TO_WH.M;
   return {
     w:
       typeof inst.w === 'number' && Number.isFinite(inst.w)
@@ -135,6 +153,7 @@ function firstFreeSlot(
 
 type PositionInput = {
   id: string;
+  widgetKey?: string;
   size: WidgetSize;
   w?: number | null;
   h?: number | null;
@@ -174,7 +193,7 @@ export function fillMissingPositions(
 export function buildWidgetLayout(
   instances: Pick<
     WidgetInstance,
-    'id' | 'size' | 'x' | 'y' | 'order' | 'w' | 'h'
+    'id' | 'widgetKey' | 'size' | 'x' | 'y' | 'order' | 'w' | 'h'
   >[],
   mode: WidgetLayoutMode,
 ): LayoutItem[] {
@@ -202,7 +221,10 @@ export function buildWidgetLayout(
 
 /** 窄列模式 / 兼容回填：按 order 光标装箱（自动紧凑语义） */
 function packByOrder(
-  instances: Pick<WidgetInstance, 'id' | 'size' | 'order' | 'w' | 'h'>[],
+  instances: Pick<
+    WidgetInstance,
+    'id' | 'widgetKey' | 'size' | 'order' | 'w' | 'h'
+  >[],
   mode: WidgetLayoutMode,
 ): LayoutItem[] {
   const sorted = [...instances].sort((a, b) => a.order - b.order);

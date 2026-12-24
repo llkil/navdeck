@@ -389,9 +389,9 @@ export const widgetInstanceUpdateSchema = z.object({
   order: z.number().int().min(0).optional(),
   x: z.number().int().min(0).optional(),
   y: z.number().int().min(0).optional(),
-  /** 自定义四角缩放尺寸：列宽 1-4、行高 2-8（与 WIDGET_GRID_MAX_H 一致） */
+  /** 自定义四角缩放尺寸：列宽 1-4、行高 2-12（与 WIDGET_GRID_MAX_H 一致） */
   w: z.number().int().min(1).max(4).optional(),
-  h: z.number().int().min(2).max(8).optional(),
+  h: z.number().int().min(2).max(12).optional(),
   /** 挂件文字缩放百分比（右键菜单无级调节） */
   fontScale: z.number().int().min(80).max(180).optional(),
 });
@@ -599,13 +599,15 @@ export const weatherWidgetConfigSchema = z
     }
   });
 
-/** 媒体库 widget 配置（Jellyfin / Emby） */
+/** 媒体库 widget 配置（Jellyfin / Emby / MovieClaw / 自定义 Jellyfin 兼容服务） */
 export const mediaLibraryWidgetConfigSchema = z.object({
   instanceId: z.string().trim().min(1),
   url: urlSchema,
   /** 编辑时留空表示沿用已保存的 Key */
   apiKey: z.string().trim().max(300).optional(),
-  provider: z.enum(['jellyfin', 'emby']).optional(),
+  provider: z.enum(['jellyfin', 'emby', 'movieclaw', 'custom']).optional(),
+  /** 自定义显示名称（卡片标题） */
+  name: z.string().trim().max(24, '名称过长').optional(),
 });
 
 /** RSS widget 配置 */

@@ -82,7 +82,8 @@ export function AppearanceQuickPanel({
       maxHeight="calc(100dvh - 32px)"
       position={{ end: 16, top: 16, bottom: 16 }}
     >
-      <VStack gap={4}>
+      {/* settings-scope：与设置页共用同一套放大字号（按钮/标题/说明文字统一） */}
+      <VStack gap={4} className="settings-scope">
         <HStack justify="between" align="center">
           <Text size="base" weight="semibold" className="text-primary">
             外观

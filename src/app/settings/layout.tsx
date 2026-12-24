@@ -34,7 +34,7 @@ export default async function SettingsRootLayout({
    * 避免 matchMedia hydration 前后首屏布局变化。
    */
   return (
-    <div className="relative mx-auto min-h-dvh w-full max-w-[1360px]">
+    <div className="settings-scope relative mx-auto min-h-dvh w-full max-w-[1360px]">
       <AppShell
         contentPadding={4}
         height="auto"

@@ -13,9 +13,13 @@ import { Calendar } from './Calendar';
 import { Clock } from './Clock';
 import { Countdown } from './Countdown';
 import { Countup } from './Countup';
+import { DiskUsage } from './DiskUsage';
 import { DockerContainers } from './DockerContainers';
+import { HostInfo } from './HostInfo';
 import { MediaLibrary } from './MediaLibrary';
+import { MemoryUsage } from './MemoryUsage';
 import { NasStatus } from './NasStatus';
+import { NetworkSpeed } from './NetworkSpeed';
 import { PortHelper } from './PortHelper';
 import { Qbittorrent } from './Qbittorrent';
 import { ResourceGauge } from './ResourceGauge';
@@ -43,12 +47,13 @@ export const WIDGET_RENDERERS: Record<
   WidgetKey,
   (ctx: WidgetRenderContext) => ReactNode
 > = {
-  'nas-status': ({ size, dockerStats }) => (
+  'nas-status': ({ size, dockerStats, systemStats }) => (
     <NasStatus
       status={dockerStats.status}
       engine={dockerStats.engine}
       available={dockerStats.available}
       size={size}
+      systemStats={systemStats}
     />
   ),
   'resource-gauge': ({ size, dockerStats }) => (
@@ -99,6 +104,18 @@ export const WIDGET_RENDERERS: Record<
   ),
   'system-monitor': ({ size, systemStats }) => (
     <SystemMonitor stats={systemStats} size={size} />
+  ),
+  'disk-usage': ({ size, systemStats }) => (
+    <DiskUsage stats={systemStats} size={size} />
+  ),
+  'memory-usage': ({ size, systemStats }) => (
+    <MemoryUsage stats={systemStats} size={size} />
+  ),
+  'network-speed': ({ size, systemStats }) => (
+    <NetworkSpeed stats={systemStats} size={size} />
+  ),
+  'host-info': ({ size, systemStats }) => (
+    <HostInfo stats={systemStats} size={size} />
   ),
   todo: ({ instance, size }) => (
     <TodoWidget instanceId={instance.id} size={size} />

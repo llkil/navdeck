@@ -41,9 +41,9 @@ export function SettingsSection({
               as="h2"
               className="shrink-0"
               style={{
-                fontSize: '1.125rem',
+                fontSize: '1.3125rem',
                 fontWeight: 600,
-                lineHeight: '1.875rem',
+                lineHeight: '2.1rem',
               }}
             >
               {title}
