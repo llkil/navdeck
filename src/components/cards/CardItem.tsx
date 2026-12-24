@@ -354,7 +354,7 @@ function CardItemVisual({
       {!simple && (
         <span
           title={card.name}
-          className="block w-full sm:w-[80px] text-center text-[0.8125rem] sm:text-sm font-semibold leading-snug [overflow-wrap:anywhere] line-clamp-2 min-h-[2.35rem] drop-shadow-[0_1px_2px_rgba(0,0,0,0.18)]"
+          className="card-shortcut-label block w-full sm:w-[80px] text-center"
         >
           {card.name}
         </span>

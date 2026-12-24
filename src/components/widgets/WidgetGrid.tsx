@@ -271,6 +271,9 @@ function WidgetFontScaleControl({
     // 方向键留给滑块自身，避免被菜单的 roving focus 抢走
     e.stopPropagation();
   };
+  // 菜单的按压模型只对 role=menuitem/menuitemradio 的行派发 click，
+  // 普通按钮的原生 click 会被吞掉；因此加减/重置按钮都声明 role="menuitem"，
+  // 与尺寸预设按钮同一机制，鼠标与触摸都能可靠触发，且不会关闭菜单。
   return (
     <VStack gap={1} className="px-2 pt-1 pb-1">
       <div className="flex items-center justify-between gap-2">
@@ -284,6 +287,7 @@ function WidgetFontScaleControl({
       <div className="flex items-center gap-1.5" role="group" aria-label="挂件字体大小">
         <button
           type="button"
+          role="menuitem"
           aria-label="减小字体"
           title="减小字体（-5%）"
           tabIndex={-1}
@@ -307,6 +311,7 @@ function WidgetFontScaleControl({
         />
         <button
           type="button"
+          role="menuitem"
           aria-label="增大字体"
           title="增大字体（+5%）"
           tabIndex={-1}
@@ -320,6 +325,7 @@ function WidgetFontScaleControl({
         <span>小</span>
         <button
           type="button"
+          role="menuitem"
           tabIndex={-1}
           onClick={() => setPercent(WIDGET_FONT_SCALE_DEFAULT)}
           className="inline-flex items-center gap-1 rounded-control px-1 py-0.5 transition-colors hover:bg-overlay-hover hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"

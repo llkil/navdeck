@@ -56,7 +56,7 @@ function Meter({
   return (
     <div className="min-w-0">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[11px] text-secondary">{label}</span>
+        <span className="shrink-0 whitespace-nowrap text-[11px] text-secondary">{label}</span>
         <span className="text-[11px] font-medium tabular-nums text-primary">
           {percent.toFixed(1)}%
         </span>
@@ -96,8 +96,8 @@ export function SystemMonitor({ stats, size = 'M' }: SystemMonitorProps) {
     <Card className="widget-surface h-full" elevation="none" padding={compact ? 3 : 4}>
       <VStack gap={compact ? 1 : 2} className="h-full min-w-0">
         <div className="flex items-center justify-between gap-2">
-          <span className="widget-kicker">系统监控</span>
-          <span className="nas-widget-legend whitespace-nowrap">
+          <span className="widget-kicker shrink-0 whitespace-nowrap">系统监控</span>
+          <span className="nas-widget-legend min-w-0 truncate">
             {stats.cpuCores} 核 · 已运行 {formatUptime(stats.uptimeSeconds)}
           </span>
         </div>
@@ -131,7 +131,7 @@ export function SystemMonitor({ stats, size = 'M' }: SystemMonitorProps) {
               />
               <div className="min-w-0">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[11px] text-secondary">网络</span>
+                  <span className="shrink-0 whitespace-nowrap text-[11px] text-secondary">网络</span>
                   <span className="text-[11px] font-medium tabular-nums text-primary">
                     ↓ {formatRate(stats.netRxBytesPerSec)}
                   </span>
