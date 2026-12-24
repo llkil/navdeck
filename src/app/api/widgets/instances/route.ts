@@ -30,6 +30,7 @@ export const GET = withAuth(async () => {
         y: i.y,
         w: i.w,
         h: i.h,
+        fontScale: i.fontScale,
       };
     }),
   });
@@ -78,5 +79,6 @@ export const POST = withAuth(async (_session, req) => {
     y: instance.y,
     w: instance.w,
     h: instance.h,
+    fontScale: instance.fontScale,
   });
 });

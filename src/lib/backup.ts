@@ -110,6 +110,9 @@ async function restoreBackupData(data: BackupData): Promise<void> {
         size: w.size,
         x: w.x ?? null,
         y: w.y ?? null,
+        w: w.w ?? null,
+        h: w.h ?? null,
+        fontScale: w.fontScale ?? null,
       })),
     });
     await tx.dateItem.createMany({

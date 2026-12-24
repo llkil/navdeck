@@ -153,6 +153,9 @@ export default async function HomePage() {
     size: i.size as 'S' | 'M' | 'L',
     x: i.x,
     y: i.y,
+    w: i.w,
+    h: i.h,
+    fontScale: i.fontScale,
   }));
 
   // 序列化日期为字符串（Prisma Date → JSON 友好，Category 无 createdAt/updatedAt）

@@ -9,12 +9,15 @@ import { Heading } from '@astryxdesign/core/Heading';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
-import { Network, Pencil, Settings, Trash2 } from 'lucide-react';
+import { Minus, Network, Pencil, Plus, RotateCcw, Settings, Trash2 } from 'lucide-react';
 import {
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import {
@@ -33,6 +36,13 @@ import {
   getWidgetSupportedSizes,
   WIDGET_REGISTRY,
 } from '@/lib/widgets/registry';
+import {
+  clampWidgetFontScale,
+  resolveWidgetFontScale,
+  WIDGET_FONT_SCALE_DEFAULT,
+  WIDGET_FONT_SCALE_MAX,
+  WIDGET_FONT_SCALE_MIN,
+} from '@/lib/widget-font-scale';
 import { type DockerStats, widgetsApi } from '@/services/widgets';
 import type {
   DateItemWidgetKey,
@@ -175,6 +185,10 @@ function openWidgetConfig(instanceId: string) {
 
 interface WidgetMenuCallbacks {
   onResize: (id: string, size: WidgetSize) => Promise<void>;
+  /** 字体大小滑块实时预览（防抖后由网格统一持久化） */
+  onFontScalePreview: (id: string, fontScale: number) => void;
+  /** 当前展示的字号百分比（含未落库的拖动预览值） */
+  getFontScale: (inst: WidgetInstance) => number;
   onRemove: (id: string) => void;
   /** qBittorrent：跳转集成设置重新配置 qB 连接 */
   onReconfigureQb: () => void;
@@ -242,6 +256,84 @@ function WidgetSizeMenuControl({
   );
 }
 
+// 挂件文字大小：滑块无级调节，加减按钮每次 5%，可一键恢复默认 120%
+function WidgetFontScaleControl({
+  inst,
+  percent,
+  onChange,
+}: {
+  inst: WidgetInstance;
+  percent: number;
+  onChange: WidgetMenuCallbacks['onFontScalePreview'];
+}) {
+  const setPercent = (value: number) => onChange(inst.id, value);
+  const stopMenuKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    // 方向键留给滑块自身，避免被菜单的 roving focus 抢走
+    e.stopPropagation();
+  };
+  return (
+    <VStack gap={1} className="px-2 pt-1 pb-1">
+      <div className="flex items-center justify-between gap-2">
+        <Text type="supporting" className="text-eyebrow">
+          字体大小
+        </Text>
+        <span className="text-xs font-semibold tabular-nums text-primary">
+          {percent}%
+        </span>
+      </div>
+      <div className="flex items-center gap-1.5" role="group" aria-label="挂件字体大小">
+        <button
+          type="button"
+          aria-label="减小字体"
+          title="减小字体（-5%）"
+          tabIndex={-1}
+          onClick={() => setPercent(percent - 5)}
+          className="flex size-6 shrink-0 items-center justify-center rounded-control border border-border text-secondary transition-colors hover:bg-overlay-hover hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <Minus size={12} />
+        </button>
+        <input
+          type="range"
+          min={WIDGET_FONT_SCALE_MIN}
+          max={WIDGET_FONT_SCALE_MAX}
+          step={1}
+          value={percent}
+          aria-label="挂件字体大小百分比"
+          onChange={(e) => setPercent(Number(e.target.value))}
+          onPointerDown={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          onKeyDown={stopMenuKey}
+          className="h-1.5 min-w-0 flex-1 cursor-pointer accent-[var(--color-accent)]"
+        />
+        <button
+          type="button"
+          aria-label="增大字体"
+          title="增大字体（+5%）"
+          tabIndex={-1}
+          onClick={() => setPercent(percent + 5)}
+          className="flex size-6 shrink-0 items-center justify-center rounded-control border border-border text-secondary transition-colors hover:bg-overlay-hover hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <Plus size={12} />
+        </button>
+      </div>
+      <div className="flex items-center justify-between text-[10px] text-tertiary">
+        <span>小</span>
+        <button
+          type="button"
+          tabIndex={-1}
+          onClick={() => setPercent(WIDGET_FONT_SCALE_DEFAULT)}
+          className="inline-flex items-center gap-1 rounded-control px-1 py-0.5 transition-colors hover:bg-overlay-hover hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          title="恢复默认字号"
+        >
+          <RotateCcw size={10} />
+          默认 {WIDGET_FONT_SCALE_DEFAULT}%
+        </button>
+        <span>大</span>
+      </div>
+    </VStack>
+  );
+}
+
 // 右键菜单：尺寸是一组状态选项，用紧凑 segmented control 直接嵌入菜单
 function getWidgetMenuContent(inst: WidgetInstance, cb: WidgetMenuCallbacks) {
   return (
@@ -284,6 +376,12 @@ function getWidgetMenuContent(inst: WidgetInstance, cb: WidgetMenuCallbacks) {
       <ContextMenuDivider />
       <WidgetSizeMenuControl inst={inst} onResize={cb.onResize} />
       <ContextMenuDivider />
+      <WidgetFontScaleControl
+        inst={inst}
+        percent={cb.getFontScale(inst)}
+        onChange={cb.onFontScalePreview}
+      />
+      <ContextMenuDivider />
       <ContextMenuItem
         icon={<Trash2 size={14} />}
         label="删除"
@@ -303,6 +401,8 @@ interface WidgetGridProps {
   onGeometryChange: (
     changes: Array<{ id: string; x: number; y: number; w: number; h: number }>,
   ) => Promise<void>;
+  /** 右键菜单字体大小调节（防抖后保存） */
+  onFontScaleChange: (id: string, fontScale: number) => Promise<void>;
   onRemove: (id: string) => void;
 }
 
@@ -319,6 +419,7 @@ export function WidgetGrid({
   onReorder,
   onResize,
   onGeometryChange,
+  onFontScaleChange,
   onRemove,
 }: WidgetGridProps) {
   // RGL v2：useContainerWidth 替代 WidthProvider HOC
@@ -336,6 +437,49 @@ export function WidgetGrid({
   // 断点状态机，layout prop 是唯一事实来源，从根上消除该路径。
   const [layoutMode, setLayoutMode] = useState<WidgetLayoutMode | null>(null);
   const [qbReconfigureOpen, setQbReconfigureOpen] = useState(false);
+
+  // 字体大小拖动预览：先本地即时生效，停止拖动 350ms 后再落库
+  const [fontDrafts, setFontDrafts] = useState<Record<string, number>>({});
+  const fontTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(
+    new Map(),
+  );
+  useEffect(() => {
+    const timers = fontTimers.current;
+    return () => {
+      for (const timer of timers.values()) clearTimeout(timer);
+      timers.clear();
+    };
+  }, []);
+
+  const getDisplayFontScale = useCallback(
+    (inst: WidgetInstance) =>
+      fontDrafts[inst.id] ?? resolveWidgetFontScale(inst.fontScale),
+    [fontDrafts],
+  );
+
+  const handleFontScalePreview = useCallback(
+    (id: string, raw: number) => {
+      const next = clampWidgetFontScale(raw);
+      setFontDrafts((prev) =>
+        prev[id] === next ? prev : { ...prev, [id]: next },
+      );
+      const pending = fontTimers.current.get(id);
+      if (pending) clearTimeout(pending);
+      const timer = setTimeout(() => {
+        fontTimers.current.delete(id);
+        void onFontScaleChange(id, next).finally(() => {
+          // 仅当没有更新一轮拖动时才清掉草稿；服务端值已由乐观更新写入
+          setFontDrafts((prev) => {
+            if (prev[id] !== next) return prev;
+            const { [id]: _removed, ...rest } = prev;
+            return rest;
+          });
+        });
+      }, 350);
+      fontTimers.current.set(id, timer);
+    },
+    [onFontScaleChange],
+  );
 
   const { data: dockerData, mutate: mutateDocker } = useSWR(
     widgetsApi.dockerKey,
@@ -523,10 +667,11 @@ export function WidgetGrid({
             threshold: 8,
           }}
           resizeConfig={{
-            // 仅在编辑模式 + 桌面 4 列自由布局启用四角缩放；
+            // 仅在编辑模式 + 桌面 4 列自由布局启用缩放：四角同时改宽高，
+            // 四边只改高（n/s）或只改宽（e/w）；
             // 窄列（2/1 列）是响应式装箱视图，不提供拖拽改尺寸
             enabled: isEditMode && layoutMode === 'four',
-            handles: ['nw', 'ne', 'sw', 'se'],
+            handles: ['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se'],
           }}
           onDragStop={handleDragStop}
           onResizeStop={handleResizeStop}
@@ -559,6 +704,8 @@ export function WidgetGrid({
                       </Heading>
                       {getWidgetMenuContent(inst, {
                         onResize,
+                        onFontScalePreview: handleFontScalePreview,
+                        getFontScale: getDisplayFontScale,
                         onRemove,
                         onReconfigureQb: () => setQbReconfigureOpen(true),
                       })}
@@ -566,8 +713,17 @@ export function WidgetGrid({
                   }
                   label={`Widget：${WIDGET_REGISTRY[inst.widgetKey].label}`}
                 >
-                  {/* @container：widget 内部用容器查询做响应式（字档/间距随单元格宽度流式变化） */}
-                  <div className="@container relative h-full w-full overflow-hidden rounded-widget">
+                  {/* @container：widget 内部用容器查询做响应式（字档/间距随单元格宽度流式变化）
+                      --widget-font-scale 只缩放字体（不缩放布局），默认 120% 提高可读性 */}
+                  <div
+                    className="@container relative h-full w-full overflow-hidden rounded-widget"
+                    data-widget-font-scale={getDisplayFontScale(inst)}
+                    style={
+                      {
+                        '--widget-font-scale': getDisplayFontScale(inst) / 100,
+                      } as CSSProperties
+                    }
+                  >
                     {WIDGET_RENDERERS[inst.widgetKey]({
                       instance: inst,
                       // 自定义宽高时按实际尺寸推导密度档位；

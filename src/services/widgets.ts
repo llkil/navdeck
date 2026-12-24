@@ -114,6 +114,7 @@ export const widgetsApi = {
       y?: number;
       w?: number;
       h?: number;
+      fontScale?: number;
     },
   ) =>
     request<WidgetInstance>(`/api/widgets/instances/${id}`, {

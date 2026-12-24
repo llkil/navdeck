@@ -428,6 +428,8 @@ export interface WidgetInstance {
   /// 拖动四角自定义尺寸（4 列网格单位；null = 沿用 size 档位默认宽高）
   w?: number | null;
   h?: number | null;
+  /// 挂件文字缩放百分比（80–180；null = 默认 120%）
+  fontScale?: number | null;
 }
 
 /** Widget 库条目（可添加的 widget 类型元信息） */

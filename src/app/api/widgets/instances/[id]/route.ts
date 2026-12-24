@@ -16,7 +16,7 @@ export const PATCH = withAuth(async (_session, req, ctx) => {
   const [{ id }, body] = await Promise.all([ctx.params, req.json()]);
   const parsed = validateBody(widgetInstanceUpdateSchema, body);
   if (!parsed.ok) return parsed.response;
-  const { size, order, x, y, w, h } = parsed.data;
+  const { size, order, x, y, w, h, fontScale } = parsed.data;
 
   const existing = await prisma.widgetInstance.findUnique({
     where: { id },
@@ -51,6 +51,7 @@ export const PATCH = withAuth(async (_session, req, ctx) => {
       ...(y !== undefined && { y }),
       ...(w !== undefined && { w }),
       ...(h !== undefined && { h }),
+      ...(fontScale !== undefined && { fontScale }),
     },
   });
 
@@ -63,6 +64,7 @@ export const PATCH = withAuth(async (_session, req, ctx) => {
     y: updated.y,
     w: updated.w,
     h: updated.h,
+    fontScale: updated.fontScale,
   });
 });
 

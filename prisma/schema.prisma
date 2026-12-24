@@ -90,6 +90,8 @@ model WidgetInstance {
   /// 拖动四角自定义尺寸（4 列网格单位；null = 沿用 size 档位的默认宽高）
   w Int?
   h Int?
+  /// 挂件文字缩放百分比（80–180；null = 使用默认 120%）
+  fontScale Int?
 
   @@index([widgetKey])
   @@map("widget_instances")

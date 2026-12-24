@@ -41,6 +41,8 @@ interface UseWidgetInstancesResult {
   ) => Promise<void>;
   /** 更新实例尺寸 */
   setInstanceSize: (id: string, size: WidgetSize) => Promise<void>;
+  /** 右键菜单无级调节挂件文字大小（80–180，百分比） */
+  setInstanceFontScale: (id: string, fontScale: number) => Promise<void>;
   refresh: () => Promise<void>;
 }
 
@@ -104,6 +106,7 @@ export function useWidgetInstances(): UseWidgetInstancesResult {
                 y: null,
                 w: null,
                 h: null,
+                fontScale: null,
               },
             ],
           };
@@ -299,6 +302,30 @@ export function useWidgetInstances(): UseWidgetInstancesResult {
     [instMutate],
   );
 
+  const setInstanceFontScale = useCallback(
+    async (id: string, fontScale: number) => {
+      // 乐观更新：滑块拖动后立即回写缓存，失败再整体回滚
+      await instMutate(
+        (prev) => {
+          if (!prev) return prev;
+          return {
+            items: prev.items.map((i) =>
+              i.id === id ? { ...i, fontScale } : i,
+            ),
+          };
+        },
+        { revalidate: false },
+      );
+      try {
+        await widgetsApi.updateInstance(id, { fontScale });
+      } catch (e) {
+        console.error('保存 widget 字体大小失败', e);
+        await instMutate();
+      }
+    },
+    [instMutate],
+  );
+
   const refresh = useCallback(async () => {
     await instMutate();
   }, [instMutate]);
@@ -312,6 +339,7 @@ export function useWidgetInstances(): UseWidgetInstancesResult {
     setInstanceOrder,
     setInstanceGeometry,
     setInstanceSize,
+    setInstanceFontScale,
     refresh,
   };
 }

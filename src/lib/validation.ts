@@ -238,9 +238,12 @@ export const backupImportSchema = z.object({
       widgetKey: z.string(),
       order: z.number().int(),
       size: z.string(),
-      // 自由布局坐标（旧备份无此字段，null = 未定制）
+      // 自由布局坐标与自定义尺寸（旧备份无此字段，null = 未定制）
       x: z.number().int().nullish(),
       y: z.number().int().nullish(),
+      w: z.number().int().nullish(),
+      h: z.number().int().nullish(),
+      fontScale: z.number().int().nullish(),
     }),
   ),
   dateItems: z.array(
@@ -389,6 +392,8 @@ export const widgetInstanceUpdateSchema = z.object({
   /** 自定义四角缩放尺寸：列宽 1-4、行高 2-8（与 WIDGET_GRID_MAX_H 一致） */
   w: z.number().int().min(1).max(4).optional(),
   h: z.number().int().min(2).max(8).optional(),
+  /** 挂件文字缩放百分比（右键菜单无级调节） */
+  fontScale: z.number().int().min(80).max(180).optional(),
 });
 
 // ============ 日期项 ============

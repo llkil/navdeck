@@ -979,7 +979,7 @@ html[data-theme="dark"] .date-widget-surface::before {
     height 220ms ease-out;
 }
 
-/* 编辑态四角缩放手柄：四个角都可拖动，手感的抓取区比圆点更大 */
+/* 编辑态缩放手柄：四角（圆点）改宽高，四边中点（细条）只改高或只改宽 */
 .widget-grid-wrap
   .widget-grid-edit
   .react-grid-item
@@ -1057,6 +1057,96 @@ html[data-theme="dark"] .date-widget-surface::before {
   right: 0;
   bottom: 0;
   cursor: se-resize;
+}
+
+/* 四边中点：只有一条轴可拖动 —— 上/下只拉高，左/右只拉宽。
+   抓取区 56×20，视觉是 28×6 的胶囊条；与四角圆点区分开，避免误触。 */
+.widget-grid-wrap
+  .widget-grid-edit
+  .react-grid-item
+  > .react-resizable-handle.react-resizable-handle-n,
+.widget-grid-wrap
+  .widget-grid-edit
+  .react-grid-item
+  > .react-resizable-handle.react-resizable-handle-s {
+  left: calc(50% - 28px);
+  right: auto;
+  width: 56px;
+  height: 20px;
+  margin: 0;
+  cursor: ns-resize;
+}
+
+.widget-grid-wrap
+  .widget-grid-edit
+  .react-grid-item
+  > .react-resizable-handle.react-resizable-handle-n {
+  top: 0;
+  bottom: auto;
+}
+
+.widget-grid-wrap
+  .widget-grid-edit
+  .react-grid-item
+  > .react-resizable-handle.react-resizable-handle-s {
+  top: auto;
+  bottom: 0;
+}
+
+.widget-grid-wrap
+  .widget-grid-edit
+  .react-grid-item
+  > .react-resizable-handle.react-resizable-handle-e,
+.widget-grid-wrap
+  .widget-grid-edit
+  .react-grid-item
+  > .react-resizable-handle.react-resizable-handle-w {
+  top: calc(50% - 28px);
+  bottom: auto;
+  width: 20px;
+  height: 56px;
+  margin: 0;
+  cursor: ew-resize;
+}
+
+.widget-grid-wrap
+  .widget-grid-edit
+  .react-grid-item
+  > .react-resizable-handle.react-resizable-handle-e {
+  right: 0;
+  left: auto;
+}
+
+.widget-grid-wrap
+  .widget-grid-edit
+  .react-grid-item
+  > .react-resizable-handle.react-resizable-handle-w {
+  left: 0;
+  right: auto;
+}
+
+.widget-grid-wrap
+  .widget-grid-edit
+  .react-grid-item
+  > .react-resizable-handle.react-resizable-handle-n::after,
+.widget-grid-wrap
+  .widget-grid-edit
+  .react-grid-item
+  > .react-resizable-handle.react-resizable-handle-s::after {
+  width: 28px;
+  height: 6px;
+}
+
+.widget-grid-wrap
+  .widget-grid-edit
+  .react-grid-item
+  > .react-resizable-handle.react-resizable-handle-e::after,
+.widget-grid-wrap
+  .widget-grid-edit
+  .react-grid-item
+  > .react-resizable-handle.react-resizable-handle-w::after {
+  width: 6px;
+  height: 28px;
 }
 
 .widget-grid-wrap .react-grid-item.resizing {
@@ -1790,4 +1880,169 @@ html[data-accent="ocean"] [data-astryx-theme] {
 .calendar-s-event {
   font-size: 0.6rem;
   line-height: 1.2;
+}
+
+/* === 挂件文字缩放 ===
+ * 每个挂件根节点通过 --widget-font-scale 携带 0.8–1.8 的缩放倍率（默认 1.2）。
+ * 只重写字号（及默认行高），不改卡片宽高/间距/图标，避免整卡 zoom 导致的
+ * 日历行重叠、内容溢出；空间不够时用编辑模式的边/角手柄把卡片拉大。
+ * 选择器带 [data-widget-font-scale] 前缀，作用域仅限挂件内部。
+ */
+[data-widget-font-scale] {
+  font-size: calc(1rem * var(--widget-font-scale, 1.2));
+}
+
+/* Tailwind 任意像素字号 */
+[data-widget-font-scale] .text-\[8px\] {
+  font-size: calc(8px * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .text-\[9px\] {
+  font-size: calc(9px * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .text-\[10px\] {
+  font-size: calc(10px * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .text-\[11px\] {
+  font-size: calc(11px * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .text-\[12px\] {
+  font-size: calc(12px * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .text-\[13px\] {
+  font-size: calc(13px * var(--widget-font-scale, 1.2));
+}
+
+/* Tailwind 命名字号：font-size 与默认行高一起缩放（行高用 em 比例，随字号联动） */
+[data-widget-font-scale] .text-xs {
+  font-size: calc(0.75rem * var(--widget-font-scale, 1.2));
+  line-height: 1.3333;
+}
+[data-widget-font-scale] .text-sm {
+  font-size: calc(0.875rem * var(--widget-font-scale, 1.2));
+  line-height: 1.4286;
+}
+[data-widget-font-scale] .text-base {
+  font-size: calc(1rem * var(--widget-font-scale, 1.2));
+  line-height: 1.5;
+}
+[data-widget-font-scale] .text-lg {
+  font-size: calc(1.125rem * var(--widget-font-scale, 1.2));
+  line-height: 1.5556;
+}
+[data-widget-font-scale] .text-xl {
+  font-size: calc(1.25rem * var(--widget-font-scale, 1.2));
+  line-height: 1.4;
+}
+[data-widget-font-scale] .text-2xl {
+  font-size: calc(1.5rem * var(--widget-font-scale, 1.2));
+  line-height: 1.3333;
+}
+[data-widget-font-scale] .text-3xl {
+  font-size: calc(1.875rem * var(--widget-font-scale, 1.2));
+  line-height: 1.2;
+}
+[data-widget-font-scale] .text-4xl {
+  font-size: calc(2.25rem * var(--widget-font-scale, 1.2));
+  line-height: 1.1111;
+}
+[data-widget-font-scale] .text-5xl {
+  font-size: calc(3rem * var(--widget-font-scale, 1.2));
+  line-height: 1;
+}
+
+/* 显式行高工具类必须在字号规则之后，保持单行/紧凑行距不被上面覆盖 */
+[data-widget-font-scale] .leading-none {
+  line-height: 1;
+}
+[data-widget-font-scale] .leading-tight {
+  line-height: 1.25;
+}
+[data-widget-font-scale] .leading-snug {
+  line-height: 1.375;
+}
+[data-widget-font-scale] .leading-normal {
+  line-height: 1.5;
+}
+[data-widget-font-scale] .leading-relaxed {
+  line-height: 1.625;
+}
+[data-widget-font-scale] .leading-loose {
+  line-height: 2;
+}
+
+/* 挂件自定义字号类（kwgt 点阵风格 / 日期卡 / 日历） */
+[data-widget-font-scale] .widget-kicker {
+  font-size: calc(0.68rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .nas-widget-hero-total {
+  font-size: calc(1rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .nas-widget-legend {
+  font-size: calc(0.68rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .nas-widget-foot {
+  font-size: calc(0.68rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .nas-widget-containers {
+  font-size: calc(0.62rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .resource-widget-unit {
+  font-size: calc(0.85rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .calendar-s-compact {
+  font-size: calc(0.65rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .calendar-s-event {
+  font-size: calc(0.6rem * var(--widget-font-scale, 1.2));
+}
+
+[data-widget-font-scale] .date-widget-reference-kicker {
+  font-size: calc(0.68rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale]
+  .date-widget-reference-compact
+  .date-widget-reference-kicker {
+  font-size: calc(0.62rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .date-widget-reference-unit {
+  font-size: calc(0.68rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .date-widget-reference-line {
+  font-size: calc(0.9rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale]
+  .date-widget-reference-compact
+  .date-widget-reference-line {
+  font-size: calc(0.8rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .date-widget-narrow-date {
+  font-size: calc(0.82rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .date-widget-detail-line {
+  font-size: calc(0.68rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .date-widget-reference-footer,
+[data-widget-font-scale] .date-widget-copy {
+  font-size: calc(0.68rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .date-widget-title {
+  font-size: calc(1.15rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .date-widget-row-tag {
+  font-size: calc(0.64rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .date-widget-row-title {
+  font-size: calc(0.88rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .date-widget-row-copy {
+  font-size: calc(0.72rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .date-widget-row-value {
+  font-size: calc(1.45rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .date-widget-row-unit {
+  font-size: calc(0.62rem * var(--widget-font-scale, 1.2));
+}
+[data-widget-font-scale] .date-widget-compact-inline {
+  font-size: calc(0.72rem * var(--widget-font-scale, 1.2));
 }
