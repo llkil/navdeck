@@ -29,6 +29,7 @@ import {
   Moon,
   Palette,
   Pencil,
+  Scaling,
   Settings,
   Star,
   Sun,
@@ -46,6 +47,7 @@ import {
   CARD_SIMPLE_MODE_EVENT,
 } from '@/components/layout/card-view-events';
 import { EDIT_MODE_CHANGE_EVENT } from '@/components/layout/edit-mode-event';
+import { IconSizeControl } from '@/components/layout/IconSizeControl';
 import {
   UPDATE_DISMISS_KEY,
   UpdateNotification,
@@ -59,7 +61,13 @@ import {
   NETWORK_MODE_ORDER,
 } from '@/lib/network-mode';
 import { preferencesApi, versionApi } from '@/services';
-import type { NetworkMode, ThemeMode, VersionUpdateInfo } from '@/types';
+import {
+  CARD_ICON_SIZE_DEFAULT,
+  type CardIconSizePreference,
+  type NetworkMode,
+  type ThemeMode,
+  type VersionUpdateInfo,
+} from '@/types';
 
 interface FloatingToolbarProps {
   networkMode: NetworkMode;
@@ -164,6 +172,7 @@ export function FloatingToolbar({
   const [cmdKOpen, setCmdKOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [iconSizeOpen, setIconSizeOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [batchMode, setBatchMode] = useState(false);
   const [simpleMode, setSimpleMode] = useState(cardSimpleMode);
@@ -344,6 +353,19 @@ export function FloatingToolbar({
       onClick: handleToggleSimpleMode,
     },
   ];
+  // 工具栏快捷入口：快捷方式图标大小无级调节（首页才有快捷方式区）
+  const iconSizeAction: ToolbarAction | null = appearance
+    ? {
+        id: 'icon-size',
+        label: '快捷方式图标大小',
+        icon: <Scaling size={16} />,
+        variant: iconSizeOpen ? 'secondary' : 'ghost',
+        tooltip: '快捷方式图标大小（无级调节）',
+        'aria-pressed': iconSizeOpen,
+        onClick: () => setIconSizeOpen((open) => !open),
+      }
+    : null;
+  if (iconSizeAction) viewActions.push(iconSizeAction);
   const editAction: ToolbarAction = {
     id: 'edit',
     label: editMode ? '完成' : '编辑',
@@ -383,6 +405,15 @@ export function FloatingToolbar({
       <ToolbarControls
         withinFrame={withinFrame}
         desktopGroups={desktopGroups}
+        iconSize={
+          appearance
+            ? {
+                open: iconSizeOpen,
+                onOpenChange: setIconSizeOpen,
+                initialSize: appearance.cardIconSize,
+              }
+            : undefined
+        }
         menuActions={[
           ...modeActions.filter((action) => action !== exitAction),
           ...environmentActions,
@@ -420,17 +451,25 @@ export function FloatingToolbar({
   );
 }
 
+interface ToolbarIconSizeConfig {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  initialSize: CardIconSizePreference;
+}
+
 function ToolbarControls({
   withinFrame,
   desktopGroups,
   menuActions,
   exitAction,
+  iconSize,
   ...menuHandlers
 }: {
   withinFrame: boolean;
   desktopGroups: ToolbarAction[][];
   menuActions: ToolbarAction[];
   exitAction: ToolbarAction | null;
+  iconSize?: ToolbarIconSizeConfig;
   onOpenAbout: () => void;
   onOpenAppearance?: () => void;
 }) {
@@ -452,9 +491,19 @@ function ToolbarControls({
                 aria-hidden
               />
             )}
-            {group.map(({ id, ...action }) => (
-              <IconButton key={id} {...action} />
-            ))}
+            {group.map(({ id, ...action }) =>
+              iconSize && id === 'icon-size' ? (
+                <IconSizeControl
+                  key={id}
+                  action={action}
+                  initialSize={iconSize.initialSize}
+                  open={iconSize.open}
+                  onOpenChange={iconSize.onOpenChange}
+                />
+              ) : (
+                <IconButton key={id} {...action} />
+              ),
+            )}
           </Fragment>
         ))}
         <ToolbarUserMenu {...menuHandlers} />
@@ -479,6 +528,21 @@ function ToolbarControls({
           actions={menuActions}
         />
       </HStack>
+      {/* 窄屏：从「更多操作」菜单打开图标大小面板，浮层直接挂在工具栏（定位祖先）下 */}
+      {iconSize?.open && (
+        <div className="sm:hidden">
+          <IconSizeControl
+            action={{
+              label: '快捷方式图标大小',
+              icon: <Scaling size={16} />,
+            }}
+            initialSize={iconSize.initialSize}
+            open={iconSize.open}
+            onOpenChange={iconSize.onOpenChange}
+            withTrigger={false}
+          />
+        </div>
+      )}
     </HStack>
   );
 }

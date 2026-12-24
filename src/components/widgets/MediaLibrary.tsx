@@ -6,7 +6,7 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { ExternalLink, Film, RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import useSWR from 'swr';
 import { WIDGET_CONFIG_OPEN_EVENT } from '@/components/widgets/widget-events';
 import { DIALOG_WIDTH } from '@/lib/design-tokens';
@@ -43,6 +43,9 @@ interface MediaLibraryProps {
 
 const INPUT_CLASS =
   'w-full rounded-control border border-border bg-surface px-3 py-2 text-sm text-primary outline-none focus:border-accent focus:ring-2 focus:ring-accent/25';
+
+/** 媒体库摘要/海报自动轮播间隔（毫秒）：每 10 秒立体翻转下一部影片 */
+const MEDIA_SLIDE_INTERVAL_MS = 10_000;
 
 const PROVIDER_OPTIONS: { value: MediaServerProvider; label: string }[] = [
   { value: 'jellyfin', label: 'Jellyfin' },
@@ -212,6 +215,39 @@ export function MediaLibrary({
   const highlights = data?.highlights ?? null;
   const spotlight = highlights?.spotlight ?? null;
   const recommendations = highlights?.recommendations ?? [];
+  // 轮播队列：主推影片 + 随机推荐去重合并，每 10 秒翻到下一部
+  const slides = useMemo<MediaHighlightItem[]>(() => {
+    const seen = new Set<string>();
+    const list: MediaHighlightItem[] = [];
+    for (const item of [spotlight, ...recommendations]) {
+      if (!item || seen.has(item.id)) continue;
+      seen.add(item.id);
+      list.push(item);
+    }
+    return list;
+  }, [spotlight, recommendations]);
+  const [slideIndex, setSlideIndex] = useState(0);
+  useEffect(() => {
+    if (slideIndex >= slides.length) setSlideIndex(0);
+  }, [slideIndex, slides.length]);
+  useEffect(() => {
+    if (slides.length <= 1) return;
+    const timer = setInterval(() => {
+      // 页面在后台时不翻页，回到前台后从当前影片继续
+      if (
+        typeof document !== 'undefined' &&
+        document.visibilityState === 'hidden'
+      ) {
+        return;
+      }
+      setSlideIndex((index) => (index + 1) % slides.length);
+    }, MEDIA_SLIDE_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [slides.length]);
+  const current =
+    slides.length > 0
+      ? slides[Math.min(slideIndex, slides.length - 1)]
+      : spotlight;
   const posterSrc = (id: string) =>
     `/api/widgets/media-library/poster?instanceId=${encodeURIComponent(instanceId)}&itemId=${encodeURIComponent(id)}`;
 
@@ -414,6 +450,7 @@ export function MediaLibrary({
             className="rounded-control p-1 text-tertiary transition-colors hover:bg-overlay-hover hover:text-primary"
             onClick={(e) => {
               e.stopPropagation();
+              setSlideIndex(0);
               void mutate();
             }}
           >
@@ -447,16 +484,17 @@ export function MediaLibrary({
                   共 {media.episodes} 集
                 </span>
               </div>
-              {spotlight && (
+              {current && (
                 <span className="flex min-w-0 flex-none items-center gap-1">
                   <span className="flex-none rounded-[4px] bg-accent/10 px-1 py-px text-[10px] font-medium text-accent">
                     随机
                   </span>
                   <span
-                    className="truncate text-[11px] font-semibold text-primary"
-                    title={spotlight.title}
+                    key={current.id}
+                    className="media-flip inline-block min-w-0 truncate align-bottom text-[11px] font-semibold text-primary"
+                    title={current.title}
                   >
-                    {spotlight.title}
+                    {current.title}
                   </span>
                 </span>
               )}
@@ -520,41 +558,64 @@ export function MediaLibrary({
                   detailed ? 'gap-3' : 'flex-col gap-2'
                 }`}
               >
-                {spotlight && (
+                {current && (
                   <div
-                    className={`flex min-h-0 gap-2 ${
+                    key={current.id}
+                    className={`media-flip flex min-h-0 gap-2 ${
                       detailed ? 'min-w-0 flex-1' : 'flex-none'
                     }`}
                   >
-                    {spotlight.hasPoster && (
+                    {current.hasPoster && (
                       <Poster
-                        src={posterSrc(spotlight.id)}
+                        src={posterSrc(current.id)}
                         className={detailed ? 'h-24 w-16' : 'h-14 w-10'}
                       />
                     )}
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span
                         className="truncate text-[13px] font-semibold leading-snug text-primary"
-                        title={spotlight.title}
+                        title={current.title}
                       >
-                        {spotlight.title}
+                        {current.title}
                       </span>
                       <span className="truncate text-[11px] text-tertiary">
-                        {highlightMeta(spotlight)}
+                        {highlightMeta(current)}
                       </span>
-                      {spotlight.overview ? (
+                      {current.overview ? (
                         <span
                           className={`text-[11px] leading-snug text-secondary ${
                             detailed ? 'line-clamp-4' : 'line-clamp-2'
                           }`}
                         >
-                          {spotlight.overview}
+                          {current.overview}
                         </span>
-                      ) : spotlight.genres.length > 0 ? (
+                      ) : current.genres.length > 0 ? (
                         <span className="truncate text-[11px] text-tertiary">
-                          {spotlight.genres.join(' / ')}
+                          {current.genres.join(' / ')}
                         </span>
                       ) : null}
+                      {slides.length > 1 && (
+                        <span className="mt-auto flex flex-none items-center gap-1 pt-0.5">
+                          {slides.map((item, index) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              aria-label={`显示第 ${index + 1} 部：${item.title}`}
+                              aria-pressed={index === slideIndex}
+                              title={`${index + 1}/${slides.length} · ${item.title}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSlideIndex(index);
+                              }}
+                              className={`h-1.5 rounded-full transition-all duration-300 ${
+                                index === slideIndex
+                                  ? 'w-3.5 bg-accent'
+                                  : 'w-1.5 bg-border hover:bg-secondary'
+                              }`}
+                            />
+                          ))}
+                        </span>
+                      )}
                     </div>
                   </div>
                 )}

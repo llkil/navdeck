@@ -17,6 +17,23 @@ export interface ProbeResult {
   latencyMs: number | null;
 }
 
+/**
+ * HTTP 响应是否代表「服务在线」。
+ *
+ * 只要目标端口上的 HTTP 服务给出了响应就说明服务存活：
+ * 401/403（需要登录，如 Transmission / Dash）、404（根路径没有页面，
+ * 如 IPTV、极影视）都算在线；只有 5xx（含反代返回的 502/503/504，
+ * 表示上游服务挂了）才算离线。网络错误/超时由调用方按离线处理。
+ */
+export function isReachableHttpStatus(status: number): boolean {
+  return status >= 100 && status < 500;
+}
+
+/** 需要回退 GET 的状态：部分服务不支持 HEAD 或对 HEAD 返回 404/405/501 */
+function shouldRetryWithGet(status: number): boolean {
+  return status === 404 || status === 405 || status === 501;
+}
+
 /** 探测单个 URL，同时记录可达时的耗时（3 秒超时，HEAD 失败回退 GET） */
 export async function probeUrlDetailed(
   url: string,
@@ -32,7 +49,7 @@ export async function probeUrlDetailed(
       signal: controller.signal,
       redirect: 'follow',
     });
-    if (res.status === 405 || res.status === 404) {
+    if (shouldRetryWithGet(res.status)) {
       // 某些服务不支持 HEAD，回退到 GET
       res = await fetch(url, {
         method: 'GET',
@@ -40,7 +57,7 @@ export async function probeUrlDetailed(
         redirect: 'follow',
       });
     }
-    return res.ok
+    return isReachableHttpStatus(res.status)
       ? { ok: true, latencyMs: Math.max(0, Date.now() - startedAt) }
       : { ok: false, latencyMs: null };
   } catch {

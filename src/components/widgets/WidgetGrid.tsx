@@ -782,6 +782,8 @@ export function WidgetGrid({
                       // 自定义宽高时按实际尺寸推导密度档位；
                       // 真单列铺满时 M/L 内容切到更宽松的详细版（若支持 L）
                       size: renderSize,
+                      gridCols: cellItem?.w ?? dims.w,
+                      gridRows: cellItem?.h ?? dims.h,
                       inEditMode: isEditMode,
                       dockerStats,
                       qbStats,

@@ -156,3 +156,8 @@
 ## v8.11 媒体库随机摘要与推荐 / 挂件内容按卡片长宽自适应缩放
 42. **媒体库挂件随机摘要 + 随机推荐**：新增 `fetchMediaHighlights()`（`lib/media-library.ts`），用 Jellyfin 兼容接口 `/Items?SortBy=Random&Recursive=true&IncludeItemTypes=Movie,Series&Fields=Overview,ProductionYear,CommunityRating,Genres` 随机拉 6 部影片/剧集（MovieClaw、Jellyfin、Emby 通用；失败时回退 `/Users/Public` → `/Users/{id}/Items`）。卡片左上摘要区显示随机影片/剧集的海报、片名、年份·类型·评分与简介，下方「随机推荐」列表再列 3–5 条；S 档只显示统计 + 随机片名 + 2 条推荐；M 档上下堆叠；L 档左右分栏（左摘要、右带海报缩略图的推荐列表）。点击刷新按钮「再换一批」。新增封面代理 `/api/widgets/media-library/poster?instanceId=&itemId=`，令牌留在服务端。
 43. **挂件内容随卡片长宽自适应缩放**：新增 `computeWidgetFitScale()`（`widget-grid-layout.ts`），以当前档位预设尺寸为基准，按卡片实际宽高（含窄列模式铺开的宽）取较小比例作为自适应倍率（0.55–1.3）；`WidgetGrid` 把 `--widget-font-scale` 设为「用户字号倍率 × 自适应倍率」，并写入 `--widget-fit-scale` 供内联大数字（1.9rem 等 20 余处）联动缩放。日历 L 档基准按 2×6 校准，被压到 2×5 时自动缩为 0.83，数字与农历不再重叠；日历单元格文字加 `flex-none` 防止被压缩重叠。内容项不变，只改变字号大小。
+## v8.12 媒体库轮播翻转 / 网速长条横排 / 工具栏图标大小入口 / 服务状态判定修正
+44. **媒体库摘要海报自动轮播**：主推影片与随机推荐去重合并为轮播队列，每 10 秒自动切到下一部，带翻页时钟式 3D 立体翻转入场动画（`@keyframes media-flip-in`，`prefers-reduced-motion` 下自动关闭）；摘要下方新增可点击的指示点（1/4、2/4…），点击刷新按钮重新换一批并回到第 1 部，页面在后台时暂停翻页。S 档随机片名同步翻转。
+45. **网速卡片长条时上下行横排**：`WidgetGrid` 向挂件渲染上下文传入卡片实际网格占位 `gridCols / gridRows`；`NetworkSpeed` 在 ≥2 列且 ≤3 行的长条形态下把 ↓/↑ 合并到同一行横排（2 行高时省掉标题行），不再上下堆叠，普通竖卡保持不变。
+46. **顶部悬浮工具栏新增图标大小无级调节**：工具栏新增「快捷方式图标大小」按钮（Sliders 样式 `Scaling` 图标），点击弹出面板：滑杆 1px 步进实时预览、加减按钮、默认 80px 一键恢复，松手自动保存 `cardIconSize` 偏好；窄屏「更多操作」菜单同样提供入口。组件 `components/layout/IconSizeControl.tsx`，写根节点 `--card-tile-size` / `--card-icon-scale`，对所有已有及以后新增快捷方式图标统一生效。
+47. **服务状态探测修正（不再把在线服务标成离线）**：`probeUrlDetailed` 原先只认 2xx，导致返回 401/403（需要登录，如 Transmission / Dash）或 404（根路径无页面，如 IPTV / 极影视）的服务被误判离线。新增 `isReachableHttpStatus()`：1xx–4xx 一律视为在线，仅 5xx（含反代 502/503/504）与网络错误/超时视为离线；新增 6 个单测。

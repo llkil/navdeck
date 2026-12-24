@@ -2208,3 +2208,28 @@ html[data-accent="ocean"] [data-astryx-theme] {
 .settings-scope .text-\[12px\] {
   font-size: 14px;
 }
+
+/* 媒体库卡片轮播：翻页时钟式的立体翻转入场（每 10 秒切到下一部影片） */
+@keyframes media-flip-in {
+  0% {
+    opacity: 0;
+    transform: perspective(720px) rotateX(78deg) translateY(4px);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(720px) rotateX(0deg) translateY(0);
+  }
+}
+.media-flip {
+  transform-origin: center top;
+  backface-visibility: hidden;
+  animation: media-flip-in 560ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .media-flip {
+    animation: none;
+  }
+}

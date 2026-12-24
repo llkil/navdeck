@@ -8,7 +8,12 @@
 import type { ReactNode } from 'react';
 import type { WidgetKey } from '@/lib/widgets/registry';
 import type { DockerStats } from '@/services/widgets';
-import type { QbittorrentStats, SystemStats, WidgetInstance, WidgetSize } from '@/types';
+import type {
+  QbittorrentStats,
+  SystemStats,
+  WidgetInstance,
+  WidgetSize,
+} from '@/types';
 import { Calendar } from './Calendar';
 import { Clock } from './Clock';
 import { Countdown } from './Countdown';
@@ -32,6 +37,9 @@ import { Weather } from './Weather';
 export interface WidgetRenderContext {
   instance: WidgetInstance;
   size: WidgetSize;
+  /** 当前卡片在网格中的实际占位（列 / 行），用于按长宽比自适应布局 */
+  gridCols: number;
+  gridRows: number;
   inEditMode: boolean;
   dockerStats: DockerStats;
   qbStats: QbittorrentStats;
@@ -111,8 +119,13 @@ export const WIDGET_RENDERERS: Record<
   'memory-usage': ({ size, systemStats }) => (
     <MemoryUsage stats={systemStats} size={size} />
   ),
-  'network-speed': ({ size, systemStats }) => (
-    <NetworkSpeed stats={systemStats} size={size} />
+  'network-speed': ({ size, systemStats, gridCols, gridRows }) => (
+    <NetworkSpeed
+      stats={systemStats}
+      size={size}
+      gridCols={gridCols}
+      gridRows={gridRows}
+    />
   ),
   'host-info': ({ size, systemStats }) => (
     <HostInfo stats={systemStats} size={size} />

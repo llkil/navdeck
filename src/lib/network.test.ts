@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Card } from '@/types';
-import { probeUrl, probeUrls, resolveAutoUrl } from './network';
+import {
+  isReachableHttpStatus,
+  probeUrl,
+  probeUrls,
+  resolveAutoUrl,
+} from './network';
 
 function makeCard(
   overrides: Partial<Card> = {},
@@ -67,6 +72,34 @@ describe('probeUrl', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls[0][1].method).toBe('HEAD');
     expect(fetchMock.mock.calls[1][1].method).toBe('GET');
+  });
+
+  it('401/403/404 表示服务存活（需要登录或根路径无页面），判为在线', async () => {
+    for (const status of [401, 403, 404]) {
+      const fetchMock = vi.fn().mockResolvedValue({ ok: false, status });
+      vi.stubGlobal('fetch', fetchMock);
+      expect(await probeUrl('http://example.com', 500)).toBe(true);
+    }
+  });
+
+  it('502/503/500 判为离线（服务或反代上游故障）', async () => {
+    for (const status of [500, 502, 503, 504]) {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status }));
+      expect(await probeUrl('http://example.com', 500)).toBe(false);
+    }
+  });
+});
+
+describe('isReachableHttpStatus', () => {
+  it('1xx-4xx 视为可达，5xx 视为不可达', () => {
+    expect(isReachableHttpStatus(200)).toBe(true);
+    expect(isReachableHttpStatus(302)).toBe(true);
+    expect(isReachableHttpStatus(401)).toBe(true);
+    expect(isReachableHttpStatus(404)).toBe(true);
+    expect(isReachableHttpStatus(499)).toBe(true);
+    expect(isReachableHttpStatus(500)).toBe(false);
+    expect(isReachableHttpStatus(502)).toBe(false);
+    expect(isReachableHttpStatus(503)).toBe(false);
   });
 });
 
