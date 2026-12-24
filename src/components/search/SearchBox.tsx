@@ -101,7 +101,7 @@ export function SearchBox({
   };
 
   return (
-    <search className="mx-auto w-full max-w-[640px]">
+    <search className="mx-auto w-full max-w-[960px]">
       <form onSubmit={handleSubmit}>
         <div className="group flex items-center h-[52px] rounded-full bg-search-surface border border-search-border shadow-md shadow-foreground/5 transition-[box-shadow,border-color] duration-200 hover:shadow-lg hover:border-accent/60 focus-within:border-accent focus-within:shadow-lg focus-within:ring-4 focus-within:ring-accent/20">
           {/* 左侧引擎切换器（icon-only：当前引擎 logo，点击切换） */}
