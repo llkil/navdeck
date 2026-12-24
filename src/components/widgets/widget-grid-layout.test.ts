@@ -107,4 +107,54 @@ describe('widget-grid-layout', () => {
       { i: 'b', x: 0, y: 2, w: 4, h: 4 },
     ]);
   });
+
+  it('四角拖动后的自定义宽高优先于 S/M/L 预设，且限制在 1-4 列 / 2-8 行', () => {
+    const layout = buildWidgetLayout(
+      [
+        {
+          ...createInstance('a', 0, 'M'),
+          x: 0,
+          y: 0,
+          w: 3,
+          h: 6,
+        },
+        {
+          ...createInstance('b', 1, 'S'),
+          x: 3,
+          y: 0,
+          w: 9,
+          h: 1,
+        },
+      ],
+      'four',
+    );
+
+    expect(layout).toMatchObject([
+      { i: 'a', x: 0, y: 0, w: 3, h: 6, minW: 1, maxW: 4, minH: 2, maxH: 8 },
+      { i: 'b', x: 3, y: 0, w: 4, h: 2 },
+    ]);
+  });
+
+  it('窄列模式保留自定义高度，多列宽卡自动占满整行', () => {
+    const layout = buildWidgetLayout(
+      [
+        {
+          ...createInstance('a', 0, 'M'),
+          w: 3,
+          h: 5,
+        },
+        {
+          ...createInstance('b', 1, 'M'),
+          w: 1,
+          h: 3,
+        },
+      ],
+      'two',
+    );
+
+    expect(layout).toMatchObject([
+      { i: 'a', x: 0, y: 0, w: 4, h: 5 },
+      { i: 'b', x: 0, y: 5, w: 2, h: 3 },
+    ]);
+  });
 });

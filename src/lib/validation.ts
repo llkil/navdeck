@@ -386,6 +386,9 @@ export const widgetInstanceUpdateSchema = z.object({
   order: z.number().int().min(0).optional(),
   x: z.number().int().min(0).optional(),
   y: z.number().int().min(0).optional(),
+  /** 自定义四角缩放尺寸：列宽 1-4、行高 2-8（与 WIDGET_GRID_MAX_H 一致） */
+  w: z.number().int().min(1).max(4).optional(),
+  h: z.number().int().min(2).max(8).optional(),
 });
 
 // ============ 日期项 ============
@@ -574,11 +577,22 @@ export function validatePreferenceValue(key: string, value: unknown): boolean {
   return schema.safeParse(value).success;
 }
 
-/** 天气 widget 配置 */
-export const weatherWidgetConfigSchema = z.object({
-  instanceId: z.string().trim().min(1),
-  city: z.string().trim().min(1, '请填写城市名').max(40, '城市名过长'),
-});
+/** 天气 widget 配置：默认按当前出口 IP 自动定位，也可切换为手动自定义城市 */
+export const weatherWidgetConfigSchema = z
+  .object({
+    instanceId: z.string().trim().min(1),
+    mode: z.enum(['auto', 'manual']).default('manual'),
+    city: z.string().trim().max(40, '城市名过长').optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.mode === 'manual' && !data.city) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['city'],
+        message: '请填写城市名',
+      });
+    }
+  });
 
 /** 媒体库 widget 配置（Jellyfin / Emby） */
 export const mediaLibraryWidgetConfigSchema = z.object({

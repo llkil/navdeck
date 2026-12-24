@@ -14,17 +14,22 @@ const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
 
 interface DayCell {
   date: Date;
-  inMonth: boolean;
 }
 
-function buildMonthGrid(year: number, month: number): DayCell[] {
+/** 月历只显示当月日期：月初/月末不足一周的位置留空，不混入上下月 */
+function buildMonthGrid(year: number, month: number): Array<DayCell | null> {
   const first = new Date(year, month, 1);
   const firstDay = (first.getDay() + 6) % 7; // 周一为一周起点
-  const start = new Date(year, month, 1 - firstDay);
-  return Array.from({ length: 42 }, (_, i) => {
-    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-    return { date, inMonth: date.getMonth() === month };
-  });
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const slots: Array<DayCell | null> = Array.from({ length: 42 }, () => null);
+  for (let day = 1; day <= daysInMonth; day++) {
+    slots[firstDay + day - 1] = { date: new Date(year, month, day) };
+  }
+  return slots;
+}
+
+function dateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 // 显式逐项定义，避免遗漏 tone 时静默回退
@@ -66,20 +71,22 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
     const now = new Date();
     setMounted(true);
     setToday(now);
-    setSelectedKey(
-      `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
-    );
+    setSelectedKey(dateKey(now));
   }, []);
 
   const cells = useMemo(() => {
-    return buildMonthGrid(cursor.getFullYear(), cursor.getMonth()).map((cell) => ({
-      ...cell,
-      info: getCalendarDayInfo(
-        cell.date.getFullYear(),
-        cell.date.getMonth() + 1,
-        cell.date.getDate(),
-      ),
-    }));
+    return buildMonthGrid(cursor.getFullYear(), cursor.getMonth()).map((cell) =>
+      cell
+        ? {
+            ...cell,
+            info: getCalendarDayInfo(
+              cell.date.getFullYear(),
+              cell.date.getMonth() + 1,
+              cell.date.getDate(),
+            ),
+          }
+        : null,
+    );
   }, [cursor]);
 
   const todayInfo = useMemo(
@@ -94,14 +101,29 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
     [today],
   );
 
-  const selectedInfo = useMemo(
-    () =>
-      cells.find((c) => c.info.key === selectedKey)?.info ?? todayInfo,
-    [cells, selectedKey, todayInfo],
-  );
+  const selectedInfo = useMemo(() => {
+    const selected = cells.find((c) => c?.info.key === selectedKey)?.info;
+    if (selected) return selected;
+    const isCurrentMonth =
+      !!today &&
+      today.getFullYear() === cursor.getFullYear() &&
+      today.getMonth() === cursor.getMonth();
+    if (isCurrentMonth && todayInfo) return todayInfo;
+    return cells.find((c) => c !== null)?.info ?? todayInfo;
+  }, [cells, cursor, selectedKey, today, todayInfo]);
 
   const shiftMonth = (delta: number) => {
-    setCursor((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
+    const next = new Date(cursor.getFullYear(), cursor.getMonth() + delta, 1);
+    setCursor(next);
+    const isTodayMonth =
+      !!today &&
+      today.getFullYear() === next.getFullYear() &&
+      today.getMonth() === next.getMonth();
+    setSelectedKey(
+      isTodayMonth && today
+        ? dateKey(today)
+        : `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-01`,
+    );
   };
 
   const compact = size === 'S';
@@ -191,25 +213,31 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
                 detailed ? 'gap-y-0.5' : ''
               }`}
             >
-              {cells.map(({ date, inMonth, info }) => {
+              {cells.map((cell, index) => {
+                if (!cell) {
+                  return (
+                    <div
+                      key={`calendar-blank-${index}`}
+                      aria-hidden="true"
+                      className="min-h-0"
+                    />
+                  );
+                }
+                const { date, info } = cell;
                 const current = isToday(date);
                 const selected = detailed && info.key === selectedKey;
                 const numberClass = current
                   ? 'bg-accent font-semibold text-on-accent'
-                  : !inMonth
-                    ? 'text-tertiary/35'
-                    : info.isAdjustedWorkday
-                      ? 'text-tertiary'
-                      : info.isHolidayOff
-                        ? 'calendar-num-holiday font-semibold'
-                        : info.weekday === 0 || info.weekday === 6
-                          ? 'calendar-num-weekend'
-                          : 'text-primary';
+                  : info.isAdjustedWorkday
+                    ? 'text-tertiary'
+                    : info.isHolidayOff
+                      ? 'calendar-num-holiday font-semibold'
+                      : info.weekday === 0 || info.weekday === 6
+                        ? 'calendar-num-weekend'
+                        : 'text-primary';
                 const labelClass = current
                   ? 'text-on-accent/90'
-                  : inMonth
-                    ? TONE_CLASS[info.cellTone]
-                    : 'text-tertiary/35';
+                  : TONE_CLASS[info.cellTone];
                 const cellInner = detailed ? (
                   <>
                     <span

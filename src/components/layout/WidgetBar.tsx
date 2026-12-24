@@ -36,6 +36,7 @@ export function WidgetBar({ initialInstances }: WidgetBarProps) {
     isLoading,
     setInstancePositions,
     setInstanceOrder,
+    setInstanceGeometry,
     setInstanceSize,
     removeInstanceDeferred,
     addInstance,
@@ -162,6 +163,7 @@ export function WidgetBar({ initialInstances }: WidgetBarProps) {
           onMove={setInstancePositions}
           onReorder={setInstanceOrder}
           onResize={setInstanceSize}
+          onGeometryChange={setInstanceGeometry}
           onRemove={handleRemove}
         />
       ) : (

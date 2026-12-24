@@ -51,7 +51,7 @@ export function EditModeBanner() {
         className="rounded-widget bg-surface/85 text-primary border border-border shadow-float backdrop-blur-md"
       >
         <Pencil size={16} aria-hidden="true" />
-        <Text type="label">编辑模式 · 拖拽排序 · ESC 退出</Text>
+        <Text type="label">编辑模式 · 拖拽排序 · 拖动四角调节大小 · ESC 退出</Text>
       </HStack>
     </HStack>
   );

@@ -107,7 +107,14 @@ export const widgetsApi = {
     }),
   updateInstance: (
     id: string,
-    body: { size?: WidgetSize; order?: number; x?: number; y?: number },
+    body: {
+      size?: WidgetSize;
+      order?: number;
+      x?: number;
+      y?: number;
+      w?: number;
+      h?: number;
+    },
   ) =>
     request<WidgetInstance>(`/api/widgets/instances/${id}`, {
       method: 'PATCH',

@@ -28,6 +28,8 @@ export const GET = withAuth(async () => {
         size: i.size as 'S' | 'M' | 'L',
         x: i.x,
         y: i.y,
+        w: i.w,
+        h: i.h,
       };
     }),
   });
@@ -74,5 +76,7 @@ export const POST = withAuth(async (_session, req) => {
     size: instance.size as 'S' | 'M' | 'L',
     x: instance.x,
     y: instance.y,
+    w: instance.w,
+    h: instance.h,
   });
 });

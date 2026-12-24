@@ -3,21 +3,29 @@ import { validateBody, withAuth } from '@/lib/api';
 import { prisma } from '@/lib/db';
 import { getUserPreference, setUserPreference } from '@/lib/preferences';
 import { weatherWidgetConfigSchema } from '@/lib/validation';
-import { fetchWeather } from '@/lib/weather';
+import { fetchWeather, fetchWeatherByIp } from '@/lib/weather';
 
 export const dynamic = 'force-dynamic';
 
+type WeatherMode = 'auto' | 'manual';
+
 interface WeatherConfig {
-  city: string;
+  /** 旧配置只有 city（无 mode），按手动城市兼容处理 */
+  mode?: WeatherMode;
+  city?: string;
 }
 
-const DEFAULT_CITY = '东营';
+const LEGACY_DEFAULT_CITY = '东营';
 
 function configKey(instanceId: string) {
   return `widgetConfig:weather:${instanceId}`;
 }
 
-/** GET /api/widgets/weather?instanceId=xxx：读取配置并返回天气 */
+/**
+ * GET /api/widgets/weather?instanceId=xxx
+ * - 默认（无配置 / mode=auto）：按当前出口 IP 归属地自动定位
+ * - mode=manual：使用用户保存的城市
+ */
 export const GET = withAuth(async (_session, req) => {
   const instanceId =
     new URL(req.url).searchParams.get('instanceId')?.trim() ?? '';
@@ -32,31 +40,57 @@ export const GET = withAuth(async (_session, req) => {
     return NextResponse.json({ error: '天气实例不存在' }, { status: 404 });
   }
 
-  const config =
-    (await getUserPreference<WeatherConfig | null>(
-      configKey(instanceId),
-      null,
-    )) ?? { city: DEFAULT_CITY };
-  const city = config.city || DEFAULT_CITY;
+  const stored = await getUserPreference<WeatherConfig | null>(
+    configKey(instanceId),
+    null,
+  );
+  // 旧配置只有 city（无 mode）：非默认城市视为用户手动设置；
+// 旧默认值「东营」视为没改过地点，升级后按新的 IP 自动定位处理
+  const legacyCity = stored?.city?.trim();
+  const mode: WeatherMode =
+    stored?.mode ??
+    (legacyCity && legacyCity !== LEGACY_DEFAULT_CITY ? 'manual' : 'auto');
+
+  if (mode === 'manual') {
+    const city = stored?.city?.trim() || LEGACY_DEFAULT_CITY;
+    try {
+      const weather = await fetchWeather(city);
+      return NextResponse.json({
+        config: { mode: 'manual', city, resolvedCity: weather.city },
+        weather,
+        error: null,
+      });
+    } catch (error) {
+      return NextResponse.json({
+        config: { mode: 'manual', city, resolvedCity: city },
+        weather: null,
+        error: error instanceof Error ? error.message : '天气获取失败',
+      });
+    }
+  }
 
   try {
-    const weather = await fetchWeather(city);
-    return NextResponse.json({ config: { city }, weather, error: null });
+    const weather = await fetchWeatherByIp();
+    return NextResponse.json({
+      config: { mode: 'auto', city: weather.city, resolvedCity: weather.city },
+      weather,
+      error: null,
+    });
   } catch (error) {
     return NextResponse.json({
-      config: { city },
+      config: { mode: 'auto', city: '', resolvedCity: '' },
       weather: null,
       error: error instanceof Error ? error.message : '天气获取失败',
     });
   }
 });
 
-/** PUT /api/widgets/weather：保存城市配置 */
+/** PUT /api/widgets/weather：保存定位方式（自动 IP / 手动城市） */
 export const PUT = withAuth(async (_session, req) => {
   const body = await req.json();
   const parsed = validateBody(weatherWidgetConfigSchema, body);
   if (!parsed.ok) return parsed.response;
-  const { instanceId, city } = parsed.data;
+  const { instanceId, mode, city } = parsed.data;
 
   const instance = await prisma.widgetInstance.findUnique({
     where: { id: instanceId },
@@ -66,6 +100,21 @@ export const PUT = withAuth(async (_session, req) => {
     return NextResponse.json({ error: '天气实例不存在' }, { status: 404 });
   }
 
-  await setUserPreference(configKey(instanceId), { city });
-  return NextResponse.json({ success: true });
+  if (mode === 'manual') {
+    const manualCity = city?.trim() || LEGACY_DEFAULT_CITY;
+    await setUserPreference(configKey(instanceId), {
+      mode: 'manual',
+      city: manualCity,
+    });
+    return NextResponse.json({
+      success: true,
+      config: { mode: 'manual', city: manualCity },
+    });
+  }
+
+  await setUserPreference(configKey(instanceId), { mode: 'auto' });
+  return NextResponse.json({
+    success: true,
+    config: { mode: 'auto', city: '' },
+  });
 });

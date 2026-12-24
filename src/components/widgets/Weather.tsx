@@ -15,7 +15,11 @@ import type { WeatherData } from '@/lib/weather';
 import type { WidgetSize } from '@/types';
 
 interface WeatherResponse {
-  config: { city: string };
+  config: {
+    mode?: 'auto' | 'manual';
+    city: string;
+    resolvedCity?: string;
+  };
   weather: WeatherData | null;
   error: string | null;
 }
@@ -33,6 +37,7 @@ export function Weather({
   inEditMode = false,
 }: WeatherProps) {
   const [configOpen, setConfigOpen] = useState(false);
+  const [modeInput, setModeInput] = useState<'auto' | 'manual'>('auto');
   const [cityInput, setCityInput] = useState('');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -44,29 +49,41 @@ export function Weather({
     { refreshInterval: 10 * 60 * 1000, revalidateOnFocus: true },
   );
 
+  const configMode = data?.config?.mode ?? 'auto';
+
+  const resetForm = () => {
+    setModeInput(data?.config?.mode ?? 'auto');
+    setCityInput(
+      data?.config?.mode === 'manual' ? (data.config.city ?? '') : '',
+    );
+    setFormError(null);
+  };
+
   useEffect(() => {
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<{ instanceId?: string }>).detail;
       if (detail?.instanceId === instanceId) {
-        setCityInput(data?.config?.city ?? '东营');
+        setModeInput(data?.config?.mode ?? 'auto');
+        setCityInput(
+          data?.config?.mode === 'manual' ? (data.config.city ?? '') : '',
+        );
         setFormError(null);
         setConfigOpen(true);
       }
     };
     window.addEventListener(WIDGET_CONFIG_OPEN_EVENT, handler);
     return () => window.removeEventListener(WIDGET_CONFIG_OPEN_EVENT, handler);
-  }, [instanceId, data?.config?.city]);
+  }, [instanceId, data?.config?.mode, data?.config?.city]);
 
   const openConfig = () => {
     if (inEditMode) return;
-    setCityInput(data?.config?.city ?? '东营');
-    setFormError(null);
+    resetForm();
     setConfigOpen(true);
   };
 
   const handleSave = async () => {
     const city = cityInput.trim();
-    if (!city) {
+    if (modeInput === 'manual' && !city) {
       setFormError('请填写城市名');
       return;
     }
@@ -75,7 +92,10 @@ export function Weather({
     try {
       await request('/api/widgets/weather', {
         method: 'PUT',
-        body: { instanceId, city },
+        body:
+          modeInput === 'manual'
+            ? { instanceId, mode: 'manual', city }
+            : { instanceId, mode: 'auto' },
       });
       await mutate();
       setConfigOpen(false);
@@ -89,6 +109,10 @@ export function Weather({
   const weather = data?.weather;
   const compact = size === 'S';
   const errorText = error?.message || data?.error;
+  const displayCity =
+    weather?.city ||
+    data?.config?.city ||
+    (configMode === 'auto' ? '当前位置' : '天气');
 
   return (
     <Card
@@ -102,28 +126,82 @@ export function Weather({
         onOpenChange={setConfigOpen}
         width={DIALOG_WIDTH.sm}
         purpose="form"
-        aria-label="设置天气城市"
+        aria-label="设置天气定位"
       >
         <VStack gap={3}>
           <VStack gap={0.5}>
-            <Text as="h2">设置天气城市</Text>
+            <Text as="h2">天气地点</Text>
             <Text size="sm" color="secondary">
-              输入中文城市名（如：东营、北京、上海），保存后自动刷新。
+              默认按当前出口 IP 自动识别城市；也可以手动填写其他城市，保存后立即刷新。
             </Text>
           </VStack>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-secondary">城市</span>
-            <input
-              value={cityInput}
-              onChange={(e) => setCityInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') void handleSave();
+          <div
+            className="grid grid-cols-2 gap-2"
+            role="group"
+            aria-label="定位方式"
+          >
+            <button
+              type="button"
+              aria-pressed={modeInput === 'auto'}
+              onClick={() => {
+                setModeInput('auto');
+                setFormError(null);
               }}
-              placeholder="例如：东营"
-              maxLength={40}
-              className="w-full rounded-control border border-border bg-surface px-3 py-2 text-sm text-primary outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
-            />
-          </label>
+              className={`flex flex-col items-start gap-0.5 rounded-control border px-3 py-2 text-left transition-colors ${
+                modeInput === 'auto'
+                  ? 'border-accent bg-accent/10 text-primary'
+                  : 'border-border text-secondary hover:bg-muted/40'
+              }`}
+            >
+              <span className="text-sm font-medium">自动定位</span>
+              <span className="text-[11px] text-tertiary">
+                按当前 IP 识别
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={modeInput === 'manual'}
+              onClick={() => {
+                setModeInput('manual');
+                setFormError(null);
+              }}
+              className={`flex flex-col items-start gap-0.5 rounded-control border px-3 py-2 text-left transition-colors ${
+                modeInput === 'manual'
+                  ? 'border-accent bg-accent/10 text-primary'
+                  : 'border-border text-secondary hover:bg-muted/40'
+              }`}
+            >
+              <span className="text-sm font-medium">自定义城市</span>
+              <span className="text-[11px] text-tertiary">
+                手动指定地点
+              </span>
+            </button>
+          </div>
+          {modeInput === 'manual' ? (
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-secondary">城市</span>
+              <input
+                value={cityInput}
+                onChange={(e) => setCityInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void handleSave();
+                }}
+                placeholder="例如：东营、北京、上海"
+                maxLength={40}
+                autoFocus
+                className="w-full rounded-control border border-border bg-surface px-3 py-2 text-sm text-primary outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
+              />
+            </label>
+          ) : (
+            <div className="rounded-control border border-border/70 bg-muted/30 px-3 py-2 text-xs text-secondary">
+              当前出口 IP 定位结果：
+              <span className="font-medium text-primary">
+                {data?.config?.mode === 'auto' && data.config.city
+                  ? data.config.city
+                  : weather?.city || '刷新后自动识别'}
+              </span>
+            </div>
+          )}
           {formError && (
             <Text size="sm" className="text-error">
               {formError}
@@ -153,9 +231,21 @@ export function Weather({
         <div className="flex min-w-0 flex-col gap-1">
           <HStack gap={1} align="center" className="min-w-0">
             <MapPin size={12} className="flex-none text-tertiary" />
-            <span className="truncate text-xs font-medium text-secondary">
-              {weather?.city ?? data?.config?.city ?? '天气'}
+            <span
+              className="truncate text-xs font-medium text-secondary"
+              title={
+                configMode === 'auto'
+                  ? '按当前出口 IP 自动定位，点击可切换为自定义城市'
+                  : '手动设置的城市，点击可修改'
+              }
+            >
+              {displayCity}
             </span>
+            {configMode === 'auto' && (
+              <span className="flex-none rounded-full border border-border px-1.5 py-px text-[9px] leading-none text-tertiary">
+                IP
+              </span>
+            )}
             {!isLoading && weather && (
               <span className="truncate text-xs text-tertiary">
                 · {weather.label}

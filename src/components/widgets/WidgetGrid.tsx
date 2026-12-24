@@ -45,7 +45,9 @@ import { QbittorrentReconfigureDialog } from './QbittorrentReconfigureDialog';
 import { WIDGET_RENDERERS } from './registry';
 import {
   buildWidgetLayout,
+  deriveWidgetSize,
   fillMissingPositions,
+  getWidgetDimensions,
   resolveLayoutMode,
   WIDGET_GRID_COLUMNS,
   WIDGET_GRID_MARGIN_X,
@@ -196,6 +198,8 @@ function WidgetSizeMenuControl({
   const sizeOptions = WIDGET_SIZES.filter(({ value }) =>
     supported.includes(value),
   );
+  // 四角拖动过尺寸后，预设档位都不再是「精确命中」；点任意档位可恢复预设
+  const isCustomSize = inst.w != null || inst.h != null;
 
   return (
     <VStack gap={1} className="px-2 pt-1 pb-1">
@@ -210,7 +214,7 @@ function WidgetSizeMenuControl({
         className="rounded-control bg-neutral p-1"
       >
         {sizeOptions.map(({ value, label }) => {
-          const isSelected = inst.size === value;
+          const isSelected = inst.size === value && !isCustomSize;
           return (
             <button
               key={value}
@@ -295,6 +299,10 @@ interface WidgetGridProps {
   onMove: (moves: Array<{ id: string; x: number; y: number }>) => Promise<void>;
   onReorder: (moves: Array<{ id: string; order: number }>) => Promise<void>;
   onResize: (id: string, size: WidgetSize) => Promise<void>;
+  /** 拖动四角缩放：批量保存 x/y/w/h */
+  onGeometryChange: (
+    changes: Array<{ id: string; x: number; y: number; w: number; h: number }>,
+  ) => Promise<void>;
   onRemove: (id: string) => void;
 }
 
@@ -310,6 +318,7 @@ export function WidgetGrid({
   onMove,
   onReorder,
   onResize,
+  onGeometryChange,
   onRemove,
 }: WidgetGridProps) {
   // RGL v2：useContainerWidth 替代 WidthProvider HOC
@@ -453,6 +462,40 @@ export function WidgetGrid({
     [instances, layoutMode, onMove, onReorder],
   );
 
+  // 四角缩放结束：4 列模式保存新的 x/y/w/h；紧凑器顺带推移的其他卡片
+  // 也一并落库，避免刷新后布局回弹
+  const handleResizeStop = useCallback(
+    (newLayout: readonly LayoutItem[]) => {
+      if ((layoutMode ?? 'four') !== 'four') return;
+      const changes = newLayout.flatMap((l) => {
+        const inst = instances.find((i) => i.id === l.i);
+        if (!inst) return [];
+        const dims = getWidgetDimensions(inst);
+        const nextX = l.x;
+        const nextY = l.y;
+        const nextW = l.w;
+        const nextH = l.h;
+        const sameX = inst.x === nextX;
+        const sameY = inst.y === nextY;
+        const sameSize = dims.w === nextW && dims.h === nextH;
+        if (sameX && sameY && sameSize) return [];
+        return [
+          {
+            id: l.i,
+            x: nextX,
+            y: nextY,
+            w: nextW,
+            h: nextH,
+          },
+        ];
+      });
+      if (changes.length > 0) {
+        void onGeometryChange(changes);
+      }
+    },
+    [instances, layoutMode, onGeometryChange],
+  );
+
   return (
     <div
       ref={containerRef}
@@ -462,7 +505,7 @@ export function WidgetGrid({
       {(!mounted || !layoutMode) && <div aria-hidden className="h-[200px]" />}
       {mounted && layoutMode && (
         <GridLayout
-          className="layout"
+          className={`layout ${isEditMode ? 'widget-grid-edit' : ''}`}
           width={width}
           layout={layout}
           gridConfig={{
@@ -479,10 +522,30 @@ export function WidgetGrid({
             bounded: false,
             threshold: 8,
           }}
-          resizeConfig={{ enabled: false }}
+          resizeConfig={{
+            // 仅在编辑模式 + 桌面 4 列自由布局启用四角缩放；
+            // 窄列（2/1 列）是响应式装箱视图，不提供拖拽改尺寸
+            enabled: isEditMode && layoutMode === 'four',
+            handles: ['nw', 'ne', 'sw', 'se'],
+          }}
           onDragStop={handleDragStop}
+          onResizeStop={handleResizeStop}
         >
-          {normalizedInstances.map((inst) => (
+          {normalizedInstances.map((inst) => {
+            const dims = getWidgetDimensions(inst);
+            const supported = getWidgetSupportedSizes(inst.widgetKey);
+            const derivedSize = deriveWidgetSize(
+              dims.w,
+              dims.h,
+              supported,
+            );
+            const renderSize =
+              layoutMode === 'one' && derivedSize !== 'S'
+                ? supported.includes('L')
+                  ? 'L'
+                  : derivedSize
+                : derivedSize;
+            return (
             <div key={inst.id} className="relative widget-cell">
               {/* 拖拽手柄层（编辑态覆盖整个 widget） */}
               {isEditMode && (
@@ -511,14 +574,9 @@ export function WidgetGrid({
                 <div className="@container relative h-full w-full overflow-hidden rounded-widget">
                   {WIDGET_RENDERERS[inst.widgetKey]({
                     instance: inst,
-                    // 真单列（连 2 列都放不下）铺满时 M/L 内容切到更宽松
-                    // 的详细版（若支持 L）；4/2 列模式保留实例原始密度
-                    size:
-                      layoutMode === 'one' && inst.size !== 'S'
-                        ? getWidgetSupportedSizes(inst.widgetKey).includes('L')
-                          ? 'L'
-                          : inst.size
-                        : inst.size,
+                    // 自定义宽高时按实际尺寸推导密度档位；
+                    // 真单列铺满时 M/L 内容切到更宽松的详细版（若支持 L）
+                    size: renderSize,
                     inEditMode: isEditMode,
                     dockerStats,
                     qbStats,
@@ -529,7 +587,8 @@ export function WidgetGrid({
                 </div>
               </WidgetContextMenu>
             </div>
-          ))}
+            );
+          })}
         </GridLayout>
       )}
       <QbittorrentReconfigureDialog

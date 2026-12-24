@@ -53,7 +53,7 @@ export const WIDGET_REGISTRY = {
   },
   weather: {
     label: '天气',
-    description: '指定城市实时天气、高低温与风力（点击可改城市）',
+    description: '默认按当前 IP 自动定位城市，也可自定义地点与切换城市',
   },
   rss: {
     label: 'RSS 信息流',

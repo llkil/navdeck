@@ -35,6 +35,10 @@ interface UseWidgetInstancesResult {
   setInstanceOrder: (
     moves: Array<{ id: string; order: number }>,
   ) => Promise<void>;
+  /** 四角拖动缩放后批量保存 x/y/w/h（自定义宽高，4 列网格单位） */
+  setInstanceGeometry: (
+    changes: Array<{ id: string; x: number; y: number; w: number; h: number }>,
+  ) => Promise<void>;
   /** 更新实例尺寸 */
   setInstanceSize: (id: string, size: WidgetSize) => Promise<void>;
   refresh: () => Promise<void>;
@@ -98,6 +102,8 @@ export function useWidgetInstances(): UseWidgetInstancesResult {
                 size,
                 x: null,
                 y: null,
+                w: null,
+                h: null,
               },
             ],
           };
@@ -219,14 +225,66 @@ export function useWidgetInstances(): UseWidgetInstancesResult {
     [instMutate],
   );
 
-  const setInstanceSize = useCallback(
-    async (id: string, size: WidgetSize) => {
-      // 乐观更新
+  const setInstanceGeometry = useCallback(
+    async (
+      changes: Array<{
+        id: string;
+        x: number;
+        y: number;
+        w: number;
+        h: number;
+      }>,
+    ) => {
+      // 乐观更新坐标与自定义尺寸；size 同步为推导档位，供组件切换密度
       await instMutate(
         (prev) => {
           if (!prev) return prev;
           return {
-            items: prev.items.map((i) => (i.id === id ? { ...i, size } : i)),
+            items: prev.items.map((i) => {
+              const change = changes.find((c) => c.id === i.id);
+              if (!change) return i;
+              return {
+                ...i,
+                x: change.x,
+                y: change.y,
+                w: change.w,
+                h: change.h,
+                size: change.h <= 3 ? 'S' : change.w >= 2 ? 'L' : 'M',
+              };
+            }),
+          };
+        },
+        { revalidate: false },
+      );
+      try {
+        await Promise.all(
+          changes.map((change) =>
+            widgetsApi.updateInstance(change.id, {
+              x: change.x,
+              y: change.y,
+              w: change.w,
+              h: change.h,
+            }),
+          ),
+        );
+      } catch (e) {
+        console.error('保存 widget 尺寸失败', e);
+        await instMutate();
+      }
+    },
+    [instMutate],
+  );
+
+  const setInstanceSize = useCallback(
+    async (id: string, size: WidgetSize) => {
+      // 乐观更新：切回预设档位时清空自定义宽高
+      await instMutate(
+        (prev) => {
+          if (!prev) return prev;
+          return {
+            items: prev.items.map((i) =>
+              i.id === id ? { ...i, size, w: null, h: null } : i,
+            ),
           };
         },
         { revalidate: false },
@@ -252,6 +310,7 @@ export function useWidgetInstances(): UseWidgetInstancesResult {
     removeInstanceDeferred,
     setInstancePositions,
     setInstanceOrder,
+    setInstanceGeometry,
     setInstanceSize,
     refresh,
   };

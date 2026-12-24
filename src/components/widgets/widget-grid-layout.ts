@@ -3,6 +3,11 @@ import type { WidgetInstance, WidgetSize } from '@/types';
 
 export const WIDGET_GRID_COLUMNS = 4;
 export const WIDGET_GRID_MARGIN_X = 8;
+/** 四角拖动缩放范围（网格单位）：宽 1-4 列、高 2-8 行（约 96px-408px） */
+export const WIDGET_GRID_MIN_W = 1;
+export const WIDGET_GRID_MAX_W = WIDGET_GRID_COLUMNS;
+export const WIDGET_GRID_MIN_H = 2;
+export const WIDGET_GRID_MAX_H = 8;
 // 每列至少保留 256px：容器低于 4 列总宽先降 2 列，低于 2 列总宽再降单列。
 const WIDGET_GRID_MIN_COLUMN_WIDTH = 256;
 // 列数切换滞回：临界宽度附近测宽抖动时避免反复重排。
@@ -22,6 +27,47 @@ const SIZE_TO_WH: Record<WidgetSize, { w: number; h: number }> = {
   M: { w: 1, h: 4 },
   L: { w: 2, h: 4 },
 };
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+type DimensionInput = {
+  size: WidgetSize;
+  w?: number | null;
+  h?: number | null;
+};
+
+/** 实例实际占用的网格宽高：优先自定义四角缩放尺寸，缺省回退 S/M/L 预设 */
+export function getWidgetDimensions(inst: DimensionInput): {
+  w: number;
+  h: number;
+} {
+  const preset = SIZE_TO_WH[inst.size] ?? SIZE_TO_WH.M;
+  return {
+    w:
+      typeof inst.w === 'number' && Number.isFinite(inst.w)
+        ? clamp(inst.w, WIDGET_GRID_MIN_W, WIDGET_GRID_MAX_W)
+        : preset.w,
+    h:
+      typeof inst.h === 'number' && Number.isFinite(inst.h)
+        ? clamp(inst.h, WIDGET_GRID_MIN_H, WIDGET_GRID_MAX_H)
+        : preset.h,
+  };
+}
+
+/** 按实际宽高推导组件密度档位：矮卡用 S，宽卡用 L，其余 M（需在支持列表内） */
+export function deriveWidgetSize(
+  w: number,
+  h: number,
+  supported: readonly WidgetSize[],
+): WidgetSize {
+  const preferred: WidgetSize = h <= 3 ? 'S' : w >= 2 ? 'L' : 'M';
+  if (supported.includes(preferred)) return preferred;
+  if (supported.includes('M')) return 'M';
+  if (supported.includes('S')) return 'S';
+  return supported[0] ?? 'M';
+}
 
 /** 每档尺寸在当前列数模式下占的列宽（网格恒为 4 列） */
 function spanFor(size: WidgetSize, mode: WidgetLayoutMode) {
@@ -90,6 +136,8 @@ function firstFreeSlot(
 type PositionInput = {
   id: string;
   size: WidgetSize;
+  w?: number | null;
+  h?: number | null;
   x: number | null;
   y: number | null;
 };
@@ -105,7 +153,7 @@ export function fillMissingPositions(
   const filled: Array<{ id: string; x: number; y: number }> = [];
 
   for (const inst of instances) {
-    const { w, h } = SIZE_TO_WH[inst.size];
+    const { w, h } = getWidgetDimensions(inst);
     if (inst.x !== null && inst.y !== null) {
       occupied.push({ x: inst.x, y: inst.y, w, h });
       continue;
@@ -124,7 +172,10 @@ export function fillMissingPositions(
  * - 2 / 1 列：按 order 光标装箱（自动紧凑，移动端坐标不持久化）
  */
 export function buildWidgetLayout(
-  instances: Pick<WidgetInstance, 'id' | 'size' | 'x' | 'y' | 'order'>[],
+  instances: Pick<
+    WidgetInstance,
+    'id' | 'size' | 'x' | 'y' | 'order' | 'w' | 'h'
+  >[],
   mode: WidgetLayoutMode,
 ): LayoutItem[] {
   if (mode === 'four') {
@@ -132,17 +183,17 @@ export function buildWidgetLayout(
     const fills = fillMissingPositions(instances);
     return instances.map((inst) => {
       const fill = fills.find((f) => f.id === inst.id);
-      const { w, h } = SIZE_TO_WH[inst.size];
+      const { w, h } = getWidgetDimensions(inst);
       return {
         i: inst.id,
         x: fill ? fill.x : (inst.x ?? 0),
         y: fill ? fill.y : (inst.y ?? 0),
         w,
         h,
-        minW: 1,
-        maxW: WIDGET_GRID_COLUMNS,
-        minH: 2,
-        maxH: 4,
+        minW: WIDGET_GRID_MIN_W,
+        maxW: WIDGET_GRID_MAX_W,
+        minH: WIDGET_GRID_MIN_H,
+        maxH: WIDGET_GRID_MAX_H,
       };
     });
   }
@@ -151,7 +202,7 @@ export function buildWidgetLayout(
 
 /** 窄列模式 / 兼容回填：按 order 光标装箱（自动紧凑语义） */
 function packByOrder(
-  instances: Pick<WidgetInstance, 'id' | 'size' | 'order'>[],
+  instances: Pick<WidgetInstance, 'id' | 'size' | 'order' | 'w' | 'h'>[],
   mode: WidgetLayoutMode,
 ): LayoutItem[] {
   const sorted = [...instances].sort((a, b) => a.order - b.order);
@@ -161,8 +212,15 @@ function packByOrder(
   let rowMaxH = 0;
 
   for (const inst of sorted) {
-    const wh = SIZE_TO_WH[inst.size];
-    const w = spanFor(inst.size, mode);
+    const { w: customW, h } = getWidgetDimensions(inst);
+    // 窄列模式不让用户左右拖（网格退化为 2/1 列），但保留自定义高度；
+    // 宽度：自定义为多列则按整行铺开，否则沿用 S/M 半行、L 整行
+    const w =
+      mode === 'one'
+        ? WIDGET_GRID_COLUMNS
+        : customW >= 2
+          ? WIDGET_GRID_COLUMNS
+          : spanFor(inst.size, mode);
     if (cursorX + w > WIDGET_GRID_COLUMNS) {
       cursorY += rowMaxH;
       cursorX = 0;
@@ -173,14 +231,14 @@ function packByOrder(
       x: cursorX,
       y: cursorY,
       w,
-      h: wh.h,
-      minW: 1,
-      maxW: WIDGET_GRID_COLUMNS,
-      minH: 2,
-      maxH: 4,
+      h,
+      minW: WIDGET_GRID_MIN_W,
+      maxW: WIDGET_GRID_MAX_W,
+      minH: WIDGET_GRID_MIN_H,
+      maxH: WIDGET_GRID_MAX_H,
     });
     cursorX += w;
-    rowMaxH = Math.max(rowMaxH, wh.h);
+    rowMaxH = Math.max(rowMaxH, h);
     if (cursorX >= WIDGET_GRID_COLUMNS) {
       cursorY += rowMaxH;
       cursorX = 0;
