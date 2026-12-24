@@ -676,50 +676,45 @@ export function MediaLibrary({
               >
                 {current && (
                   <div
-                    key={current.id}
-                    className={`media-flip flex min-h-0 gap-2 ${
-                      detailed ? 'min-w-0 flex-1' : 'flex-none'
+                    className={`flex min-h-0 min-w-0 items-center gap-1.5 ${
+                      detailed ? 'flex-1' : 'flex-none'
                     }`}
                   >
-                    {current.hasPoster && (
-                      <Poster
-                        src={posterSrc(current.id)}
-                        className={detailed ? 'h-24 w-16' : 'h-14 w-10'}
-                      />
+                    {slides.length > 1 && (
+                      <button
+                        type="button"
+                        aria-label="上一部影片"
+                        title="上一部"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          goToSlide(-1);
+                        }}
+                        className="flex size-6 flex-none items-center justify-center rounded-full bg-neutral-500/75 text-white shadow-sm transition-colors hover:bg-neutral-600/90 active:scale-95"
+                      >
+                        <ChevronLeft size={14} />
+                      </button>
                     )}
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span
-                        className="truncate font-semibold leading-snug text-primary"
-                        style={{
-                          fontSize:
-                            'calc(0.82rem * var(--widget-fit-scale, 1))',
-                        }}
-                        title={current.title}
-                      >
-                        {current.title}
-                      </span>
-                      <span
-                        className="truncate text-tertiary"
-                        style={{
-                          fontSize:
-                            'calc(0.68rem * var(--widget-fit-scale, 1))',
-                        }}
-                      >
-                        {highlightMeta(current)}
-                      </span>
-                      {current.overview ? (
+                    <div
+                      key={current.id}
+                      className="media-flip flex min-h-0 min-w-0 flex-1 gap-2"
+                    >
+                      {current.hasPoster && (
+                        <Poster
+                          src={posterSrc(current.id)}
+                          className={detailed ? 'h-24 w-16' : 'h-14 w-10'}
+                        />
+                      )}
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span
-                          className={`leading-snug text-secondary ${
-                            detailed ? 'line-clamp-4' : 'line-clamp-2'
-                          }`}
+                          className="truncate font-semibold leading-snug text-primary"
                           style={{
                             fontSize:
-                              'calc(0.68rem * var(--widget-fit-scale, 1))',
+                              'calc(0.82rem * var(--widget-fit-scale, 1))',
                           }}
+                          title={current.title}
                         >
-                          {current.overview}
+                          {current.title}
                         </span>
-                      ) : current.genres.length > 0 ? (
                         <span
                           className="truncate text-tertiary"
                           style={{
@@ -727,24 +722,33 @@ export function MediaLibrary({
                               'calc(0.68rem * var(--widget-fit-scale, 1))',
                           }}
                         >
-                          {current.genres.join(' / ')}
+                          {highlightMeta(current)}
                         </span>
-                      ) : null}
-                      {slides.length > 1 && (
-                        <div className="mt-auto flex flex-none items-center gap-1 pt-0.5">
-                          <button
-                            type="button"
-                            aria-label="上一部影片"
-                            title="上一部"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              goToSlide(-1);
+                        {current.overview ? (
+                          <span
+                            className={`leading-snug text-secondary ${
+                              detailed ? 'line-clamp-4' : 'line-clamp-2'
+                            }`}
+                            style={{
+                              fontSize:
+                                'calc(0.68rem * var(--widget-fit-scale, 1))',
                             }}
-                            className="flex size-5 flex-none items-center justify-center rounded-full border border-border/70 bg-surface/80 text-secondary transition-colors hover:border-accent hover:text-accent active:scale-95"
                           >
-                            <ChevronLeft size={12} />
-                          </button>
-                          <span className="flex min-w-0 flex-1 items-center justify-center gap-1">
+                            {current.overview}
+                          </span>
+                        ) : current.genres.length > 0 ? (
+                          <span
+                            className="truncate text-tertiary"
+                            style={{
+                              fontSize:
+                                'calc(0.68rem * var(--widget-fit-scale, 1))',
+                            }}
+                          >
+                            {current.genres.join(' / ')}
+                          </span>
+                        ) : null}
+                        {slides.length > 1 && (
+                          <span className="mt-auto flex flex-none items-center gap-1 pt-0.5">
                             {slides.map((item, index) => (
                               <button
                                 key={item.id}
@@ -764,21 +768,23 @@ export function MediaLibrary({
                               />
                             ))}
                           </span>
-                          <button
-                            type="button"
-                            aria-label="下一部影片"
-                            title="下一部"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              goToSlide(1);
-                            }}
-                            className="flex size-5 flex-none items-center justify-center rounded-full border border-border/70 bg-surface/80 text-secondary transition-colors hover:border-accent hover:text-accent active:scale-95"
-                          >
-                            <ChevronRight size={12} />
-                          </button>
-                        </div>
-                      )}
+                        )}
+                      </div>
                     </div>
+                    {slides.length > 1 && (
+                      <button
+                        type="button"
+                        aria-label="下一部影片"
+                        title="下一部"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          goToSlide(1);
+                        }}
+                        className="flex size-6 flex-none items-center justify-center rounded-full bg-neutral-500/75 text-white shadow-sm transition-colors hover:bg-neutral-600/90 active:scale-95"
+                      >
+                        <ChevronRight size={14} />
+                      </button>
+                    )}
                   </div>
                 )}
 

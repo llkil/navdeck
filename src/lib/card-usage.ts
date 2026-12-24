@@ -7,6 +7,8 @@
  */
 
 const STORAGE_KEY = 'navdeck:card-usage';
+/** 使用记录变化事件：首页任何位置记录点击后，快捷访问条即时刷新 */
+export const CARD_USAGE_CHANGE_EVENT = 'navdeck-card-usage-change';
 const RECENT_LIMIT = 6;
 const FREQUENT_LIMIT = 5;
 const MAX_RECORDS = 200;
@@ -45,6 +47,9 @@ export function saveCardUsage(records: CardUsageRecord[]): void {
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify(records.slice(0, MAX_RECORDS)),
+    );
+    window.dispatchEvent(
+      new CustomEvent(CARD_USAGE_CHANGE_EVENT, { detail: records }),
     );
   } catch {
     // 私密模式 / 存储配额不足时静默忽略

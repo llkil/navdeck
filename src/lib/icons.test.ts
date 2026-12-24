@@ -81,10 +81,10 @@ describe('getIconUrl', () => {
 
   it('图标清单中的所有本地资源都存在', async () => {
     const manifest = await loadManifest();
-    expect(manifest.icons.length).toBe(275);
+    expect(manifest.icons.length).toBe(392);
     expect(
       manifest.icons.filter((entry) => (entry.format ?? 'png') === 'svg'),
-    ).toHaveLength(275);
+    ).toHaveLength(392);
     expect(
       manifest.icons.filter((entry) => (entry.format ?? 'png') === 'png'),
     ).toHaveLength(0);

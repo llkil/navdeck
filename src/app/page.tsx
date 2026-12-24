@@ -9,8 +9,10 @@ import { FloatingLogo } from '@/components/layout/FloatingLogo';
 import { FloatingToolbar } from '@/components/layout/FloatingToolbar';
 import { HomeClock } from '@/components/layout/HomeClock';
 import { HomeContent } from '@/components/layout/HomeContent';
+import { HomeQuickAccess } from '@/components/layout/HomeQuickAccess';
 import { WidgetBar } from '@/components/layout/WidgetBar';
 import { SearchBox } from '@/components/search/SearchBox';
+import { HotSearchPanel } from '@/components/search/HotSearchPanel';
 import { normalizeAccentTheme } from '@/lib/accent-theme';
 import { normalizeAmbientBackground } from '@/lib/ambient-background';
 import { getBrandConfig } from '@/lib/brand';
@@ -193,6 +195,12 @@ export default async function HomePage() {
     lucky: c.lucky as CardLuckyState | null,
   }));
 
+  // 快捷访问条（搜索栏下方）用到的全部卡片
+  const allCards: Card[] = [
+    ...serializedCategories.flatMap((category) => category.cards ?? []),
+    ...serializedUnclassified,
+  ];
+
   const normalizedCardStyle = normalizeCardStyle(cardStyle);
   const normalizedCategoryFilterMode =
     normalizeCategoryFilterMode(categoryFilterMode);
@@ -253,12 +261,21 @@ export default async function HomePage() {
         />
         <EditModeBanner />
 
-        {/* 首屏分三段：时钟/搜索聚焦入口、widget 状态横条、图标内容区。 */}
-        <VStack gap={10} className="mx-auto w-full max-w-[1360px] pt-28">
+        {/* 首屏整体上提：顶部留白收紧到刚好避开悬浮工具栏、三段间距压缩，
+            时钟/搜索更靠上；搜索栏下依次是百度热搜与「最近打开 / 最常使用」快捷条。 */}
+        <VStack gap={5} className="mx-auto w-full max-w-[1360px] pt-20">
           {usingDefaultPassword && <DefaultPasswordBanner />}
-          <VStack gap={4} className="mx-auto w-full max-w-[720px]">
+          <VStack gap={3} className="mx-auto w-full max-w-[720px]">
             <HomeClock />
             <SearchBox initialEngine={searchEngine} engines={engines} />
+            <HotSearchPanel />
+            {quickAccessEnabled && allCards.length > 0 && (
+              <HomeQuickAccess
+                cards={allCards}
+                networkMode={networkMode}
+                initialEnabled={quickAccessEnabled}
+              />
+            )}
           </VStack>
 
           <WidgetBar initialInstances={initialInstances} />
@@ -274,7 +291,6 @@ export default async function HomePage() {
             cardStyle={normalizedCardStyle}
             categoryFilterMode={normalizedCategoryFilterMode}
             categoryCollapsible={categoryCollapsible}
-            quickAccessEnabled={quickAccessEnabled}
             workspaces={normalizeWorkspaces(rawWorkspaces)}
           />
         </VStack>

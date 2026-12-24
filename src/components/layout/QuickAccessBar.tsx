@@ -39,7 +39,7 @@ export function QuickAccessBar({
   if (recent.length === 0 && frequent.length === 0) return null;
 
   return (
-    <div className="mb-3 flex flex-col gap-2 rounded-panel border border-border/70 bg-surface/45 px-3 py-2.5 backdrop-blur-md">
+    <div className="flex flex-col gap-2 rounded-panel border border-border/70 bg-surface/45 px-3 py-2.5 backdrop-blur-md">
       {recent.length > 0 && (
         <QuickRow
           icon={<Clock3 size={12} aria-hidden />}

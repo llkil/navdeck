@@ -27,10 +27,8 @@ import {
   CARD_STYLE_EVENT,
   CATEGORY_COLLAPSE_EVENT,
   CATEGORY_FILTER_MODE_EVENT,
-  QUICK_ACCESS_EVENT,
 } from '@/components/layout/card-view-events';
 import { EDIT_MODE_CHANGE_EVENT } from '@/components/layout/edit-mode-event';
-import { QuickAccessBar } from '@/components/layout/QuickAccessBar';
 import { WorkspaceTabs } from '@/components/layout/WorkspaceTabs';
 import { useBatchDeleteCards } from '@/hooks/useBatchDeleteCards';
 import { useCardReorder } from '@/hooks/useCardReorder';
@@ -132,7 +130,7 @@ interface HomeContentProps {
   /** 分类是否可折叠（SSR 初始值） */
   categoryCollapsible: boolean;
   /** 是否显示快捷访问条（SSR 初始值） */
-  quickAccessEnabled: boolean;
+  quickAccessEnabled?: boolean;
   /** 多页面工作区 */
   workspaces: Workspace[];
 }
@@ -155,7 +153,6 @@ export function HomeContent({
   cardStyle: initialCardStyle,
   categoryFilterMode: initialCategoryFilterMode,
   categoryCollapsible: initialCategoryCollapsible,
-  quickAccessEnabled: initialQuickAccessEnabled,
   workspaces,
 }: HomeContentProps) {
   const [modal, dispatchModal] = useReducer(editModalReducer, {
@@ -186,15 +183,11 @@ export function HomeContent({
   const [categoryCollapsible, setCategoryCollapsible] = useState(
     initialCategoryCollapsible,
   );
-  // 快捷访问条开关
-  const [quickAccessEnabled, setQuickAccessEnabled] = useState(
-    initialQuickAccessEnabled,
-  );
   // 分类折叠状态（按分类 id 记忆，存 localStorage）
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set());
   // 多页面工作区：all 或页面 id
   const [activeWorkspace, setActiveWorkspace] = useState('all');
-  // 卡片点击记录（最近打开 / 最常使用）
+  // 卡片点击记录（最近打开 / 最常使用）：写入后由搜索栏下的 HomeQuickAccess 即时刷新
   const [usage, setUsage] = useState<CardUsageRecord[]>([]);
   // 分类快速筛选：all | 分类 id | unclassified
   const [activeCategory, setActiveCategory] = useState('all');
@@ -299,16 +292,6 @@ export function HomeContent({
     };
     window.addEventListener(CATEGORY_COLLAPSE_EVENT, handler);
     return () => window.removeEventListener(CATEGORY_COLLAPSE_EVENT, handler);
-  }, []);
-
-  // 快捷访问条开关事件
-  useEffect(() => {
-    const handler = (e: Event) => {
-      const detail = (e as CustomEvent<boolean>).detail;
-      if (typeof detail === 'boolean') setQuickAccessEnabled(detail);
-    };
-    window.addEventListener(QUICK_ACCESS_EVENT, handler);
-    return () => window.removeEventListener(QUICK_ACCESS_EVENT, handler);
   }, []);
 
   // 首次挂载恢复本地浏览状态：快捷访问记录、折叠分类、上次所在页面
@@ -572,14 +555,6 @@ export function HomeContent({
               total={filterItems.reduce((sum, item) => sum + item.count, 0)}
               activeId={effectiveFilter}
               onChange={setActiveCategory}
-            />
-          )}
-          {quickAccessEnabled && filterEnabled && allCards.length > 0 && (
-            <QuickAccessBar
-              cards={allCards}
-              usage={usage}
-              networkMode={effectiveNetworkMode}
-              onOpen={handleCardUsed}
             />
           )}
           {/* 分类分区纵向铺开，保持所有分区共用同一条左边界（启用拖拽）

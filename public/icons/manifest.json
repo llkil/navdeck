@@ -1,567 +1,11 @@
 {
-  "version": 4,
+  "version": 5,
   "source": "homarr-labs/dashboard-icons",
   "sourceUrl": "https://github.com/homarr-labs/dashboard-icons",
   "sourceCommit": "1cdb6d737c3623705109fb8f4aee890adab58d3b",
   "license": "Apache-2.0",
   "assetBase": "/icons/library",
   "icons": [
-    {
-      "name": "adguard-home",
-      "label": "AdGuard Home",
-      "format": "svg"
-    },
-    {
-      "name": "alist",
-      "label": "AList",
-      "format": "svg"
-    },
-    {
-      "name": "audiobookshelf",
-      "label": "Audiobookshelf",
-      "format": "svg"
-    },
-    {
-      "name": "bazarr",
-      "label": "Bazarr",
-      "format": "svg"
-    },
-    {
-      "name": "bitwarden",
-      "label": "Bitwarden",
-      "format": "svg"
-    },
-    {
-      "name": "bookstack",
-      "label": "BookStack",
-      "format": "svg"
-    },
-    {
-      "name": "calibre-web",
-      "label": "Calibre-Web",
-      "format": "svg"
-    },
-    {
-      "name": "chevereto",
-      "label": "Chevereto",
-      "format": "svg"
-    },
-    {
-      "name": "cloudflare",
-      "label": "Cloudflare",
-      "format": "svg"
-    },
-    {
-      "name": "deluge",
-      "label": "Deluge",
-      "format": "svg"
-    },
-    {
-      "name": "docker",
-      "label": "Docker",
-      "format": "svg",
-      "path": "/icons/docker/docker.svg"
-    },
-    {
-      "name": "dokuwiki",
-      "label": "DokuWiki",
-      "format": "svg"
-    },
-    {
-      "name": "emby",
-      "label": "Emby",
-      "format": "svg"
-    },
-    {
-      "name": "filebrowser",
-      "label": "Filebrowser",
-      "format": "svg"
-    },
-    {
-      "name": "firefly-iii",
-      "label": "Firefly III",
-      "format": "svg"
-    },
-    {
-      "name": "freshrss",
-      "label": "FreshRSS",
-      "format": "svg"
-    },
-    {
-      "name": "gitea",
-      "label": "Gitea",
-      "format": "svg"
-    },
-    {
-      "name": "github",
-      "label": "GitHub",
-      "format": "svg"
-    },
-    {
-      "name": "gitlab",
-      "label": "GitLab",
-      "format": "svg"
-    },
-    {
-      "name": "glances",
-      "label": "Glances",
-      "format": "svg"
-    },
-    {
-      "name": "grafana",
-      "label": "Grafana",
-      "format": "svg"
-    },
-    {
-      "name": "grocy",
-      "label": "Grocy",
-      "format": "svg"
-    },
-    {
-      "name": "guacamole",
-      "label": "Apache Guacamole",
-      "format": "svg"
-    },
-    {
-      "name": "headscale",
-      "label": "Headscale",
-      "format": "svg"
-    },
-    {
-      "name": "heimdall",
-      "label": "Heimdall",
-      "format": "svg"
-    },
-    {
-      "name": "home-assistant",
-      "label": "Home Assistant",
-      "format": "svg"
-    },
-    {
-      "name": "homebridge",
-      "label": "Homebridge",
-      "format": "svg"
-    },
-    {
-      "name": "homer",
-      "label": "Homer",
-      "format": "svg"
-    },
-    {
-      "name": "icinga",
-      "label": "Icinga",
-      "format": "svg"
-    },
-    {
-      "name": "immich",
-      "label": "Immich",
-      "format": "svg"
-    },
-    {
-      "name": "jackett",
-      "label": "Jackett",
-      "format": "svg"
-    },
-    {
-      "name": "jdownloader",
-      "label": "JDownloader",
-      "format": "svg"
-    },
-    {
-      "name": "jellyfin",
-      "label": "Jellyfin",
-      "format": "svg"
-    },
-    {
-      "name": "kasm",
-      "label": "Kasm",
-      "format": "svg"
-    },
-    {
-      "name": "kavita",
-      "label": "Kavita",
-      "format": "svg"
-    },
-    {
-      "name": "komga",
-      "label": "Komga",
-      "format": "svg"
-    },
-    {
-      "name": "kopia",
-      "label": "Kopia",
-      "format": "svg"
-    },
-    {
-      "name": "librespeed",
-      "label": "LibreSpeed",
-      "format": "svg"
-    },
-    {
-      "name": "lidarr",
-      "label": "Lidarr",
-      "format": "svg"
-    },
-    {
-      "name": "linkding",
-      "label": "Linkding",
-      "format": "svg"
-    },
-    {
-      "name": "mastodon",
-      "label": "Mastodon",
-      "format": "svg"
-    },
-    {
-      "name": "mealie",
-      "label": "Mealie",
-      "format": "svg"
-    },
-    {
-      "name": "metabase",
-      "label": "Metabase",
-      "format": "svg"
-    },
-    {
-      "name": "metube",
-      "label": "MeTube",
-      "format": "svg"
-    },
-    {
-      "name": "miniflux",
-      "label": "Miniflux",
-      "format": "svg"
-    },
-    {
-      "name": "minio",
-      "label": "MinIO",
-      "format": "svg"
-    },
-    {
-      "name": "monica",
-      "label": "Monica",
-      "format": "svg"
-    },
-    {
-      "name": "navidrome",
-      "label": "Navidrome",
-      "format": "svg"
-    },
-    {
-      "name": "nextcloud",
-      "label": "Nextcloud",
-      "format": "svg"
-    },
-    {
-      "name": "nginx-proxy-manager",
-      "label": "Nginx Proxy Manager",
-      "format": "svg"
-    },
-    {
-      "name": "nocodb",
-      "label": "NocoDB",
-      "format": "svg"
-    },
-    {
-      "name": "nodebb",
-      "label": "NodeBB",
-      "format": "svg"
-    },
-    {
-      "name": "ntfy",
-      "label": "ntfy",
-      "format": "svg"
-    },
-    {
-      "name": "nut",
-      "label": "Network UPS Tools",
-      "format": "svg"
-    },
-    {
-      "name": "omada",
-      "label": "Omada",
-      "format": "svg"
-    },
-    {
-      "name": "ombi",
-      "label": "Ombi",
-      "format": "svg"
-    },
-    {
-      "name": "openhab",
-      "label": "openHAB",
-      "format": "svg"
-    },
-    {
-      "name": "overseerr",
-      "label": "Overseerr",
-      "format": "svg"
-    },
-    {
-      "name": "paperless-ngx",
-      "label": "Paperless-ngx",
-      "format": "svg"
-    },
-    {
-      "name": "photoprism",
-      "label": "PhotoPrism",
-      "format": "svg"
-    },
-    {
-      "name": "pi-hole",
-      "label": "Pi-hole",
-      "format": "svg"
-    },
-    {
-      "name": "plex",
-      "label": "Plex",
-      "format": "svg"
-    },
-    {
-      "name": "portainer",
-      "label": "Portainer",
-      "format": "svg",
-      "path": "/icons/docker/portainer.svg"
-    },
-    {
-      "name": "private-internet-access",
-      "label": "PIA",
-      "format": "svg"
-    },
-    {
-      "name": "prometheus",
-      "label": "Prometheus",
-      "format": "svg"
-    },
-    {
-      "name": "prowlarr",
-      "label": "Prowlarr",
-      "format": "svg"
-    },
-    {
-      "name": "proxmox",
-      "label": "Proxmox",
-      "format": "svg"
-    },
-    {
-      "name": "qbittorrent",
-      "label": "qBittorrent",
-      "format": "svg"
-    },
-    {
-      "name": "radarr",
-      "label": "Radarr",
-      "format": "svg"
-    },
-    {
-      "name": "readarr",
-      "label": "Readarr",
-      "format": "svg"
-    },
-    {
-      "name": "redis",
-      "label": "Redis",
-      "format": "svg"
-    },
-    {
-      "name": "requestrr",
-      "label": "Requestrr",
-      "format": "svg"
-    },
-    {
-      "name": "resiliosync",
-      "label": "Resilio Sync",
-      "format": "svg"
-    },
-    {
-      "name": "sabnzbd",
-      "label": "SABnzbd",
-      "format": "svg"
-    },
-    {
-      "name": "searx",
-      "label": "SearXNG",
-      "format": "svg"
-    },
-    {
-      "name": "sonarr",
-      "label": "Sonarr",
-      "format": "svg"
-    },
-    {
-      "name": "syncthing",
-      "label": "Syncthing",
-      "format": "svg"
-    },
-    {
-      "name": "tautulli",
-      "label": "Tautulli",
-      "format": "svg"
-    },
-    {
-      "name": "traefik",
-      "label": "Traefik",
-      "format": "svg"
-    },
-    {
-      "name": "transmission",
-      "label": "Transmission",
-      "format": "svg"
-    },
-    {
-      "name": "truenas",
-      "label": "TrueNAS",
-      "format": "svg"
-    },
-    {
-      "name": "unifi",
-      "label": "UniFi",
-      "format": "svg"
-    },
-    {
-      "name": "uptime-kuma",
-      "label": "Uptime Kuma",
-      "format": "svg"
-    },
-    {
-      "name": "vaultwarden",
-      "label": "Vaultwarden",
-      "format": "svg"
-    },
-    {
-      "name": "vuetorrent",
-      "label": "VueTorrent",
-      "format": "svg"
-    },
-    {
-      "name": "wallabag",
-      "label": "Wallabag",
-      "format": "svg"
-    },
-    {
-      "name": "wireguard",
-      "label": "WireGuard",
-      "format": "svg"
-    },
-    {
-      "name": "wordpress",
-      "label": "WordPress",
-      "format": "svg"
-    },
-    {
-      "name": "yacht",
-      "label": "Yacht",
-      "format": "svg",
-      "path": "/icons/docker/yacht.svg"
-    },
-    {
-      "name": "dockge",
-      "label": "Dockge",
-      "format": "svg",
-      "path": "/icons/docker/dockge.svg"
-    },
-    {
-      "name": "dokemon",
-      "label": "Dokemon",
-      "format": "svg",
-      "path": "/icons/docker/dokemon.svg"
-    },
-    {
-      "name": "dozzle",
-      "label": "Dozzle",
-      "format": "svg",
-      "path": "/icons/docker/dozzle.svg"
-    },
-    {
-      "name": "oxker",
-      "label": "Oxker",
-      "format": "svg",
-      "path": "/icons/docker/oxker.svg"
-    },
-    {
-      "name": "swarmpit",
-      "label": "Swarmpit",
-      "format": "svg",
-      "path": "/icons/docker/swarmpit.svg"
-    },
-    {
-      "name": "docker-mailserver",
-      "label": "Docker Mailserver",
-      "format": "svg",
-      "path": "/icons/docker/docker-mailserver.svg"
-    },
-    {
-      "name": "docker-volume-backup",
-      "label": "Docker Volume Backup",
-      "format": "svg",
-      "path": "/icons/docker/docker-volume-backup.svg"
-    },
-    {
-      "name": "watchtower",
-      "label": "Watchtower",
-      "format": "svg",
-      "path": "/icons/docker/watchtower.svg"
-    },
-    {
-      "name": "whats-up-docker",
-      "label": "What's Up Docker",
-      "format": "svg",
-      "path": "/icons/docker/whats-up-docker.svg"
-    },
-    {
-      "name": "helm",
-      "label": "Helm",
-      "format": "svg",
-      "path": "/icons/docker/helm.svg"
-    },
-    {
-      "name": "kubernetes",
-      "label": "Kubernetes",
-      "format": "svg",
-      "path": "/icons/docker/kubernetes.svg"
-    },
-    {
-      "name": "kubernetes-dashboard",
-      "label": "Kubernetes Dashboard",
-      "format": "svg",
-      "path": "/icons/docker/kubernetes-dashboard.svg"
-    },
-    {
-      "name": "nomad",
-      "label": "Nomad",
-      "format": "svg",
-      "path": "/icons/docker/nomad.svg"
-    },
-    {
-      "name": "rancher",
-      "label": "Rancher",
-      "format": "svg",
-      "path": "/icons/docker/rancher.svg"
-    },
-    {
-      "name": "harbor",
-      "label": "Harbor",
-      "format": "svg",
-      "path": "/icons/docker/harbor.svg"
-    },
-    {
-      "name": "zot-registry",
-      "label": "zot Registry",
-      "format": "svg",
-      "path": "/icons/docker/zot-registry.svg"
-    },
-    {
-      "name": "incus",
-      "label": "Incus",
-      "format": "svg",
-      "path": "/icons/docker/incus.svg"
-    },
-    {
-      "name": "podman",
-      "label": "Podman",
-      "format": "svg",
-      "path": "/icons/docker/podman.svg"
-    },
     {
       "name": "1panel",
       "label": "1panel",
@@ -570,6 +14,16 @@
     {
       "name": "activepieces",
       "label": "Activepieces",
+      "format": "svg"
+    },
+    {
+      "name": "actual-budget",
+      "label": "Actual Budget",
+      "format": "svg"
+    },
+    {
+      "name": "adguard-home",
+      "label": "AdGuard Home",
       "format": "svg"
     },
     {
@@ -583,8 +37,18 @@
       "format": "svg"
     },
     {
+      "name": "airsonic",
+      "label": "Airsonic",
+      "format": "svg"
+    },
+    {
       "name": "alertmanager",
       "label": "Alertmanager",
+      "format": "svg"
+    },
+    {
+      "name": "alist",
+      "label": "AList",
       "format": "svg"
     },
     {
@@ -593,8 +57,18 @@
       "format": "svg"
     },
     {
+      "name": "apache",
+      "label": "Apache",
+      "format": "svg"
+    },
+    {
       "name": "archivebox",
       "label": "Archivebox",
+      "format": "svg"
+    },
+    {
+      "name": "audiobookshelf",
+      "label": "Audiobookshelf",
       "format": "svg"
     },
     {
@@ -613,13 +87,38 @@
       "format": "svg"
     },
     {
+      "name": "bazarr",
+      "label": "Bazarr",
+      "format": "svg"
+    },
+    {
       "name": "beszel",
       "label": "Beszel",
       "format": "svg"
     },
     {
+      "name": "bilibili",
+      "label": "Bilibili",
+      "format": "svg"
+    },
+    {
+      "name": "bitwarden",
+      "label": "Bitwarden",
+      "format": "svg"
+    },
+    {
       "name": "blocky",
       "label": "Blocky",
+      "format": "svg"
+    },
+    {
+      "name": "booklore",
+      "label": "Booklore",
+      "format": "svg"
+    },
+    {
+      "name": "bookstack",
+      "label": "BookStack",
       "format": "svg"
     },
     {
@@ -638,6 +137,16 @@
       "format": "svg"
     },
     {
+      "name": "calibre",
+      "label": "Calibre",
+      "format": "svg"
+    },
+    {
+      "name": "calibre-web",
+      "label": "Calibre-Web",
+      "format": "svg"
+    },
+    {
       "name": "caprover",
       "label": "Caprover",
       "format": "svg"
@@ -650,6 +159,26 @@
     {
       "name": "changedetection",
       "label": "Changedetection",
+      "format": "svg"
+    },
+    {
+      "name": "chatgpt",
+      "label": "ChatGPT",
+      "format": "svg"
+    },
+    {
+      "name": "checkmate",
+      "label": "Checkmate",
+      "format": "svg"
+    },
+    {
+      "name": "checkmk",
+      "label": "Checkmk",
+      "format": "svg"
+    },
+    {
+      "name": "chevereto",
+      "label": "Chevereto",
       "format": "svg"
     },
     {
@@ -673,8 +202,28 @@
       "format": "svg"
     },
     {
+      "name": "cloudflare",
+      "label": "Cloudflare",
+      "format": "svg"
+    },
+    {
+      "name": "cloudflare-zero-trust",
+      "label": "Cloudflare Zero Trust",
+      "format": "svg"
+    },
+    {
       "name": "cloudflared",
       "label": "Cloudflared",
+      "format": "svg"
+    },
+    {
+      "name": "cloudpanel",
+      "label": "CloudPanel",
+      "format": "svg"
+    },
+    {
+      "name": "cloudreve",
+      "label": "Cloudreve",
       "format": "svg"
     },
     {
@@ -685,6 +234,11 @@
     {
       "name": "codeberg",
       "label": "Codeberg",
+      "format": "svg"
+    },
+    {
+      "name": "coder",
+      "label": "Coder",
       "format": "svg"
     },
     {
@@ -703,6 +257,11 @@
       "format": "svg"
     },
     {
+      "name": "couchdb",
+      "label": "CouchDB",
+      "format": "svg"
+    },
+    {
       "name": "crowdsec",
       "label": "Crowdsec",
       "format": "svg"
@@ -718,9 +277,58 @@
       "format": "svg"
     },
     {
+      "name": "ddns-updater",
+      "label": "DDNS Updater",
+      "format": "svg"
+    },
+    {
+      "name": "deepseek",
+      "label": "DeepSeek",
+      "format": "svg"
+    },
+    {
+      "name": "deluge",
+      "label": "Deluge",
+      "format": "svg"
+    },
+    {
       "name": "digi-kam",
       "label": "Digi KAM",
       "format": "svg"
+    },
+    {
+      "name": "discord",
+      "label": "Discord",
+      "format": "svg"
+    },
+    {
+      "name": "dns-private-resolver",
+      "label": "DNS Private Resolver",
+      "format": "svg"
+    },
+    {
+      "name": "docker",
+      "label": "Docker",
+      "format": "svg",
+      "path": "/icons/docker/docker.svg"
+    },
+    {
+      "name": "docker-mailserver",
+      "label": "Docker Mailserver",
+      "format": "svg",
+      "path": "/icons/docker/docker-mailserver.svg"
+    },
+    {
+      "name": "docker-volume-backup",
+      "label": "Docker Volume Backup",
+      "format": "svg",
+      "path": "/icons/docker/docker-volume-backup.svg"
+    },
+    {
+      "name": "dockge",
+      "label": "Dockge",
+      "format": "svg",
+      "path": "/icons/docker/dockge.svg"
     },
     {
       "name": "docspell",
@@ -728,14 +336,36 @@
       "format": "svg"
     },
     {
+      "name": "documenso",
+      "label": "Documenso",
+      "format": "svg"
+    },
+    {
+      "name": "dokemon",
+      "label": "Dokemon",
+      "format": "svg",
+      "path": "/icons/docker/dokemon.svg"
+    },
+    {
       "name": "dokploy",
       "label": "Dokploy",
+      "format": "svg"
+    },
+    {
+      "name": "dokuwiki",
+      "label": "DokuWiki",
       "format": "svg"
     },
     {
       "name": "double-take",
       "label": "Double Take",
       "format": "svg"
+    },
+    {
+      "name": "dozzle",
+      "label": "Dozzle",
+      "format": "svg",
+      "path": "/icons/docker/dozzle.svg"
     },
     {
       "name": "draw-io",
@@ -763,6 +393,11 @@
       "format": "svg"
     },
     {
+      "name": "emby",
+      "label": "Emby",
+      "format": "svg"
+    },
+    {
       "name": "esphome",
       "label": "Esphome",
       "format": "svg"
@@ -773,13 +408,43 @@
       "format": "svg"
     },
     {
+      "name": "feedbin",
+      "label": "Feedbin",
+      "format": "svg"
+    },
+    {
       "name": "fenrus",
       "label": "Fenrus",
       "format": "svg"
     },
     {
+      "name": "filebrowser",
+      "label": "Filebrowser",
+      "format": "svg"
+    },
+    {
+      "name": "firefly-iii",
+      "label": "Firefly III",
+      "format": "svg"
+    },
+    {
+      "name": "flaresolverr",
+      "label": "Flaresolverr",
+      "format": "svg"
+    },
+    {
+      "name": "fluent-reader",
+      "label": "Fluent Reader",
+      "format": "svg"
+    },
+    {
       "name": "forgejo",
       "label": "Forgejo",
+      "format": "svg"
+    },
+    {
+      "name": "freshrss",
+      "label": "FreshRSS",
       "format": "svg"
     },
     {
@@ -793,8 +458,38 @@
       "format": "svg"
     },
     {
+      "name": "gitea",
+      "label": "Gitea",
+      "format": "svg"
+    },
+    {
+      "name": "gitee",
+      "label": "Gitee",
+      "format": "svg"
+    },
+    {
+      "name": "github",
+      "label": "GitHub",
+      "format": "svg"
+    },
+    {
+      "name": "github-copilot",
+      "label": "GitHub Copilot",
+      "format": "svg"
+    },
+    {
+      "name": "gitlab",
+      "label": "GitLab",
+      "format": "svg"
+    },
+    {
       "name": "glance",
       "label": "Glance",
+      "format": "svg"
+    },
+    {
+      "name": "glances",
+      "label": "Glances",
       "format": "svg"
     },
     {
@@ -803,8 +498,18 @@
       "format": "svg"
     },
     {
+      "name": "gotify",
+      "label": "Gotify",
+      "format": "svg"
+    },
+    {
       "name": "gotosocial",
       "label": "Gotosocial",
+      "format": "svg"
+    },
+    {
+      "name": "grafana",
+      "label": "Grafana",
       "format": "svg"
     },
     {
@@ -818,8 +523,29 @@
       "format": "svg"
     },
     {
+      "name": "grocy",
+      "label": "Grocy",
+      "format": "svg"
+    },
+    {
+      "name": "guacamole",
+      "label": "Apache Guacamole",
+      "format": "svg"
+    },
+    {
       "name": "haproxy",
       "label": "Haproxy",
+      "format": "svg"
+    },
+    {
+      "name": "harbor",
+      "label": "Harbor",
+      "format": "svg",
+      "path": "/icons/docker/harbor.svg"
+    },
+    {
+      "name": "headscale",
+      "label": "Headscale",
       "format": "svg"
     },
     {
@@ -833,13 +559,70 @@
       "format": "svg"
     },
     {
+      "name": "heimdall",
+      "label": "Heimdall",
+      "format": "svg"
+    },
+    {
+      "name": "helm",
+      "label": "Helm",
+      "format": "svg",
+      "path": "/icons/docker/helm.svg"
+    },
+    {
+      "name": "hoarder",
+      "label": "Hoarder",
+      "format": "svg"
+    },
+    {
       "name": "homarr",
       "label": "Homarr",
       "format": "svg"
     },
     {
+      "name": "home-assistant",
+      "label": "Home Assistant",
+      "format": "svg"
+    },
+    {
       "name": "homebox",
       "label": "Homebox",
+      "format": "svg"
+    },
+    {
+      "name": "homebridge",
+      "label": "Homebridge",
+      "format": "svg"
+    },
+    {
+      "name": "homer",
+      "label": "Homer",
+      "format": "svg"
+    },
+    {
+      "name": "huginn",
+      "label": "Huginn",
+      "format": "svg"
+    },
+    {
+      "name": "icinga",
+      "label": "Icinga",
+      "format": "svg"
+    },
+    {
+      "name": "immich",
+      "label": "Immich",
+      "format": "svg"
+    },
+    {
+      "name": "incus",
+      "label": "Incus",
+      "format": "svg",
+      "path": "/icons/docker/incus.svg"
+    },
+    {
+      "name": "influxdb",
+      "label": "InfluxDB",
       "format": "svg"
     },
     {
@@ -853,8 +636,23 @@
       "format": "svg"
     },
     {
+      "name": "jackett",
+      "label": "Jackett",
+      "format": "svg"
+    },
+    {
       "name": "jaeger",
       "label": "Jaeger",
+      "format": "svg"
+    },
+    {
+      "name": "jdownloader",
+      "label": "JDownloader",
+      "format": "svg"
+    },
+    {
+      "name": "jellyfin",
+      "label": "Jellyfin",
       "format": "svg"
     },
     {
@@ -888,8 +686,38 @@
       "format": "svg"
     },
     {
+      "name": "jupyter",
+      "label": "Jupyter",
+      "format": "svg"
+    },
+    {
+      "name": "kafka",
+      "label": "Apache Kafka",
+      "format": "svg"
+    },
+    {
+      "name": "kapowarr",
+      "label": "Kapowarr",
+      "format": "svg"
+    },
+    {
       "name": "karakeep",
       "label": "Karakeep",
+      "format": "svg"
+    },
+    {
+      "name": "kasm",
+      "label": "Kasm",
+      "format": "svg"
+    },
+    {
+      "name": "kavita",
+      "label": "Kavita",
+      "format": "svg"
+    },
+    {
+      "name": "keepassxc",
+      "label": "KeePassXC",
       "format": "svg"
     },
     {
@@ -903,9 +731,36 @@
       "format": "svg"
     },
     {
+      "name": "kodi",
+      "label": "Kodi",
+      "format": "svg"
+    },
+    {
+      "name": "komga",
+      "label": "Komga",
+      "format": "svg"
+    },
+    {
       "name": "komodo",
       "label": "Komodo",
       "format": "svg"
+    },
+    {
+      "name": "kopia",
+      "label": "Kopia",
+      "format": "svg"
+    },
+    {
+      "name": "kubernetes",
+      "label": "Kubernetes",
+      "format": "svg",
+      "path": "/icons/docker/kubernetes.svg"
+    },
+    {
+      "name": "kubernetes-dashboard",
+      "label": "Kubernetes Dashboard",
+      "format": "svg",
+      "path": "/icons/docker/kubernetes-dashboard.svg"
     },
     {
       "name": "lab-dash",
@@ -918,13 +773,43 @@
       "format": "svg"
     },
     {
+      "name": "librariarr",
+      "label": "Librariarr",
+      "format": "svg"
+    },
+    {
+      "name": "librechat",
+      "label": "LibreChat",
+      "format": "svg"
+    },
+    {
       "name": "librenms",
       "label": "Librenms",
       "format": "svg"
     },
     {
+      "name": "librespeed",
+      "label": "LibreSpeed",
+      "format": "svg"
+    },
+    {
+      "name": "libretranslate",
+      "label": "LibreTranslate",
+      "format": "svg"
+    },
+    {
+      "name": "lidarr",
+      "label": "Lidarr",
+      "format": "svg"
+    },
+    {
       "name": "linkace",
       "label": "Linkace",
+      "format": "svg"
+    },
+    {
+      "name": "linkding",
+      "label": "Linkding",
       "format": "svg"
     },
     {
@@ -935,6 +820,11 @@
     {
       "name": "lldap",
       "label": "Lldap",
+      "format": "svg"
+    },
+    {
+      "name": "lobe-chat",
+      "label": "LobeChat",
       "format": "svg"
     },
     {
@@ -963,8 +853,18 @@
       "format": "svg"
     },
     {
+      "name": "many-notes",
+      "label": "Many Notes",
+      "format": "svg"
+    },
+    {
       "name": "mariadb",
       "label": "Mariadb",
+      "format": "svg"
+    },
+    {
+      "name": "mastodon",
+      "label": "Mastodon",
       "format": "svg"
     },
     {
@@ -978,8 +878,33 @@
       "format": "svg"
     },
     {
+      "name": "maybe",
+      "label": "Maybe",
+      "format": "svg"
+    },
+    {
+      "name": "mealie",
+      "label": "Mealie",
+      "format": "svg"
+    },
+    {
       "name": "meilisearch",
       "label": "Meilisearch",
+      "format": "svg"
+    },
+    {
+      "name": "memos",
+      "label": "Memos",
+      "format": "svg"
+    },
+    {
+      "name": "metabase",
+      "label": "Metabase",
+      "format": "svg"
+    },
+    {
+      "name": "metube",
+      "label": "MeTube",
       "format": "svg"
     },
     {
@@ -988,8 +913,28 @@
       "format": "svg"
     },
     {
+      "name": "miniflux",
+      "label": "Miniflux",
+      "format": "svg"
+    },
+    {
+      "name": "minio",
+      "label": "MinIO",
+      "format": "svg"
+    },
+    {
+      "name": "mkdocs",
+      "label": "MkDocs",
+      "format": "svg"
+    },
+    {
       "name": "mongodb",
       "label": "Mongodb",
+      "format": "svg"
+    },
+    {
+      "name": "monica",
+      "label": "Monica",
       "format": "svg"
     },
     {
@@ -1003,6 +948,31 @@
       "format": "svg"
     },
     {
+      "name": "movie-pilot",
+      "label": "MoviePilot",
+      "format": "svg"
+    },
+    {
+      "name": "mqtt",
+      "label": "MQTT",
+      "format": "svg"
+    },
+    {
+      "name": "mstream",
+      "label": "mStream",
+      "format": "svg"
+    },
+    {
+      "name": "music",
+      "label": "Music",
+      "format": "svg"
+    },
+    {
+      "name": "music-assistant",
+      "label": "Music Assistant",
+      "format": "svg"
+    },
+    {
       "name": "mysql",
       "label": "Mysql",
       "format": "svg"
@@ -1010,6 +980,21 @@
     {
       "name": "n8n",
       "label": "N8N",
+      "format": "svg"
+    },
+    {
+      "name": "namecheap",
+      "label": "Namecheap",
+      "format": "svg"
+    },
+    {
+      "name": "navidrome",
+      "label": "Navidrome",
+      "format": "svg"
+    },
+    {
+      "name": "nebula",
+      "label": "Nebula",
       "format": "svg"
     },
     {
@@ -1023,8 +1008,33 @@
       "format": "svg"
     },
     {
+      "name": "nextcloud",
+      "label": "Nextcloud",
+      "format": "svg"
+    },
+    {
+      "name": "nextcloud-notes",
+      "label": "Nextcloud Notes",
+      "format": "svg"
+    },
+    {
+      "name": "nextcloud-photos",
+      "label": "Nextcloud Photos",
+      "format": "svg"
+    },
+    {
+      "name": "nextcloud-tasks",
+      "label": "Nextcloud Tasks",
+      "format": "svg"
+    },
+    {
       "name": "nextdns",
       "label": "Nextdns",
+      "format": "svg"
+    },
+    {
+      "name": "nexterm",
+      "label": "NexTerm",
       "format": "svg"
     },
     {
@@ -1033,8 +1043,59 @@
       "format": "svg"
     },
     {
+      "name": "nginx-proxy-manager",
+      "label": "Nginx Proxy Manager",
+      "format": "svg"
+    },
+    {
+      "name": "ngrok",
+      "label": "ngrok",
+      "format": "svg"
+    },
+    {
+      "name": "nocodb",
+      "label": "NocoDB",
+      "format": "svg"
+    },
+    {
       "name": "node-red",
       "label": "Node RED",
+      "format": "svg"
+    },
+    {
+      "name": "nodebb",
+      "label": "NodeBB",
+      "format": "svg"
+    },
+    {
+      "name": "nomad",
+      "label": "Nomad",
+      "format": "svg",
+      "path": "/icons/docker/nomad.svg"
+    },
+    {
+      "name": "notifiarr",
+      "label": "Notifiarr",
+      "format": "svg"
+    },
+    {
+      "name": "notion-mail",
+      "label": "Notion Mail",
+      "format": "svg"
+    },
+    {
+      "name": "ntfy",
+      "label": "ntfy",
+      "format": "svg"
+    },
+    {
+      "name": "nut",
+      "label": "Network UPS Tools",
+      "format": "svg"
+    },
+    {
+      "name": "nzbhydra2",
+      "label": "Nzbhydra2",
       "format": "svg"
     },
     {
@@ -1043,13 +1104,68 @@
       "format": "svg"
     },
     {
+      "name": "obsidian",
+      "label": "Obsidian",
+      "format": "svg"
+    },
+    {
+      "name": "ollama",
+      "label": "Ollama",
+      "format": "svg"
+    },
+    {
+      "name": "omada",
+      "label": "Omada",
+      "format": "svg"
+    },
+    {
+      "name": "ombi",
+      "label": "Ombi",
+      "format": "svg"
+    },
+    {
       "name": "onedev",
       "label": "Onedev",
       "format": "svg"
     },
     {
+      "name": "onlyoffice",
+      "label": "ONLYOFFICE",
+      "format": "svg"
+    },
+    {
+      "name": "open-webui",
+      "label": "Open WebUI",
+      "format": "svg"
+    },
+    {
+      "name": "openclaw",
+      "label": "OpenClaw",
+      "format": "svg"
+    },
+    {
+      "name": "openhab",
+      "label": "openHAB",
+      "format": "svg"
+    },
+    {
+      "name": "openldap",
+      "label": "OpenLDAP",
+      "format": "svg"
+    },
+    {
+      "name": "openlist",
+      "label": "OpenList",
+      "format": "svg"
+    },
+    {
       "name": "openmediavault",
       "label": "Openmediavault",
+      "format": "svg"
+    },
+    {
+      "name": "openspeedtest",
+      "label": "OpenSpeedTest",
       "format": "svg"
     },
     {
@@ -1078,13 +1194,39 @@
       "format": "svg"
     },
     {
+      "name": "overseerr",
+      "label": "Overseerr",
+      "format": "svg"
+    },
+    {
       "name": "owncast",
       "label": "Owncast",
       "format": "svg"
     },
     {
+      "name": "owncloud",
+      "label": "Owncloud",
+      "format": "svg"
+    },
+    {
+      "name": "oxker",
+      "label": "Oxker",
+      "format": "svg",
+      "path": "/icons/docker/oxker.svg"
+    },
+    {
+      "name": "paperless",
+      "label": "Paperless",
+      "format": "svg"
+    },
+    {
       "name": "paperless-gpt",
       "label": "Paperless GPT",
+      "format": "svg"
+    },
+    {
+      "name": "paperless-ngx",
+      "label": "Paperless-ngx",
       "format": "svg"
     },
     {
@@ -1098,6 +1240,26 @@
       "format": "svg"
     },
     {
+      "name": "passbolt",
+      "label": "Passbolt",
+      "format": "svg"
+    },
+    {
+      "name": "peertube",
+      "label": "PeerTube",
+      "format": "svg"
+    },
+    {
+      "name": "penpot",
+      "label": "Penpot",
+      "format": "svg"
+    },
+    {
+      "name": "perplexity",
+      "label": "Perplexity",
+      "format": "svg"
+    },
+    {
       "name": "pfsense",
       "label": "Pfsense",
       "format": "svg"
@@ -1108,6 +1270,16 @@
       "format": "svg"
     },
     {
+      "name": "photopea",
+      "label": "Photopea",
+      "format": "svg"
+    },
+    {
+      "name": "photoprism",
+      "label": "PhotoPrism",
+      "format": "svg"
+    },
+    {
       "name": "photostructure",
       "label": "Photostructure",
       "format": "svg"
@@ -1115,6 +1287,11 @@
     {
       "name": "photoview",
       "label": "Photoview",
+      "format": "svg"
+    },
+    {
+      "name": "pi-hole",
+      "label": "Pi-hole",
       "format": "svg"
     },
     {
@@ -1133,14 +1310,46 @@
       "format": "svg"
     },
     {
+      "name": "piwigo",
+      "label": "Piwigo",
+      "format": "svg"
+    },
+    {
       "name": "pixelfed",
       "label": "Pixelfed",
+      "format": "svg"
+    },
+    {
+      "name": "plex",
+      "label": "Plex",
+      "format": "svg"
+    },
+    {
+      "name": "plexrequests",
+      "label": "Plex Requests",
       "format": "svg"
     },
     {
       "name": "pocket-id",
       "label": "Pocket ID",
       "format": "svg"
+    },
+    {
+      "name": "podify",
+      "label": "Podify",
+      "format": "svg"
+    },
+    {
+      "name": "podman",
+      "label": "Podman",
+      "format": "svg",
+      "path": "/icons/docker/podman.svg"
+    },
+    {
+      "name": "portainer",
+      "label": "Portainer",
+      "format": "svg",
+      "path": "/icons/docker/portainer.svg"
     },
     {
       "name": "poste",
@@ -1163,8 +1372,18 @@
       "format": "svg"
     },
     {
+      "name": "private-internet-access",
+      "label": "PIA",
+      "format": "svg"
+    },
+    {
       "name": "profilarr",
       "label": "Profilarr",
+      "format": "svg"
+    },
+    {
+      "name": "prometheus",
+      "label": "Prometheus",
       "format": "svg"
     },
     {
@@ -1173,8 +1392,38 @@
       "format": "svg"
     },
     {
+      "name": "prowlarr",
+      "label": "Prowlarr",
+      "format": "svg"
+    },
+    {
+      "name": "proxmox",
+      "label": "Proxmox",
+      "format": "svg"
+    },
+    {
       "name": "proxmox-backup-server",
       "label": "Proxmox Backup Server",
+      "format": "svg"
+    },
+    {
+      "name": "pufferpanel",
+      "label": "PufferPanel",
+      "format": "svg"
+    },
+    {
+      "name": "pushover",
+      "label": "Pushover",
+      "format": "svg"
+    },
+    {
+      "name": "pydio",
+      "label": "Pydio",
+      "format": "svg"
+    },
+    {
+      "name": "qbittorrent",
+      "label": "qBittorrent",
       "format": "svg"
     },
     {
@@ -1188,13 +1437,34 @@
       "format": "svg"
     },
     {
+      "name": "qnap",
+      "label": "QNAP",
+      "format": "svg"
+    },
+    {
       "name": "rabbitmq",
       "label": "Rabbitmq",
       "format": "svg"
     },
     {
+      "name": "radarr",
+      "label": "Radarr",
+      "format": "svg"
+    },
+    {
+      "name": "rancher",
+      "label": "Rancher",
+      "format": "svg",
+      "path": "/icons/docker/rancher.svg"
+    },
+    {
       "name": "rclone",
       "label": "Rclone",
+      "format": "svg"
+    },
+    {
+      "name": "readarr",
+      "label": "Readarr",
       "format": "svg"
     },
     {
@@ -1203,8 +1473,23 @@
       "format": "svg"
     },
     {
+      "name": "redis",
+      "label": "Redis",
+      "format": "svg"
+    },
+    {
       "name": "remmina",
       "label": "Remmina",
+      "format": "svg"
+    },
+    {
+      "name": "requestrr",
+      "label": "Requestrr",
+      "format": "svg"
+    },
+    {
+      "name": "resiliosync",
+      "label": "Resilio Sync",
       "format": "svg"
     },
     {
@@ -1223,8 +1508,33 @@
       "format": "svg"
     },
     {
+      "name": "rss-bridge",
+      "label": "RSS-Bridge",
+      "format": "svg"
+    },
+    {
+      "name": "rss-translator",
+      "label": "RSS Translator",
+      "format": "svg"
+    },
+    {
+      "name": "rstudio",
+      "label": "RStudio",
+      "format": "svg"
+    },
+    {
       "name": "rustdesk",
       "label": "Rustdesk",
+      "format": "svg"
+    },
+    {
+      "name": "rutorrent",
+      "label": "ruTorrent",
+      "format": "svg"
+    },
+    {
+      "name": "sabnzbd",
+      "label": "SABnzbd",
       "format": "svg"
     },
     {
@@ -1243,6 +1553,16 @@
       "format": "svg"
     },
     {
+      "name": "searx",
+      "label": "SearXNG",
+      "format": "svg"
+    },
+    {
+      "name": "searxng",
+      "label": "SearXNG",
+      "format": "svg"
+    },
+    {
       "name": "seerr",
       "label": "Seerr",
       "format": "svg"
@@ -1253,13 +1573,43 @@
       "format": "svg"
     },
     {
+      "name": "shellhub",
+      "label": "ShellHub",
+      "format": "svg"
+    },
+    {
+      "name": "shellngn",
+      "label": "ShellNGN",
+      "format": "svg"
+    },
+    {
       "name": "shiori",
       "label": "Shiori",
       "format": "svg"
     },
     {
+      "name": "shlink",
+      "label": "Shlink",
+      "format": "svg"
+    },
+    {
+      "name": "simplex-chat",
+      "label": "Simplex Chat",
+      "format": "svg"
+    },
+    {
+      "name": "sing-box",
+      "label": "sing-box",
+      "format": "svg"
+    },
+    {
       "name": "siyuan",
       "label": "Siyuan",
+      "format": "svg"
+    },
+    {
+      "name": "slskd",
+      "label": "slskd",
       "format": "svg"
     },
     {
@@ -1273,8 +1623,18 @@
       "format": "svg"
     },
     {
+      "name": "sonarr",
+      "label": "Sonarr",
+      "format": "svg"
+    },
+    {
       "name": "sqlite",
       "label": "Sqlite",
+      "format": "svg"
+    },
+    {
+      "name": "sshwifty",
+      "label": "SSHwifty",
       "format": "svg"
     },
     {
@@ -1293,8 +1653,34 @@
       "format": "svg"
     },
     {
+      "name": "streamyfin",
+      "label": "Streamyfin",
+      "format": "svg"
+    },
+    {
+      "name": "stremio",
+      "label": "Stremio",
+      "format": "svg"
+    },
+    {
       "name": "sun-panel",
       "label": "SUN Panel",
+      "format": "svg"
+    },
+    {
+      "name": "swarmpit",
+      "label": "Swarmpit",
+      "format": "svg",
+      "path": "/icons/docker/swarmpit.svg"
+    },
+    {
+      "name": "syncthing",
+      "label": "Syncthing",
+      "format": "svg"
+    },
+    {
+      "name": "synology",
+      "label": "Synology",
       "format": "svg"
     },
     {
@@ -1318,8 +1704,28 @@
       "format": "svg"
     },
     {
+      "name": "tautulli",
+      "label": "Tautulli",
+      "format": "svg"
+    },
+    {
+      "name": "tdarr",
+      "label": "Tdarr",
+      "format": "svg"
+    },
+    {
       "name": "technitium",
       "label": "Technitium",
+      "format": "svg"
+    },
+    {
+      "name": "telegram",
+      "label": "Telegram",
+      "format": "svg"
+    },
+    {
+      "name": "terminal",
+      "label": "Terminal",
       "format": "svg"
     },
     {
@@ -1333,8 +1739,33 @@
       "format": "svg"
     },
     {
+      "name": "tracearr",
+      "label": "Tracearr",
+      "format": "svg"
+    },
+    {
+      "name": "traefik",
+      "label": "Traefik",
+      "format": "svg"
+    },
+    {
+      "name": "trailarr",
+      "label": "Trailarr",
+      "format": "svg"
+    },
+    {
+      "name": "transmission",
+      "label": "Transmission",
+      "format": "svg"
+    },
+    {
       "name": "triliumnext",
       "label": "Triliumnext",
+      "format": "svg"
+    },
+    {
+      "name": "truenas",
+      "label": "TrueNAS",
       "format": "svg"
     },
     {
@@ -1348,8 +1779,28 @@
       "format": "svg"
     },
     {
+      "name": "tubesync",
+      "label": "Tubesync",
+      "format": "svg"
+    },
+    {
+      "name": "tunarr",
+      "label": "Tunarr",
+      "format": "svg"
+    },
+    {
+      "name": "tvheadend",
+      "label": "TVHeadend",
+      "format": "svg"
+    },
+    {
       "name": "typesense",
       "label": "Typesense",
+      "format": "svg"
+    },
+    {
+      "name": "ugreen",
+      "label": "UGREEN",
       "format": "svg"
     },
     {
@@ -1358,8 +1809,28 @@
       "format": "svg"
     },
     {
+      "name": "unifi",
+      "label": "UniFi",
+      "format": "svg"
+    },
+    {
       "name": "unraid",
       "label": "Unraid",
+      "format": "svg"
+    },
+    {
+      "name": "ups",
+      "label": "UPS",
+      "format": "svg"
+    },
+    {
+      "name": "upsnap",
+      "label": "UpSnap",
+      "format": "svg"
+    },
+    {
+      "name": "uptime-kuma",
+      "label": "Uptime Kuma",
       "format": "svg"
     },
     {
@@ -1368,8 +1839,70 @@
       "format": "svg"
     },
     {
+      "name": "vaultwarden",
+      "label": "Vaultwarden",
+      "format": "svg"
+    },
+    {
+      "name": "verdaccio",
+      "label": "Verdaccio",
+      "format": "svg"
+    },
+    {
+      "name": "visual-studio-code",
+      "label": "Visual Studio Code",
+      "format": "svg"
+    },
+    {
+      "name": "vscode",
+      "label": "VS Code",
+      "format": "svg"
+    },
+    {
+      "name": "vuetorrent",
+      "label": "VueTorrent",
+      "format": "svg"
+    },
+    {
+      "name": "wallabag",
+      "label": "Wallabag",
+      "format": "svg"
+    },
+    {
+      "name": "watcharr",
+      "label": "Watcharr",
+      "format": "svg"
+    },
+    {
+      "name": "watchtower",
+      "label": "Watchtower",
+      "format": "svg",
+      "path": "/icons/docker/watchtower.svg"
+    },
+    {
+      "name": "web-check",
+      "label": "Web Check",
+      "format": "svg"
+    },
+    {
       "name": "webmin",
       "label": "Webmin",
+      "format": "svg"
+    },
+    {
+      "name": "wechat",
+      "label": "WeChat",
+      "format": "svg"
+    },
+    {
+      "name": "whats-up-docker",
+      "label": "What's Up Docker",
+      "format": "svg",
+      "path": "/icons/docker/whats-up-docker.svg"
+    },
+    {
+      "name": "whisparr",
+      "label": "Whisparr",
       "format": "svg"
     },
     {
@@ -1383,13 +1916,54 @@
       "format": "svg"
     },
     {
+      "name": "wireguard",
+      "label": "WireGuard",
+      "format": "svg"
+    },
+    {
+      "name": "wizarr",
+      "label": "Wizarr",
+      "format": "svg"
+    },
+    {
       "name": "woodpecker-ci",
       "label": "Woodpecker CI",
       "format": "svg"
     },
     {
+      "name": "wordpress",
+      "label": "WordPress",
+      "format": "svg"
+    },
+    {
+      "name": "xen-orchestra",
+      "label": "Xen Orchestra",
+      "format": "svg"
+    },
+    {
+      "name": "xray",
+      "label": "Xray",
+      "format": "svg"
+    },
+    {
+      "name": "yacht",
+      "label": "Yacht",
+      "format": "svg",
+      "path": "/icons/docker/yacht.svg"
+    },
+    {
+      "name": "youtube",
+      "label": "YouTube",
+      "format": "svg"
+    },
+    {
       "name": "z-wave-js-ui",
       "label": "Z Wave JS UI",
+      "format": "svg"
+    },
+    {
+      "name": "zabbix",
+      "label": "Zabbix",
       "format": "svg"
     },
     {
@@ -1401,6 +1975,17 @@
       "name": "zigbee2mqtt",
       "label": "Zigbee2mqtt",
       "format": "svg"
+    },
+    {
+      "name": "zohomail",
+      "label": "Zoho Mail",
+      "format": "svg"
+    },
+    {
+      "name": "zot-registry",
+      "label": "zot Registry",
+      "format": "svg",
+      "path": "/icons/docker/zot-registry.svg"
     }
   ]
 }
