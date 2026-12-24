@@ -6,7 +6,7 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { ExternalLink, Film, RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import useSWR from 'swr';
 import { WIDGET_CONFIG_OPEN_EVENT } from '@/components/widgets/widget-events';
 import { DIALOG_WIDTH } from '@/lib/design-tokens';
@@ -85,6 +85,30 @@ function highlightMeta(item: MediaHighlightItem): string {
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+/**
+ * 按容器实测高度计算「随机推荐」能放下几行：
+ * 行高固定为 rowHeight、行距 gap，卡片拉高就多显示，压矮就少显示，底部不留空白。
+ */
+function useFitCount(rowHeight: number, gap: number, max: number) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [count, setCount] = useState(max);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const h = el.clientHeight;
+      if (h <= 0) return;
+      const next = Math.floor((h + gap) / (rowHeight + gap));
+      setCount(Math.min(max, Math.max(1, next)));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [rowHeight, gap, max]);
+  return [ref, count] as const;
 }
 
 /** 媒体库数量 widget：支持 Jellyfin / Emby / MovieClaw 等 Jellyfin 兼容服务与自定义名称 */
@@ -215,6 +239,14 @@ export function MediaLibrary({
   const highlights = data?.highlights ?? null;
   const spotlight = highlights?.spotlight ?? null;
   const recommendations = highlights?.recommendations ?? [];
+  // 随机推荐按卡片剩余高度自适应显示行数：拉高多显示、压矮少显示，底部不留空白
+  const recRowHeight = compact ? 20 : detailed ? 40 : 24;
+  const recGap = compact ? 2 : 4;
+  const [recListRef, recVisible] = useFitCount(
+    recRowHeight,
+    recGap,
+    Math.max(1, recommendations.length),
+  );
   // 轮播队列：主推影片 + 随机推荐去重合并，每 10 秒翻到下一部
   const slides = useMemo<MediaHighlightItem[]>(() => {
     const seen = new Set<string>();
@@ -499,20 +531,34 @@ export function MediaLibrary({
                 </span>
               )}
               {recommendations.length > 0 && (
-                <div className="hover-scrollbar flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pr-0.5">
-                  {recommendations.slice(0, 2).map((item) => (
+                <div
+                  ref={recListRef}
+                  className="flex min-h-0 flex-1 flex-col justify-between gap-0.5 overflow-hidden pr-0.5"
+                >
+                  {recommendations.slice(0, recVisible).map((item) => (
                     <span
                       key={item.id}
+                      style={{ height: recRowHeight }}
                       className="flex min-w-0 flex-none items-center gap-1"
                     >
                       <span
-                        className="truncate text-[10px] text-secondary"
+                        className="truncate text-secondary"
+                        style={{
+                          fontSize:
+                            'calc(0.62rem * var(--widget-fit-scale, 1))',
+                        }}
                         title={item.title}
                       >
                         {item.title}
                       </span>
                       {item.year && (
-                        <span className="ml-auto flex-none text-[10px] text-tertiary">
+                        <span
+                          className="ml-auto flex-none text-tertiary"
+                          style={{
+                            fontSize:
+                              'calc(0.58rem * var(--widget-fit-scale, 1))',
+                          }}
+                        >
                           {item.year}
                         </span>
                       )}
@@ -573,24 +619,44 @@ export function MediaLibrary({
                     )}
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span
-                        className="truncate text-[13px] font-semibold leading-snug text-primary"
+                        className="truncate font-semibold leading-snug text-primary"
+                        style={{
+                          fontSize:
+                            'calc(0.82rem * var(--widget-fit-scale, 1))',
+                        }}
                         title={current.title}
                       >
                         {current.title}
                       </span>
-                      <span className="truncate text-[11px] text-tertiary">
+                      <span
+                        className="truncate text-tertiary"
+                        style={{
+                          fontSize:
+                            'calc(0.68rem * var(--widget-fit-scale, 1))',
+                        }}
+                      >
                         {highlightMeta(current)}
                       </span>
                       {current.overview ? (
                         <span
-                          className={`text-[11px] leading-snug text-secondary ${
+                          className={`leading-snug text-secondary ${
                             detailed ? 'line-clamp-4' : 'line-clamp-2'
                           }`}
+                          style={{
+                            fontSize:
+                              'calc(0.68rem * var(--widget-fit-scale, 1))',
+                          }}
                         >
                           {current.overview}
                         </span>
                       ) : current.genres.length > 0 ? (
-                        <span className="truncate text-[11px] text-tertiary">
+                        <span
+                          className="truncate text-tertiary"
+                          style={{
+                            fontSize:
+                              'calc(0.68rem * var(--widget-fit-scale, 1))',
+                          }}
+                        >
                           {current.genres.join(' / ')}
                         </span>
                       ) : null}
@@ -631,36 +697,48 @@ export function MediaLibrary({
                     <span className="nas-widget-legend flex-none">
                       随机推荐
                     </span>
-                    <div className="hover-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-0.5">
-                      {recommendations
-                        .slice(0, detailed ? 5 : 3)
-                        .map((item) => (
+                    <div
+                      ref={recListRef}
+                      className="flex min-h-0 flex-1 flex-col justify-between gap-1 overflow-hidden pr-0.5"
+                    >
+                      {recommendations.slice(0, recVisible).map((item) => (
+                        <span
+                          key={item.id}
+                          style={{ height: recRowHeight }}
+                          className="flex min-w-0 flex-none items-center gap-1.5"
+                        >
+                          {detailed && item.hasPoster && (
+                            <Poster
+                              src={posterSrc(item.id)}
+                              className="h-9 w-6"
+                            />
+                          )}
                           <span
-                            key={item.id}
-                            className="flex min-w-0 flex-none items-center gap-1.5"
+                            className="truncate text-primary"
+                            style={{
+                              fontSize:
+                                'calc(0.7rem * var(--widget-fit-scale, 1))',
+                            }}
+                            title={item.title}
                           >
-                            {detailed && item.hasPoster && (
-                              <Poster
-                                src={posterSrc(item.id)}
-                                className="h-9 w-6"
-                              />
-                            )}
-                            <span
-                              className="truncate text-[11px] text-primary"
-                              title={item.title}
-                            >
-                              {item.title}
-                            </span>
-                            <span className="ml-auto flex-none text-[10px] text-tertiary">
-                              {[
-                                item.year,
-                                item.rating ? `${item.rating}分` : null,
-                              ]
-                                .filter(Boolean)
-                                .join(' · ')}
-                            </span>
+                            {item.title}
                           </span>
-                        ))}
+                          <span
+                            className="ml-auto flex-none text-tertiary"
+                            style={{
+                              fontSize:
+                                'calc(0.62rem * var(--widget-fit-scale, 1))',
+                            }}
+                          >
+                            {[
+                              item.year,
+                              item.rating ? `${item.rating}分` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </span>
+                        </span>
+                      ))}
                     </div>
                   </div>
                 )}

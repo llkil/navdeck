@@ -231,10 +231,10 @@ function randomItemsUrl(
  */
 export async function fetchMediaHighlights(
   config: MediaLibraryConfig,
-  limit = 6,
+  limit = 16,
 ): Promise<MediaLibraryHighlights> {
   const base = config.url.trim().replace(/\/+$/, '');
-  const count = Math.min(12, Math.max(1, limit));
+  const count = Math.min(24, Math.max(1, limit));
   const headers = {
     Accept: 'application/json',
     'X-Emby-Token': config.apiKey,

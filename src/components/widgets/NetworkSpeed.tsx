@@ -27,16 +27,17 @@ export function NetworkSpeed({
   gridRows,
 }: NetworkSpeedProps) {
   const compact = size === 'S';
-  // 长条卡（≥2 列且 ≤3 行）：上下行合并到同一行横排，不再上下堆叠。
+  // 长条卡（宽 ≥2 列且 ≤4 行，或单列 ≤2 行的高宽比 ≥2:1 横条）：
+  // 上下行合并到同一行横排，不再上下堆叠。
   // 注意：2×2 / 2×3 自定义尺寸会被 deriveWidgetSize 归为 S 档，这里按实际网格占位判断，
   // 不受 size 档位影响。
   const inline =
     typeof gridCols === 'number' &&
     typeof gridRows === 'number' &&
-    gridCols >= 2 &&
-    gridRows <= 3;
-  // 极矮的长条（仅 2 行高）省掉顶部标题行，把空间留给一排速率
-  const hideHeader = inline && (gridRows ?? 0) <= 2;
+    ((gridCols >= 2 && gridRows <= 4) || gridRows <= 2);
+  // 2 行高的双列极矮长条（2×2）省掉顶部标题行，把「网速」并入速率同一行；
+  // 单列 1×2 宽度够但高度较从容，保留「网速 … 实时」标题行，速率仍横排一行
+  const hideHeader = inline && (gridRows ?? 0) <= 2 && (gridCols ?? 1) >= 2;
   const cardPadding = compact || hideHeader || inline ? 3 : 4;
 
   if (!stats.available) {
@@ -55,7 +56,16 @@ export function NetworkSpeed({
   const tx = splitRate(formatRate(stats.netTxBytesPerSec));
 
   if (inline) {
-    const inlineSize = `calc(${hideHeader ? '1.45rem' : '1.6rem'} * var(--widget-fit-scale, 1))`;
+    // 单列横条（1×2）宽度较窄，字号略收一档，保证「网速 + 上下行」一行放得下
+    const inlineBase =
+      (gridCols ?? 1) < 2
+        ? '1.28rem'
+        : hideHeader
+          ? '1.45rem'
+          : (gridRows ?? 0) >= 4
+            ? '2rem'
+            : '1.6rem';
+    const inlineSize = `calc(${inlineBase} * var(--widget-fit-scale, 1))`;
     // 速率行：↓ 下行、↑ 上行始终并排在同一行
     const ratesRow = (
       <div className="flex min-w-0 items-baseline justify-between gap-4">
@@ -87,10 +97,7 @@ export function NetworkSpeed({
     );
     return (
       <Card className="widget-surface" elevation="none" padding={cardPadding}>
-        <VStack
-          gap={1}
-          className={`h-full min-w-0 ${hideHeader ? 'justify-center' : 'justify-between'}`}
-        >
+        <VStack gap={2} className="h-full min-w-0 justify-center">
           {hideHeader ? (
             // 2 行高的极矮长条：标题行与速率合并到同一行，保留「网速」标签不丢失
             <div className="flex min-w-0 flex-1 items-center gap-4">
