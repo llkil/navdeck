@@ -31,6 +31,12 @@ describe('getCalendarDayInfo 万年历信息', () => {
     const off = getCalendarDayInfo(2027, 2, 5);
     expect(off.holidayName).toBe('春节');
     expect(off.isHolidayOff).toBe(true);
+    expect(off.cellLabel).toBe('除夕');
+
+    const chunjie = getCalendarDayInfo(2027, 2, 6);
+    expect(chunjie.holidayName).toBe('春节');
+    expect(chunjie.cellLabel).toBe('春节');
+    expect(chunjie.cellTone).toBe('holiday');
 
     const workday = getCalendarDayInfo(2027, 1, 31);
     expect(workday.isAdjustedWorkday).toBe(true);

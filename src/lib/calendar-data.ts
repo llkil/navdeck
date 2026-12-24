@@ -55,10 +55,10 @@ export function dateKey(year: number, month: number, day: number): string {
 
 /** 法定节假日名称缩成适合格子显示的两个字 */
 function shortHolidayName(name: string): string {
-  return name
-    .replace(/调休$/u, '')
-    .replace(/节$/u, '')
-    .replace(/日$/u, '');
+  const base = name.replace(/调休$/u, '');
+  // 「春节」本身两个字就是常用简称，去掉「节」会变成单字「春」与春假混淆
+  if (base === '春节' || base === '春节节') return '春节';
+  return base.replace(/节$/u, '').replace(/日$/u, '');
 }
 
 /** 常见农历节日全称缩短为万年历常用简称 */
