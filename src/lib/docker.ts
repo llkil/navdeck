@@ -101,6 +101,37 @@ export async function getDockerStatus(): Promise<DockerStatusSummary> {
   }
 }
 
+export type DockerContainerAction = 'start' | 'stop' | 'restart';
+
+/**
+ * 控制单个容器（借鉴 FlatNas / NOWEN 的容器管理能力）
+ * 仅允许启停/重启；禁止在页面里操作 NavDeck 自身容器，避免误点把导航页停掉。
+ */
+export async function controlDockerContainer(
+  containerId: string,
+  action: DockerContainerAction,
+): Promise<{ name: string }> {
+  const docker = getDocker();
+  if (!docker) throw new Error('Docker 不可用');
+
+  const container = docker.getContainer(containerId);
+  const info = await container.inspect();
+  const name = (info.Name ?? '').replace(/^\//, '');
+  if (/^navdeck/i.test(name)) {
+    throw new Error('不能在页面中操作 NavDeck 自身容器');
+  }
+  try {
+    if (action === 'start') await container.start();
+    else if (action === 'stop') await container.stop({ t: 8 });
+    else await container.restart({ t: 8 });
+  } catch (error) {
+    const statusCode = (error as { statusCode?: number }).statusCode;
+    // 304：已经处于目标状态，按幂等成功处理
+    if (statusCode !== 304) throw error;
+  }
+  return { name };
+}
+
 /** 获取 Docker 引擎信息（镜像数 / 版本 / 宿主机 CPU / 内存） */
 export async function getDockerEngineInfo(): Promise<DockerEngineInfo> {
   const fallback: DockerEngineInfo = {

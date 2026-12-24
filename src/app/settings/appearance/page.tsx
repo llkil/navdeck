@@ -9,6 +9,7 @@ import { IconStyleSetting } from '@/components/settings/IconStyleSetting';
 import { QuickAccessSetting } from '@/components/settings/QuickAccessSetting';
 import { ThemeForm } from '@/components/settings/ThemeForm';
 import { WallpaperManager } from '@/components/settings/WallpaperManager';
+import { normalizeAccentTheme } from '@/lib/accent-theme';
 import { normalizeAmbientBackground } from '@/lib/ambient-background';
 import { normalizeCardStyle } from '@/lib/card-style';
 import { normalizeCategoryFilterMode } from '@/lib/category-filter';
@@ -16,6 +17,7 @@ import { normalizeCustomCss } from '@/lib/custom-css';
 import { normalizeFontFamily } from '@/lib/font-family';
 import { normalizeFontSize } from '@/lib/font-size';
 import { normalizeIconStyle } from '@/lib/icon-style';
+import { normalizeNumericFont } from '@/lib/numeric-font';
 import { getUserPreference } from '@/lib/preferences';
 import { getWallpaperPreferences, getWallpapers } from '@/lib/wallpaper';
 import { FONT_SIZE_DEFAULT, WALLPAPER_SCRIM_DEFAULT } from '@/types';
@@ -35,6 +37,8 @@ export default async function AppearanceSettingsPage() {
     preferences,
     rawFontSize,
     rawFontFamily,
+    rawNumericFont,
+    rawAccentTheme,
     rawAmbientBackground,
     rawIconStyle,
     cardStatusBadge,
@@ -50,6 +54,8 @@ export default async function AppearanceSettingsPage() {
     getWallpaperPreferences(),
     getUserPreference<unknown>('fontSize', FONT_SIZE_DEFAULT),
     getUserPreference<unknown>('fontFamily', 'default'),
+    getUserPreference<unknown>('numericFont', 'default'),
+    getUserPreference<unknown>('accentTheme', 'default'),
     getUserPreference<unknown>('ambientBackground', 'none'),
     getUserPreference<unknown>('iconStyle', 'color'),
     getUserPreference<boolean>('cardStatusBadge', true),
@@ -67,6 +73,8 @@ export default async function AppearanceSettingsPage() {
       <ThemeForm
         initialFontSize={normalizeFontSize(rawFontSize)}
         initialFontFamily={normalizeFontFamily(rawFontFamily)}
+        initialNumericFont={normalizeNumericFont(rawNumericFont)}
+        initialAccentTheme={normalizeAccentTheme(rawAccentTheme)}
         initialCardStyle={normalizeCardStyle(cardStyle)}
       >
         <CategoryFilterSetting

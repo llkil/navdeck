@@ -71,6 +71,14 @@ export const WIDGET_REGISTRY = {
     label: '媒体库',
     description: '统计 Jellyfin / Emby 的影片、剧集与集数',
   },
+  'system-monitor': {
+    label: '系统监控',
+    description: '宿主机 CPU / 内存 / 磁盘 / 网络与负载实时监控',
+  },
+  todo: {
+    label: '待办便签',
+    description: '在首页记录待办清单，支持勾选完成与删除',
+  },
 } satisfies Record<string, WidgetRegistryEntry>;
 
 export type WidgetKey = keyof typeof WIDGET_REGISTRY;

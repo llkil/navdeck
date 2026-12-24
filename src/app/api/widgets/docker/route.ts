@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import { withAuth } from '@/lib/api';
 import {
+  controlDockerContainer,
   getDockerEngineInfo,
   getDockerResourceStats,
   getDockerStatus,
@@ -12,9 +14,15 @@ export const maxDuration = 30;
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
 
+const dockerActionSchema = z.object({
+  containerId: z.string().trim().min(1).max(128),
+  action: z.enum(['start', 'stop', 'restart']),
+});
+
 /**
  * Docker widget 数据 API
  * - GET: 返回容器状态 + 资源水位聚合
+ * - POST: 控制单个容器（start / stop / restart）
  */
 export const GET = withAuth(async () => {
   const available = await isDockerAvailable();
@@ -51,4 +59,21 @@ export const GET = withAuth(async () => {
     { available: true, status, resource, engine },
     { headers: NO_STORE_HEADERS },
   );
+});
+
+export const POST = withAuth(async (_session, req) => {
+  try {
+    const body = await req.json();
+    const parsed = dockerActionSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: '参数不合法' }, { status: 400 });
+    }
+    const { containerId, action } = parsed.data;
+    const result = await controlDockerContainer(containerId, action);
+    return NextResponse.json({ success: true, ...result });
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : '容器操作失败';
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
 });

@@ -495,6 +495,18 @@ const PREFERENCE_VALUE_SCHEMAS: Record<string, z.ZodSchema> = {
   cardLatency: z.boolean(),
   /** 全局界面字体风格 */
   fontFamily: z.enum(['default', 'rounded', 'serif', 'mono']),
+  /** 挂件数字字体 */
+  numericFont: z.enum(['default', 'neue-machina', 'gilroy']),
+  /** 主题强调色预设 */
+  accentTheme: z.enum([
+    'default',
+    'violet',
+    'cyan',
+    'emerald',
+    'amber',
+    'rose',
+    'ocean',
+  ]),
   /** 动态氛围背景 */
   ambientBackground: z.enum(['none', 'aurora', 'dusk']),
   /** 统一图标风格 */

@@ -41,6 +41,78 @@ export const FONT_FAMILY_OPTIONS: {
   },
 ];
 
+/** 数字字体偏好（用于挂件大数字 / 时钟 / 统计数字） */
+export type NumericFontPreference = 'default' | 'neue-machina' | 'gilroy';
+export const NUMERIC_FONT_DEFAULT: NumericFontPreference = 'default';
+export const NUMERIC_FONT_OPTIONS: {
+  value: NumericFontPreference;
+  label: string;
+  description: string;
+}[] = [
+  { value: 'default', label: '默认', description: '沿用界面字体与表格数字' },
+  {
+    value: 'neue-machina',
+    label: 'Neue Machina',
+    description: '几何科技感，适合时钟与容器数字',
+  },
+  {
+    value: 'gilroy',
+    label: 'Gilroy',
+    description: '圆润现代无衬线，数字更饱满',
+  },
+];
+
+/** 主题强调色预设（借鉴 NOWEN 主题预设） */
+export type AccentThemePreference =
+  | 'default'
+  | 'violet'
+  | 'cyan'
+  | 'emerald'
+  | 'amber'
+  | 'rose'
+  | 'ocean';
+export const ACCENT_THEME_DEFAULT: AccentThemePreference = 'default';
+export const ACCENT_THEME_OPTIONS: {
+  value: AccentThemePreference;
+  label: string;
+  color: string;
+}[] = [
+  { value: 'default', label: '默认红', color: '#d71921' },
+  { value: 'violet', label: '星云紫', color: '#8b5cf6' },
+  { value: 'cyan', label: '极光青', color: '#06b6d4' },
+  { value: 'emerald', label: '翡翠绿', color: '#10b981' },
+  { value: 'amber', label: '暖阳橙', color: '#f59e0b' },
+  { value: 'rose', label: '樱花粉', color: '#f43f5e' },
+  { value: 'ocean', label: '深海蓝', color: '#3b82f6' },
+];
+
+/** 系统监控挂件数据（宿主机 / 容器可见内核指标） */
+export interface SystemStats {
+  available: boolean;
+  hostname: string;
+  platform: string;
+  uptimeSeconds: number;
+  cpuPercent: number;
+  cpuCores: number;
+  loadAvg: [number, number, number];
+  memTotalBytes: number;
+  memUsedBytes: number;
+  memPercent: number;
+  diskTotalBytes: number;
+  diskUsedBytes: number;
+  diskPercent: number;
+  netRxBytesPerSec: number;
+  netTxBytesPerSec: number;
+}
+
+/** 待办挂件条目 */
+export interface TodoItem {
+  id: string;
+  text: string;
+  done: boolean;
+  createdAt: string;
+}
+
 /** 统一图标风格（color 原色 / mono 单色） */
 export type IconStylePreference = 'color' | 'mono';
 export const ICON_STYLE_DEFAULT: IconStylePreference = 'color';

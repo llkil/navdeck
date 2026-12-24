@@ -15,6 +15,8 @@ import {
   CloudSun,
   Container,
   Download,
+  Gauge,
+  ListTodo,
   type LucideIcon,
   Film,
   Network,
@@ -104,6 +106,14 @@ const LIBRARY_META: Record<
     icon: Film,
     tile: 'bg-purple-500/10 text-purple-500',
   },
+  'system-monitor': {
+    icon: Gauge,
+    tile: 'bg-teal-500/10 text-teal-500',
+  },
+  todo: {
+    icon: ListTodo,
+    tile: 'bg-amber-500/10 text-amber-500',
+  },
 };
 
 /** 行内迷你预览的 mock 数据（沿用真实 widget 的点阵字体与卡片样式） */
@@ -182,6 +192,18 @@ const PREVIEW_META: Record<
     value: '128',
     unit: '部影片',
     valueClass: 'text-purple-500',
+  },
+  'system-monitor': {
+    kicker: '系统监控',
+    value: '32%',
+    unit: 'CPU',
+    valueClass: 'text-teal-500',
+  },
+  todo: {
+    kicker: '待办便签',
+    value: '3',
+    unit: '项待完成',
+    valueClass: 'text-amber-500',
   },
 };
 

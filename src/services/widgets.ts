@@ -24,6 +24,10 @@ export type { DockerStats, WidgetInstance, WidgetLibraryItem };
 
 /** 用户首选项（/api/preferences 响应体） */
 export interface Preferences {
+  /** 数字字体（挂件大数字 / 时钟 / 统计数字） */
+  numericFont: import('@/types').NumericFontPreference;
+  /** 主题强调色预设 */
+  accentTheme: import('@/types').AccentThemePreference;
   networkMode: 'auto' | 'internal' | 'external';
   theme: 'light' | 'dark' | 'system';
   /** 全局字体大小（百分比，默认 100） */
@@ -170,6 +174,24 @@ export const widgetsApi = {
   dockerKey: '/api/widgets/docker' as const,
   getDockerStats: (_key?: string, opts: { signal?: AbortSignal } = {}) =>
     request<DockerStats>('/api/widgets/docker', { signal: opts?.signal }),
+
+  /** 控制 Docker 容器（启动 / 停止 / 重启） */
+  controlDockerContainer: (
+    containerId: string,
+    action: 'start' | 'stop' | 'restart',
+  ) =>
+    request<{ success: boolean; name: string }>('/api/widgets/docker', {
+      method: 'POST',
+      body: { containerId, action },
+    }),
+
+  // ============ 系统监控 ============
+
+  systemKey: '/api/widgets/system' as const,
+  getSystemStats: (_key?: string, opts: { signal?: AbortSignal } = {}) =>
+    request<import('@/types').SystemStats>('/api/widgets/system', {
+      signal: opts?.signal,
+    }),
 
   // ============ qBittorrent 数据 ============
 

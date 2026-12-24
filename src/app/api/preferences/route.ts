@@ -1,5 +1,6 @@
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
+import { normalizeAccentTheme } from '@/lib/accent-theme';
 import { normalizeAmbientBackground } from '@/lib/ambient-background';
 import { validateBody, withAuth } from '@/lib/api';
 import { DEFAULT_BRAND_CONFIG, getBrandConfig } from '@/lib/brand';
@@ -7,6 +8,7 @@ import { normalizeCustomCss } from '@/lib/custom-css';
 import { normalizeFontFamily } from '@/lib/font-family';
 import { normalizeFontSize } from '@/lib/font-size';
 import { normalizeIconStyle } from '@/lib/icon-style';
+import { normalizeNumericFont } from '@/lib/numeric-font';
 import { getUserPreference, setUserPreference } from '@/lib/preferences';
 import {
   preferencesUpdateSchema,
@@ -40,6 +42,8 @@ export const GET = withAuth(async () => {
     cardStatusBadge,
     cardLatency,
     rawFontFamily,
+    rawNumericFont,
+    rawAccentTheme,
     rawAmbientBackground,
     rawIconStyle,
     cardStyle,
@@ -61,6 +65,8 @@ export const GET = withAuth(async () => {
     getUserPreference<boolean>('cardStatusBadge', true),
     getUserPreference<boolean>('cardLatency', true),
     getUserPreference<unknown>('fontFamily', 'default'),
+    getUserPreference<unknown>('numericFont', 'default'),
+    getUserPreference<unknown>('accentTheme', 'default'),
     getUserPreference<unknown>('ambientBackground', 'none'),
     getUserPreference<unknown>('iconStyle', 'color'),
     getUserPreference<CardStyle>('cardStyle', CARD_STYLE_DEFAULT),
@@ -90,6 +96,8 @@ export const GET = withAuth(async () => {
     cardStatusBadge,
     cardLatency,
     fontFamily: normalizeFontFamily(rawFontFamily),
+    numericFont: normalizeNumericFont(rawNumericFont),
+    accentTheme: normalizeAccentTheme(rawAccentTheme),
     ambientBackground: normalizeAmbientBackground(rawAmbientBackground),
     iconStyle: normalizeIconStyle(rawIconStyle),
     cardStyle:

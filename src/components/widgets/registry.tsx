@@ -8,7 +8,7 @@
 import type { ReactNode } from 'react';
 import type { WidgetKey } from '@/lib/widgets/registry';
 import type { DockerStats } from '@/services/widgets';
-import type { QbittorrentStats, WidgetInstance, WidgetSize } from '@/types';
+import type { QbittorrentStats, SystemStats, WidgetInstance, WidgetSize } from '@/types';
 import { Calendar } from './Calendar';
 import { Clock } from './Clock';
 import { Countdown } from './Countdown';
@@ -20,6 +20,8 @@ import { PortHelper } from './PortHelper';
 import { Qbittorrent } from './Qbittorrent';
 import { ResourceGauge } from './ResourceGauge';
 import { RssFeed } from './RssFeed';
+import { SystemMonitor } from './SystemMonitor';
+import { TodoWidget } from './TodoWidget';
 import { Weather } from './Weather';
 
 /** WidgetGrid 注入给 render 的渲染上下文 */
@@ -29,6 +31,11 @@ export interface WidgetRenderContext {
   inEditMode: boolean;
   dockerStats: DockerStats;
   qbStats: QbittorrentStats;
+  systemStats: SystemStats;
+  onDockerAction?: (
+    containerId: string,
+    action: 'start' | 'stop' | 'restart',
+  ) => Promise<void>;
   onReconfigureQb?: () => void;
 }
 
@@ -51,8 +58,12 @@ export const WIDGET_RENDERERS: Record<
       size={size}
     />
   ),
-  'docker-containers': ({ size, dockerStats }) => (
-    <DockerContainers stats={dockerStats} size={size} />
+  'docker-containers': ({ size, dockerStats, onDockerAction }) => (
+    <DockerContainers
+      stats={dockerStats}
+      size={size}
+      onAction={onDockerAction}
+    />
   ),
   qbittorrent: ({ size, qbStats, inEditMode, onReconfigureQb }) => (
     <Qbittorrent
@@ -85,5 +96,11 @@ export const WIDGET_RENDERERS: Record<
       size={size}
       inEditMode={inEditMode}
     />
+  ),
+  'system-monitor': ({ size, systemStats }) => (
+    <SystemMonitor stats={systemStats} size={size} />
+  ),
+  todo: ({ instance, size }) => (
+    <TodoWidget instanceId={instance.id} size={size} />
   ),
 };

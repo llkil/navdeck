@@ -19,9 +19,11 @@ import { errorMiddleware } from '@/lib/request/middleware';
 import { swrFetcher } from '@/lib/request/request';
 import { preferencesApi } from '@/services';
 import type {
+  AccentThemePreference,
   FontFamilyPreference,
   FontSizePreference,
   IconStylePreference,
+  NumericFontPreference,
   ThemeMode,
 } from '@/types';
 
@@ -29,6 +31,8 @@ interface ProvidersProps {
   children: React.ReactNode;
   initialFontSize: FontSizePreference;
   initialFontFamily: FontFamilyPreference;
+  initialNumericFont: NumericFontPreference;
+  initialAccentTheme: AccentThemePreference;
   initialIconStyle: IconStylePreference;
   initialTheme: ThemeMode;
 }
@@ -37,6 +41,8 @@ export function Providers({
   children,
   initialFontSize,
   initialFontFamily,
+  initialNumericFont,
+  initialAccentTheme,
   initialIconStyle,
   initialTheme,
 }: ProvidersProps) {
@@ -71,6 +77,17 @@ export function Providers({
     document.documentElement.dataset.fontFamily =
       prefs?.fontFamily ?? initialFontFamily;
   }, [initialFontFamily, prefs?.fontFamily]);
+
+  // 数字字体与主题强调色同样以 DB 偏好为准同步到根节点
+  useEffect(() => {
+    document.documentElement.dataset.numericFont =
+      prefs?.numericFont ?? initialNumericFont;
+  }, [initialNumericFont, prefs?.numericFont]);
+
+  useEffect(() => {
+    document.documentElement.dataset.accent =
+      prefs?.accentTheme ?? initialAccentTheme;
+  }, [initialAccentTheme, prefs?.accentTheme]);
 
   // 图标风格以 DB 偏好为准同步到根节点
   useEffect(() => {

@@ -37,6 +37,7 @@ import { type DockerStats, widgetsApi } from '@/services/widgets';
 import type {
   DateItemWidgetKey,
   QbittorrentStats,
+  SystemStats,
   WidgetInstance,
   WidgetSize,
 } from '@/types';
@@ -74,6 +75,24 @@ const INITIAL_DOCKER_STATS: DockerStats = {
     diskWriteBytesPerSec: 0,
   },
   engine: { images: 0, serverVersion: '', cpus: 0, memTotalBytes: 0 },
+};
+
+const INITIAL_SYSTEM_STATS: SystemStats = {
+  available: false,
+  hostname: '',
+  platform: '',
+  uptimeSeconds: 0,
+  cpuPercent: 0,
+  cpuCores: 0,
+  loadAvg: [0, 0, 0],
+  memTotalBytes: 0,
+  memUsedBytes: 0,
+  memPercent: 0,
+  diskTotalBytes: 0,
+  diskUsedBytes: 0,
+  diskPercent: 0,
+  netRxBytesPerSec: 0,
+  netTxBytesPerSec: 0,
 };
 
 const INITIAL_QB_STATS: QbittorrentStats = {
@@ -309,13 +328,21 @@ export function WidgetGrid({
   const [layoutMode, setLayoutMode] = useState<WidgetLayoutMode | null>(null);
   const [qbReconfigureOpen, setQbReconfigureOpen] = useState(false);
 
-  const { data: dockerData } = useSWR(
+  const { data: dockerData, mutate: mutateDocker } = useSWR(
     widgetsApi.dockerKey,
     widgetsApi.getDockerStats,
     // Docker 状态变化靠轮询发现；5 秒足够接近实时且不会压垮 Docker socket
     { refreshInterval: 5_000 },
   );
   const dockerStats = dockerData ?? INITIAL_DOCKER_STATS;
+
+  const handleDockerAction = useCallback(
+    async (containerId: string, action: 'start' | 'stop' | 'restart') => {
+      await widgetsApi.controlDockerContainer(containerId, action);
+      await mutateDocker();
+    },
+    [mutateDocker],
+  );
 
   // qB 数据仅在存在 qBittorrent 实例时轮询（SWR key 为 null 不发请求）
   const hasQbInstance = instances.some((i) => i.widgetKey === 'qbittorrent');
@@ -326,6 +353,17 @@ export function WidgetGrid({
     { refreshInterval: 10_000 },
   );
   const qbStats = qbData ?? INITIAL_QB_STATS;
+
+  // 系统监控仅在存在该挂件时轮询
+  const hasSystemInstance = instances.some(
+    (i) => i.widgetKey === 'system-monitor',
+  );
+  const { data: systemData } = useSWR(
+    hasSystemInstance ? widgetsApi.systemKey : null,
+    widgetsApi.getSystemStats,
+    { refreshInterval: 5_000 },
+  );
+  const systemStats = systemData ?? INITIAL_SYSTEM_STATS;
 
   useEffect(() => {
     const handleOpenQb = () => setQbReconfigureOpen(true);
@@ -484,6 +522,8 @@ export function WidgetGrid({
                     inEditMode: isEditMode,
                     dockerStats,
                     qbStats,
+                    systemStats,
+                    onDockerAction: handleDockerAction,
                     onReconfigureQb: () => setQbReconfigureOpen(true),
                   })}
                 </div>

@@ -105,3 +105,10 @@
 - `npm run lint`：通过。
 - `npm run build`：Next.js 生产构建通过。
 - NAS 真机：从 `navdeck-custom-src` 构建 `navdeck-custom:v5`，容器运行正常、健康检查通过；工作区页面与自定义 CSS 已通过线上 API/SSR 冒烟验证。
+## v6 借鉴 FlatNas / NOWEN 的新增功能
+
+18. **Docker 容器启停 / 重启**：容器挂件中悬停容器可启动、停止、重启（`POST /api/widgets/docker`），并禁止误操作 NavDeck 自身容器。
+19. **系统监控挂件**：新增「系统监控」挂件（S/M/L），展示宿主机 CPU、内存、磁盘（`/app/data` 挂载所在池）、网络上下行、负载、运行时间与主机信息（`/api/widgets/system`）。
+20. **待办便签挂件**：新增「待办便签」挂件（S/M/L），支持添加、勾选完成、删除，按账号保存在服务端（`/api/widgets/todo`）。
+21. **数字字体**：外观设置新增「数字字体」，内置自托管 Neue Machina（Light/Regular/UltraBold）与 Gilroy（Light/Regular/Medium/Bold/Black），应用到挂件大数字、时钟与统计数字，离线可用。
+22. **主题配色预设**：外观设置新增 6 套强调色预设（星云紫 / 极光青 / 翡翠绿 / 暖阳橙 / 樱花粉 / 深海蓝），影响按钮、选中态、焦点环与高亮文字。

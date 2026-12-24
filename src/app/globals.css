@@ -1503,3 +1503,126 @@ html[data-icon-style="mono"] img.nav-icon-image {
     animation: none;
   }
 }
+
+/* === 数字字体（Neue Machina / Gilroy，本地自托管） === */
+@font-face {
+  font-family: "Neue Machina";
+  src: url("/fonts/neue-machina-light.otf") format("opentype");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Neue Machina";
+  src: url("/fonts/neue-machina-regular.otf") format("opentype");
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Neue Machina";
+  src: url("/fonts/neue-machina-ultrabold.otf") format("opentype");
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Gilroy";
+  src: url("/fonts/gilroy-light.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Gilroy";
+  src: url("/fonts/gilroy-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Gilroy";
+  src: url("/fonts/gilroy-medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Gilroy";
+  src: url("/fonts/gilroy-bold.woff2") format("woff2"),
+    url("/fonts/gilroy-bold.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Gilroy";
+  src: url("/fonts/gilroy-black.woff") format("woff");
+  font-weight: 800 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+html[data-numeric-font="neue-machina"] {
+  --font-numeric: "Neue Machina", "Geist", ui-sans-serif, sans-serif;
+}
+html[data-numeric-font="gilroy"] {
+  --font-numeric: "Gilroy", "Geist", ui-sans-serif, sans-serif;
+}
+html[data-numeric-font="neue-machina"]
+  :is(.nas-widget-value, .nas-widget-hero-total, .nas-widget-legend, .numeric-font),
+html[data-numeric-font="gilroy"]
+  :is(.nas-widget-value, .nas-widget-hero-total, .nas-widget-legend, .numeric-font) {
+  font-family: var(--font-numeric) !important;
+  letter-spacing: 0.01em;
+}
+.numeric-preview-neue {
+  font-family: "Neue Machina", ui-sans-serif, sans-serif;
+}
+.numeric-preview-gilroy {
+  font-family: "Gilroy", ui-sans-serif, sans-serif;
+}
+
+/* === 主题强调色预设（覆盖 Astryx 中性主题强调色） === */
+html[data-accent="violet"],
+html[data-accent="violet"] [data-astryx-theme] {
+  --color-accent: light-dark(#7c3aed, #a78bfa);
+  --color-text-accent: light-dark(#6d28d9, #c4b5fd);
+  --color-icon-accent: light-dark(#7c3aed, #a78bfa);
+  --color-accent-muted: #8b5cf633;
+}
+html[data-accent="cyan"],
+html[data-accent="cyan"] [data-astryx-theme] {
+  --color-accent: light-dark(#0891b2, #22d3ee);
+  --color-text-accent: light-dark(#0e7490, #67e8f9);
+  --color-icon-accent: light-dark(#0891b2, #22d3ee);
+  --color-accent-muted: #06b6d433;
+}
+html[data-accent="emerald"],
+html[data-accent="emerald"] [data-astryx-theme] {
+  --color-accent: light-dark(#059669, #34d399);
+  --color-text-accent: light-dark(#047857, #6ee7b7);
+  --color-icon-accent: light-dark(#059669, #34d399);
+  --color-accent-muted: #10b98133;
+}
+html[data-accent="amber"],
+html[data-accent="amber"] [data-astryx-theme] {
+  --color-accent: light-dark(#d97706, #fbbf24);
+  --color-text-accent: light-dark(#b45309, #fcd34d);
+  --color-icon-accent: light-dark(#d97706, #fbbf24);
+  --color-accent-muted: #f59e0b33;
+}
+html[data-accent="rose"],
+html[data-accent="rose"] [data-astryx-theme] {
+  --color-accent: light-dark(#e11d48, #fb7185);
+  --color-text-accent: light-dark(#be123c, #fda4af);
+  --color-icon-accent: light-dark(#e11d48, #fb7185);
+  --color-accent-muted: #f43f5e33;
+}
+html[data-accent="ocean"],
+html[data-accent="ocean"] [data-astryx-theme] {
+  --color-accent: light-dark(#2563eb, #60a5fa);
+  --color-text-accent: light-dark(#1d4ed8, #93c5fd);
+  --color-icon-accent: light-dark(#2563eb, #60a5fa);
+  --color-accent-muted: #3b82f633;
+}

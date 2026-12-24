@@ -11,6 +11,7 @@ import { HomeClock } from '@/components/layout/HomeClock';
 import { HomeContent } from '@/components/layout/HomeContent';
 import { WidgetBar } from '@/components/layout/WidgetBar';
 import { SearchBox } from '@/components/search/SearchBox';
+import { normalizeAccentTheme } from '@/lib/accent-theme';
 import { normalizeAmbientBackground } from '@/lib/ambient-background';
 import { getBrandConfig } from '@/lib/brand';
 import { normalizeCardStyle } from '@/lib/card-style';
@@ -19,6 +20,7 @@ import { prisma } from '@/lib/db';
 import { normalizeFontFamily } from '@/lib/font-family';
 import { normalizeFontSize } from '@/lib/font-size';
 import { normalizeIconStyle } from '@/lib/icon-style';
+import { normalizeNumericFont } from '@/lib/numeric-font';
 import { resolveAutoNetworkMode } from '@/lib/network-mode';
 import { getUserPreference } from '@/lib/preferences';
 import { listSearchEngines } from '@/lib/search-engines';
@@ -66,6 +68,8 @@ export default async function HomePage() {
     cardStatusBadge,
     cardLatency,
     rawFontFamily,
+    rawNumericFont,
+    rawAccentTheme,
     rawAmbientBackground,
     rawIconStyle,
     cardStyle,
@@ -108,6 +112,10 @@ export default async function HomePage() {
     getUserPreference<boolean>('cardLatency', true),
     // 界面字体风格（SSR 初始值）
     getUserPreference<unknown>('fontFamily', 'default'),
+    // 挂件数字字体（SSR 初始值）
+    getUserPreference<unknown>('numericFont', 'default'),
+    // 主题强调色预设（SSR 初始值）
+    getUserPreference<unknown>('accentTheme', 'default'),
     // 动态背景（SSR 初始值）
     getUserPreference<unknown>('ambientBackground', 'none'),
     // 图标风格（SSR 初始值）
@@ -176,6 +184,8 @@ export default async function HomePage() {
   const normalizedCategoryFilterMode =
     normalizeCategoryFilterMode(categoryFilterMode);
   const normalizedFontFamily = normalizeFontFamily(rawFontFamily);
+  const normalizedNumericFont = normalizeNumericFont(rawNumericFont);
+  const normalizedAccentTheme = normalizeAccentTheme(rawAccentTheme);
   const normalizedAmbientBackground =
     normalizeAmbientBackground(rawAmbientBackground);
   const normalizedIconStyle = normalizeIconStyle(rawIconStyle);
@@ -213,6 +223,8 @@ export default async function HomePage() {
               wallpaperScrim: wallpaperScrimValue,
               fontSize: normalizeFontSize(rawFontSize),
               fontFamily: normalizedFontFamily,
+              numericFont: normalizedNumericFont,
+              accentTheme: normalizedAccentTheme,
               cardStatusBadge,
               cardLatency,
               cardStyle: normalizedCardStyle,

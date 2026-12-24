@@ -7,9 +7,11 @@ import {
   escapeCustomCssForStyleTag,
   normalizeCustomCss,
 } from '@/lib/custom-css';
+import { normalizeAccentTheme } from '@/lib/accent-theme';
 import { normalizeFontFamily } from '@/lib/font-family';
 import { normalizeFontSize } from '@/lib/font-size';
 import { normalizeIconStyle } from '@/lib/icon-style';
+import { normalizeNumericFont } from '@/lib/numeric-font';
 import { getUserPreference } from '@/lib/preferences';
 import type { ThemeMode } from '@/types';
 import { Providers } from './providers';
@@ -70,6 +72,12 @@ export default async function RootLayout({
   const fontSize = normalizeFontSize(rawFontSize);
   const rawFontFamily = await safePreference<unknown>('fontFamily', 'default');
   const fontFamily = normalizeFontFamily(rawFontFamily);
+  const numericFont = normalizeNumericFont(
+    await safePreference<unknown>('numericFont', 'default'),
+  );
+  const accentTheme = normalizeAccentTheme(
+    await safePreference<unknown>('accentTheme', 'default'),
+  );
   const rawIconStyle = await safePreference<unknown>('iconStyle', 'color');
   const iconStyle = normalizeIconStyle(rawIconStyle);
   const rawCustomCss = await safePreference<unknown>('customCss', '');
@@ -93,6 +101,8 @@ export default async function RootLayout({
       lang="zh-CN"
       data-theme={explicitTheme}
       data-font-family={fontFamily}
+      data-numeric-font={numericFont}
+      data-accent={accentTheme}
       data-icon-style={iconStyle}
       style={{
         colorScheme: explicitTheme,
@@ -136,6 +146,8 @@ export default async function RootLayout({
         <Providers
           initialFontSize={fontSize}
           initialFontFamily={fontFamily}
+          initialNumericFont={numericFont}
+          initialAccentTheme={accentTheme}
           initialIconStyle={iconStyle}
           initialTheme={theme}
         >

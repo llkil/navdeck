@@ -8,12 +8,16 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { useRef, useState } from 'react';
 import { useSWRConfig } from 'swr';
 import { CardStyleSetting } from '@/components/settings/CardStyleSetting';
+import { AccentThemeSetting } from '@/components/settings/AccentThemeSetting';
 import { FontFamilySetting } from '@/components/settings/FontFamilySetting';
+import { NumericFontSetting } from '@/components/settings/NumericFontSetting';
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { useTheme } from '@/hooks/useTheme';
 import { ApiError } from '@/lib/request/ApiError';
 import { preferencesApi } from '@/services';
 import {
+  ACCENT_THEME_DEFAULT,
+  type AccentThemePreference,
   CARD_STYLE_DEFAULT,
   type CardStyle,
   FONT_FAMILY_DEFAULT,
@@ -22,6 +26,8 @@ import {
   FONT_SIZE_MIN,
   FONT_SIZE_STEP,
   type FontSizePreference,
+  NUMERIC_FONT_DEFAULT,
+  type NumericFontPreference,
   type ThemeMode,
 } from '@/types';
 
@@ -39,6 +45,10 @@ interface ThemeFormProps {
   initialCardStyle?: CardStyle;
   /** 界面字体风格（SSR 初始值） */
   initialFontFamily?: FontFamilyPreference;
+  /** 挂件数字字体（SSR 初始值） */
+  initialNumericFont?: NumericFontPreference;
+  /** 主题强调色（SSR 初始值） */
+  initialAccentTheme?: AccentThemePreference;
   /** 外观卡片内的附加设置行（如可达状态开关），渲染在卡片风格之后 */
   children?: React.ReactNode;
 }
@@ -61,6 +71,8 @@ export function ThemeForm({
   initialFontSize,
   initialCardStyle = CARD_STYLE_DEFAULT,
   initialFontFamily = FONT_FAMILY_DEFAULT,
+  initialNumericFont = NUMERIC_FONT_DEFAULT,
+  initialAccentTheme = ACCENT_THEME_DEFAULT,
   children,
 }: ThemeFormProps) {
   const { mode, setMode } = useTheme();
@@ -200,6 +212,10 @@ export function ThemeForm({
         </VStack>
 
         <FontFamilySetting initialFont={initialFontFamily} />
+
+        <NumericFontSetting initialFont={initialNumericFont} />
+
+        <AccentThemeSetting initialValue={initialAccentTheme} />
 
         <CardStyleSetting initialStyle={initialCardStyle} />
 

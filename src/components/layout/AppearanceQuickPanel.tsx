@@ -19,12 +19,14 @@ import { ViewDisplaySetting } from '@/components/settings/ViewDisplaySetting';
 import { WallpaperManager } from '@/components/settings/WallpaperManager';
 import { DIALOG_WIDTH } from '@/lib/design-tokens';
 import type {
+  AccentThemePreference,
   AmbientBackground,
   CardStyle,
   CategoryFilterMode,
   FontFamilyPreference,
   FontSizePreference,
   IconStylePreference,
+  NumericFontPreference,
   Wallpaper,
   WallpaperPreferences,
 } from '@/types';
@@ -36,6 +38,8 @@ export interface AppearancePanelData {
   wallpaperScrim: number;
   fontSize: FontSizePreference;
   fontFamily: FontFamilyPreference;
+  numericFont: NumericFontPreference;
+  accentTheme: AccentThemePreference;
   cardStatusBadge: boolean;
   cardLatency: boolean;
   cardStyle: CardStyle;
@@ -97,6 +101,8 @@ export function AppearanceQuickPanel({
               title="主题与字体"
               initialFontSize={data.fontSize}
               initialFontFamily={data.fontFamily}
+              initialNumericFont={data.numericFont}
+              initialAccentTheme={data.accentTheme}
               initialCardStyle={data.cardStyle}
             >
               <CategoryFilterSetting initialMode={data.categoryFilterMode} />
