@@ -213,7 +213,7 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
             </div>
             <div
               className={`grid min-h-0 flex-1 grid-cols-7 grid-rows-6 text-center ${
-                detailed ? 'gap-y-0.5' : ''
+                detailed ? 'gap-x-0.5 gap-y-1' : 'gap-y-px'
               }`}
             >
               {cells.map((cell, index) => {
@@ -230,7 +230,7 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
                 const current = isToday(date);
                 const selected = detailed && info.key === selectedKey;
                 const numberClass = current
-                  ? 'bg-accent font-semibold text-on-accent'
+                  ? 'calendar-today-num'
                   : info.isAdjustedWorkday
                     ? 'text-tertiary'
                     : info.isHolidayOff
@@ -239,14 +239,25 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
                         ? 'calendar-num-weekend'
                         : 'text-primary';
                 const labelClass = current
-                  ? 'text-on-accent/90'
+                  ? 'calendar-today-label'
                   : TONE_CLASS[info.cellTone];
+                const badge =
+                  info.isHolidayOff || info.isAdjustedWorkday ? (
+                    <span
+                      className={`calendar-badge ${
+                        info.isAdjustedWorkday
+                          ? 'calendar-badge-work'
+                          : 'calendar-badge-off'
+                      }`}
+                    >
+                      {info.isAdjustedWorkday ? '班' : '休'}
+                    </span>
+                  ) : null;
                 const cellInner = detailed ? (
                   <>
+                    {badge}
                     <span
-                      className={`text-xs leading-none tabular-nums ${
-                        current ? 'font-semibold text-on-accent' : numberClass
-                      }`}
+                      className={`text-xs leading-none tabular-nums ${numberClass}`}
                     >
                       {date.getDate()}
                     </span>
@@ -258,10 +269,9 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
                   </>
                 ) : (
                   <>
+                    {badge}
                     <span
-                      className={`text-[11px] leading-none tabular-nums ${
-                        current ? 'font-semibold text-on-accent' : numberClass
-                      }`}
+                      className={`text-[11px] leading-none tabular-nums ${numberClass}`}
                     >
                       {date.getDate()}
                     </span>
@@ -280,9 +290,9 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
                       title={info.detailText}
                       aria-label={info.detailText.replace(/\n/g, '，')}
                       onClick={() => setSelectedKey(info.key)}
-                      className={`flex min-h-0 flex-row items-center justify-center gap-1 overflow-hidden rounded-lg px-0.5 leading-none transition-colors ${
+                      className={`relative flex min-h-0 flex-row items-center justify-center gap-1 overflow-hidden rounded-lg px-0.5 leading-none transition-colors ${
                         current
-                          ? 'bg-accent'
+                          ? 'calendar-today'
                           : selected
                             ? 'bg-accent/10 hover:bg-accent/15'
                             : 'hover:bg-overlay-hover'
@@ -296,8 +306,8 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
                   <div
                     key={info.key}
                     title={info.detailText}
-                    className={`flex min-h-0 flex-col items-center justify-center overflow-hidden rounded-md ${
-                      current ? 'bg-accent' : ''
+                    className={`relative flex min-h-0 flex-col items-center justify-center overflow-hidden rounded-md ${
+                      current ? 'calendar-today' : ''
                     }`}
                   >
                     {cellInner}
