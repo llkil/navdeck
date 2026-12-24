@@ -104,4 +104,4 @@
 - `npm test`：354 个测试全部通过。
 - `npm run lint`：通过。
 - `npm run build`：Next.js 生产构建通过。
-- NAS 真机：从 `navdeck-custom-src` 构建 `navdeck-custom:v3`，容器运行正常、健康检查通过。
+- NAS 真机：从 `navdeck-custom-src` 构建 `navdeck-custom:v5`，容器运行正常、健康检查通过；工作区页面与自定义 CSS 已通过线上 API/SSR 冒烟验证。
