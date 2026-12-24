@@ -2,6 +2,7 @@ import {
   Blocks,
   FolderTree,
   Image as ImageIcon,
+  Layers,
   Network,
   Palette,
   Search,
@@ -35,6 +36,11 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     href: '/settings/categories',
     label: '分类',
     icon: FolderTree,
+  },
+  {
+    href: '/settings/pages',
+    label: '页面',
+    icon: Layers,
   },
   {
     href: '/settings/assets',

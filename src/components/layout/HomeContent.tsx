@@ -21,13 +21,17 @@ import { CategorySection } from '@/components/categories/CategorySection';
 import { DeleteCategoryDialog } from '@/components/categories/DeleteCategoryDialog';
 import { BatchDeleteBar } from '@/components/layout/BatchDeleteBar';
 import {
+  CARD_LATENCY_EVENT,
   CARD_SIMPLE_MODE_EVENT,
   CARD_STATUS_BADGE_EVENT,
-  CARD_LATENCY_EVENT,
   CARD_STYLE_EVENT,
+  CATEGORY_COLLAPSE_EVENT,
   CATEGORY_FILTER_MODE_EVENT,
+  QUICK_ACCESS_EVENT,
 } from '@/components/layout/card-view-events';
 import { EDIT_MODE_CHANGE_EVENT } from '@/components/layout/edit-mode-event';
+import { QuickAccessBar } from '@/components/layout/QuickAccessBar';
+import { WorkspaceTabs } from '@/components/layout/WorkspaceTabs';
 import { useBatchDeleteCards } from '@/hooks/useBatchDeleteCards';
 import { useCardReorder } from '@/hooks/useCardReorder';
 import { useCardStatuses } from '@/hooks/useCardStatuses';
@@ -35,11 +39,21 @@ import { useCategoryDelete } from '@/hooks/useCategoryDelete';
 import { useExternalDrop } from '@/hooks/useExternalDrop';
 import { useExternalPaste } from '@/hooks/useExternalPaste';
 import { useUndoableDelete } from '@/hooks/useUndoableDelete';
+import {
+  type CardUsageRecord,
+  loadCardUsage,
+  recordCardUsage,
+  saveCardUsage,
+} from '@/lib/card-usage';
 import { isCategoryDroppableId } from '@/lib/category-droppable';
 import { shouldShowCategoryFilter } from '@/lib/category-filter';
 import { NETWORK_MODE_CHANGE_EVENT } from '@/lib/network-mode';
 import { cardPendingDeletes } from '@/lib/pending-delete';
 import { ApiError } from '@/lib/request/ApiError';
+import {
+  countWorkspaceCards,
+  WORKSPACE_UNCLASSIFIED_ID,
+} from '@/lib/workspaces';
 import { cardsApi } from '@/services/cards';
 import type {
   Card,
@@ -47,6 +61,7 @@ import type {
   Category,
   CategoryFilterMode,
   NetworkMode,
+  Workspace,
 } from '@/types';
 
 /**
@@ -114,6 +129,12 @@ interface HomeContentProps {
   cardStyle: CardStyle;
   /** 首页分类筛选条显示模式（SSR 初始值） */
   categoryFilterMode: CategoryFilterMode;
+  /** 分类是否可折叠（SSR 初始值） */
+  categoryCollapsible: boolean;
+  /** 是否显示快捷访问条（SSR 初始值） */
+  quickAccessEnabled: boolean;
+  /** 多页面工作区 */
+  workspaces: Workspace[];
 }
 
 /**
@@ -133,6 +154,9 @@ export function HomeContent({
   cardLatency,
   cardStyle: initialCardStyle,
   categoryFilterMode: initialCategoryFilterMode,
+  categoryCollapsible: initialCategoryCollapsible,
+  quickAccessEnabled: initialQuickAccessEnabled,
+  workspaces,
 }: HomeContentProps) {
   const [modal, dispatchModal] = useReducer(editModalReducer, {
     mode: 'closed',
@@ -158,6 +182,20 @@ export function HomeContent({
   // 分类筛选条显示模式（设置切换后即时生效）
   const [categoryFilterMode, setCategoryFilterMode] =
     useState<CategoryFilterMode>(initialCategoryFilterMode);
+  // 分类折叠按钮开关
+  const [categoryCollapsible, setCategoryCollapsible] = useState(
+    initialCategoryCollapsible,
+  );
+  // 快捷访问条开关
+  const [quickAccessEnabled, setQuickAccessEnabled] = useState(
+    initialQuickAccessEnabled,
+  );
+  // 分类折叠状态（按分类 id 记忆，存 localStorage）
+  const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set());
+  // 多页面工作区：all 或页面 id
+  const [activeWorkspace, setActiveWorkspace] = useState('all');
+  // 卡片点击记录（最近打开 / 最常使用）
+  const [usage, setUsage] = useState<CardUsageRecord[]>([]);
   // 分类快速筛选：all | 分类 id | unclassified
   const [activeCategory, setActiveCategory] = useState('all');
   const showToast = useToast();
@@ -253,25 +291,129 @@ export function HomeContent({
       window.removeEventListener(CATEGORY_FILTER_MODE_EVENT, handler);
   }, []);
 
+  // 分类折叠按钮开关事件
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<boolean>).detail;
+      if (typeof detail === 'boolean') setCategoryCollapsible(detail);
+    };
+    window.addEventListener(CATEGORY_COLLAPSE_EVENT, handler);
+    return () => window.removeEventListener(CATEGORY_COLLAPSE_EVENT, handler);
+  }, []);
+
+  // 快捷访问条开关事件
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<boolean>).detail;
+      if (typeof detail === 'boolean') setQuickAccessEnabled(detail);
+    };
+    window.addEventListener(QUICK_ACCESS_EVENT, handler);
+    return () => window.removeEventListener(QUICK_ACCESS_EVENT, handler);
+  }, []);
+
+  // 首次挂载恢复本地浏览状态：快捷访问记录、折叠分类、上次所在页面
+  useEffect(() => {
+    setUsage(loadCardUsage());
+    try {
+      const savedCollapsed = JSON.parse(
+        localStorage.getItem('navdeck.collapsed-categories') ?? '[]',
+      );
+      if (Array.isArray(savedCollapsed)) {
+        setCollapsedIds(
+          new Set(
+            savedCollapsed.filter(
+              (value): value is string => typeof value === 'string',
+            ),
+          ),
+        );
+      }
+      const savedWorkspace = localStorage.getItem('navdeck.active-workspace');
+      if (savedWorkspace) setActiveWorkspace(savedWorkspace);
+    } catch {
+      // 本地存储不可用时使用默认展开 / 全部页面
+    }
+  }, []);
+
   const effectiveNetworkMode: NetworkMode =
     networkMode === 'auto' ? autoNetworkMode : networkMode;
 
   const { scheduleDelete } = useUndoableDelete();
 
-  const hasCards =
-    localCategories.some((c) => c.cards && c.cards.length > 0) ||
-    localUnclassified.length > 0;
-
-  // 全部卡片 id（批量删除「全选」用）
-  const allCardIds = [
+  const allCards = [
     ...localCategories.flatMap((c) => c.cards ?? []),
     ...localUnclassified,
-  ].map((c) => c.id);
+  ];
+  const hasCards = allCards.length > 0;
+
+  /** 点击卡片：刷新探测 + 记录使用次数（快捷访问条数据） */
+  const handleCardUsed = (cardId: string) => {
+    refreshOne(cardId);
+    setUsage((prev) => {
+      const next = recordCardUsage(prev, cardId);
+      saveCardUsage(next);
+      return next;
+    });
+  };
+
+  const toggleCategoryCollapse = (key: string) => {
+    setCollapsedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      try {
+        localStorage.setItem(
+          'navdeck.collapsed-categories',
+          JSON.stringify([...next]),
+        );
+      } catch {
+        // 忽略受限环境写入失败
+      }
+      return next;
+    });
+  };
+
+  const handleWorkspaceChange = (nextId: string) => {
+    setActiveWorkspace(nextId);
+    setActiveCategory('all');
+    try {
+      localStorage.setItem('navdeck.active-workspace', nextId);
+    } catch {
+      // 忽略受限环境写入失败
+    }
+  };
+
+  // 全部卡片 id（批量删除「全选」用）
+  const allCardIds = allCards.map((c) => c.id);
   const batch = useBatchDeleteCards(allCardIds);
 
-  // 分类筛选条数据：只列出有卡片的分类，未分类排最后
+  // 多页面工作区：编辑 / 批量模式下暂时展示全部，避免拖拽或全选缺失目标
+  const workspaceEnabled =
+    workspaces.length > 0 && !reorderMode && !batch.active;
+  const effectiveActiveWorkspace =
+    activeWorkspace === 'all' ||
+    workspaces.some((workspace) => workspace.id === activeWorkspace)
+      ? activeWorkspace
+      : 'all';
+  const currentWorkspace =
+    workspaceEnabled && effectiveActiveWorkspace !== 'all'
+      ? (workspaces.find(
+          (workspace) => workspace.id === effectiveActiveWorkspace,
+        ) ?? null)
+      : null;
+  const scopedCategories = currentWorkspace
+    ? localCategories.filter((category) =>
+        currentWorkspace.categoryIds.includes(category.id),
+      )
+    : localCategories;
+  const scopedUnclassified = currentWorkspace
+    ? currentWorkspace.categoryIds.includes(WORKSPACE_UNCLASSIFIED_ID)
+      ? localUnclassified
+      : []
+    : localUnclassified;
+
+  // 分类筛选条数据：只列出当前页面有卡片的分类，未分类排最后
   const filterItems = [
-    ...localCategories
+    ...scopedCategories
       .filter((c) => (c.cards ?? []).length > 0)
       .map((c) => ({
         id: c.id,
@@ -279,13 +421,13 @@ export function HomeContent({
         color: c.color,
         count: (c.cards ?? []).length,
       })),
-    ...(localUnclassified.length > 0
+    ...(scopedUnclassified.length > 0
       ? [
           {
             id: 'unclassified',
             name: '未分类',
             color: null,
-            count: localUnclassified.length,
+            count: scopedUnclassified.length,
           },
         ]
       : []),
@@ -303,14 +445,29 @@ export function HomeContent({
     filterVisible && activeFilterValid ? activeCategory : 'all';
   const visibleCategories =
     effectiveFilter === 'all'
-      ? localCategories
+      ? scopedCategories
       : effectiveFilter === 'unclassified'
         ? []
-        : localCategories.filter((c) => c.id === effectiveFilter);
+        : scopedCategories.filter((c) => c.id === effectiveFilter);
   const visibleUnclassified =
     effectiveFilter === 'all' || effectiveFilter === 'unclassified'
-      ? localUnclassified
+      ? scopedUnclassified
       : [];
+  const workspaceHasCards =
+    visibleCategories.some(
+      (category) => (category.cards ?? []).length > 0 || reorderMode,
+    ) ||
+    visibleUnclassified.length > 0 ||
+    Boolean(reorderMode);
+  const workspaceTabItems = workspaces.map((workspace) => ({
+    id: workspace.id,
+    name: workspace.name,
+    count: countWorkspaceCards(
+      workspace,
+      localCategories,
+      localUnclassified.length,
+    ),
+  }));
 
   // 删除分类（编辑模式）：确认弹窗 + 删除后卡片归到未分类（与设置页共用流程）
   const {
@@ -402,16 +559,37 @@ export function HomeContent({
     >
       {hasCards || reorderMode ? (
         <div data-card-style={cardStyle} className="card-style-shell">
+          {workspaceEnabled && (
+            <WorkspaceTabs
+              items={workspaceTabItems}
+              activeId={effectiveActiveWorkspace}
+              onChange={handleWorkspaceChange}
+            />
+          )}
           {filterVisible && (
             <CategoryFilterBar
               items={filterItems}
-              total={allCardIds.length}
+              total={filterItems.reduce((sum, item) => sum + item.count, 0)}
               activeId={effectiveFilter}
               onChange={setActiveCategory}
             />
           )}
+          {quickAccessEnabled && filterEnabled && allCards.length > 0 && (
+            <QuickAccessBar
+              cards={allCards}
+              usage={usage}
+              networkMode={effectiveNetworkMode}
+              onOpen={handleCardUsed}
+            />
+          )}
           {/* 分类分区纵向铺开，保持所有分区共用同一条左边界（启用拖拽）
            * 编辑模式下标题右侧 hover 显示 新建卡片 / 删除分类 操作。 */}
+          {!workspaceHasCards && currentWorkspace ? (
+            <div className="rounded-panel border border-dashed border-border px-4 py-10 text-center text-sm text-secondary">
+              「{currentWorkspace.name}」页面还没有卡片，请到 设置 → 页面
+              勾选分类，或切换其他页面。
+            </div>
+          ) : null}
           {visibleCategories.map((category) => (
             <CategorySection
               key={category.id}
@@ -422,7 +600,7 @@ export function HomeContent({
               cards={category.cards ?? []}
               statuses={statuses}
               networkMode={effectiveNetworkMode}
-              onCardClick={refreshOne}
+              onCardClick={handleCardUsed}
               onEditCard={handleEditCard}
               onDeleteCard={handleDeleteCard}
               onAddCard={() => handleNewCard(category.id)}
@@ -437,6 +615,9 @@ export function HomeContent({
               sortable
               reorderMode={reorderMode}
               activeCard={activeCard}
+              collapsible={categoryCollapsible}
+              collapsed={collapsedIds.has(category.id)}
+              onToggleCollapse={() => toggleCategoryCollapse(category.id)}
             />
           ))}
 
@@ -449,7 +630,7 @@ export function HomeContent({
               cards={visibleUnclassified}
               statuses={statuses}
               networkMode={effectiveNetworkMode}
-              onCardClick={refreshOne}
+              onCardClick={handleCardUsed}
               onEditCard={handleEditCard}
               onDeleteCard={handleDeleteCard}
               onAddCard={() => handleNewCard(null)}
@@ -463,6 +644,11 @@ export function HomeContent({
               sortable
               reorderMode={reorderMode}
               activeCard={activeCard}
+              collapsible={categoryCollapsible}
+              collapsed={collapsedIds.has(WORKSPACE_UNCLASSIFIED_ID)}
+              onToggleCollapse={() =>
+                toggleCategoryCollapse(WORKSPACE_UNCLASSIFIED_ID)
+              }
             />
           )}
         </div>

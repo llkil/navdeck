@@ -1,6 +1,6 @@
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { Text } from '@astryxdesign/core/Text';
-import { Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { CardGrid } from '@/components/cards/CardGrid';
 import { SortableCardGrid } from '@/components/cards/SortableCardGrid';
 import { CategoryBadge } from '@/components/categories/CategoryBadge';
@@ -47,6 +47,12 @@ interface CategorySectionProps {
   reorderMode?: boolean;
   /** 当前正在拖拽的卡片（跨分类拖拽时在目标分类插入位置渲染半透明预览） */
   activeCard?: CardType | null;
+  /** 是否显示折叠按钮 */
+  collapsible?: boolean;
+  /** 当前是否已折叠 */
+  collapsed?: boolean;
+  /** 切换折叠状态 */
+  onToggleCollapse?: () => void;
 }
 
 /**
@@ -90,38 +96,81 @@ export function CategorySection({
   sortable = false,
   reorderMode = false,
   activeCard = null,
+  collapsible = false,
+  collapsed = false,
+  onToggleCollapse,
 }: CategorySectionProps) {
   // 空分类仅在编辑模式下渲染（作为跨分类拖拽的落点），浏览模式隐藏
   if (cards.length === 0 && !reorderMode) return null;
 
   const displayTitle = title ?? '未分类';
+  const canCollapse = collapsible && !reorderMode;
+
+  const titleNode = (
+    <Text
+      as="h2"
+      className="text-primary"
+      style={{
+        fontSize: '1.3125rem',
+        fontWeight: 700,
+        lineHeight: '1.875rem',
+      }}
+    >
+      {displayTitle}
+      {canCollapse && collapsed ? (
+        <span className="ml-2 text-xs font-medium text-tertiary">
+          {cards.length} 项
+        </span>
+      ) : null}
+    </Text>
+  );
 
   return (
     <section className="group py-3 first:pt-0 last:pb-0">
       <SectionHeader
         className="mb-3"
         icon={
-          icon || color ? (
-            <CategoryBadge
-              name={displayTitle}
-              icon={icon}
-              color={color}
-              size="md"
-            />
-          ) : undefined
+          <span className="inline-flex items-center gap-1">
+            {canCollapse ? (
+              <IconButton
+                label={`${collapsed ? '展开' : '折叠'}${displayTitle}`}
+                icon={
+                  collapsed ? (
+                    <ChevronRight size={16} />
+                  ) : (
+                    <ChevronDown size={16} />
+                  )
+                }
+                variant="ghost"
+                size="sm"
+                tooltip={collapsed ? '展开分类' : '折叠分类'}
+                aria-expanded={!collapsed}
+                onClick={onToggleCollapse}
+              />
+            ) : null}
+            {icon || color ? (
+              <CategoryBadge
+                name={displayTitle}
+                icon={icon}
+                color={color}
+                size="md"
+              />
+            ) : null}
+          </span>
         }
         title={
-          <Text
-            as="h2"
-            className="text-primary"
-            style={{
-              fontSize: '1.3125rem',
-              fontWeight: 700,
-              lineHeight: '1.875rem',
-            }}
-          >
-            {displayTitle}
-          </Text>
+          canCollapse && onToggleCollapse ? (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              aria-expanded={!collapsed}
+              className="cursor-pointer rounded-control text-left focus-ring"
+            >
+              {titleNode}
+            </button>
+          ) : (
+            titleNode
+          )
         }
         actions={
           onAddCard || onDeleteCategory ? (
@@ -157,42 +206,44 @@ export function CategorySection({
         }
       />
 
-      {sortable ? (
-        <SortableCardGrid
-          cards={cards}
-          statuses={statuses}
-          networkMode={networkMode}
-          onEditCard={onEditCard}
-          onDeleteCard={onDeleteCard}
-          onCardClick={onCardClick}
-          simple={simple}
-          showStatus={showStatus}
-          showLatency={showLatency}
-          latencies={latencies}
-          selectionMode={selectionMode}
-          selectedIds={selectedIds}
-          onToggleSelect={onToggleSelect}
-          reorderMode={reorderMode}
-          categoryId={categoryId}
-          activeCard={activeCard}
-        />
-      ) : (
-        <CardGrid
-          cards={cards}
-          statuses={statuses}
-          networkMode={networkMode}
-          onEditCard={onEditCard}
-          onDeleteCard={onDeleteCard}
-          onCardClick={onCardClick}
-          simple={simple}
-          showStatus={showStatus}
-          showLatency={showLatency}
-          latencies={latencies}
-          selectionMode={selectionMode}
-          selectedIds={selectedIds}
-          onToggleSelect={onToggleSelect}
-        />
-      )}
+      {!collapsed || reorderMode ? (
+        sortable ? (
+          <SortableCardGrid
+            cards={cards}
+            statuses={statuses}
+            networkMode={networkMode}
+            onEditCard={onEditCard}
+            onDeleteCard={onDeleteCard}
+            onCardClick={onCardClick}
+            simple={simple}
+            showStatus={showStatus}
+            showLatency={showLatency}
+            latencies={latencies}
+            selectionMode={selectionMode}
+            selectedIds={selectedIds}
+            onToggleSelect={onToggleSelect}
+            reorderMode={reorderMode}
+            categoryId={categoryId}
+            activeCard={activeCard}
+          />
+        ) : (
+          <CardGrid
+            cards={cards}
+            statuses={statuses}
+            networkMode={networkMode}
+            onEditCard={onEditCard}
+            onDeleteCard={onDeleteCard}
+            onCardClick={onCardClick}
+            simple={simple}
+            showStatus={showStatus}
+            showLatency={showLatency}
+            latencies={latencies}
+            selectionMode={selectionMode}
+            selectedIds={selectedIds}
+            onToggleSelect={onToggleSelect}
+          />
+        )
+      ) : null}
     </section>
   );
 }

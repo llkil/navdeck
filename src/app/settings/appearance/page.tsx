@@ -2,13 +2,17 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { AmbientBackgroundSetting } from '@/components/settings/AmbientBackgroundSetting';
 import { CardLatencySetting } from '@/components/settings/CardLatencySetting';
 import { CardStatusBadgeSetting } from '@/components/settings/CardStatusBadgeSetting';
+import { CategoryCollapseSetting } from '@/components/settings/CategoryCollapseSetting';
 import { CategoryFilterSetting } from '@/components/settings/CategoryFilterSetting';
+import { CustomCssSetting } from '@/components/settings/CustomCssSetting';
 import { IconStyleSetting } from '@/components/settings/IconStyleSetting';
+import { QuickAccessSetting } from '@/components/settings/QuickAccessSetting';
 import { ThemeForm } from '@/components/settings/ThemeForm';
 import { WallpaperManager } from '@/components/settings/WallpaperManager';
 import { normalizeAmbientBackground } from '@/lib/ambient-background';
 import { normalizeCardStyle } from '@/lib/card-style';
 import { normalizeCategoryFilterMode } from '@/lib/category-filter';
+import { normalizeCustomCss } from '@/lib/custom-css';
 import { normalizeFontFamily } from '@/lib/font-family';
 import { normalizeFontSize } from '@/lib/font-size';
 import { normalizeIconStyle } from '@/lib/icon-style';
@@ -37,6 +41,9 @@ export default async function AppearanceSettingsPage() {
     cardLatency,
     cardStyle,
     categoryFilterMode,
+    categoryCollapsible,
+    quickAccessEnabled,
+    rawCustomCss,
     wallpaperScrim,
   ] = await Promise.all([
     getWallpapers(),
@@ -49,6 +56,9 @@ export default async function AppearanceSettingsPage() {
     getUserPreference<boolean>('cardLatency', true),
     getUserPreference<unknown>('cardStyle', 'elevated'),
     getUserPreference<unknown>('categoryFilterMode', 'auto'),
+    getUserPreference<boolean>('categoryCollapsible', true),
+    getUserPreference<boolean>('quickAccessEnabled', true),
+    getUserPreference<unknown>('customCss', ''),
     getUserPreference<unknown>('wallpaperScrim', WALLPAPER_SCRIM_DEFAULT),
   ]);
 
@@ -62,6 +72,8 @@ export default async function AppearanceSettingsPage() {
         <CategoryFilterSetting
           initialMode={normalizeCategoryFilterMode(categoryFilterMode)}
         />
+        <CategoryCollapseSetting initialEnabled={categoryCollapsible} />
+        <QuickAccessSetting initialEnabled={quickAccessEnabled} />
         <CardStatusBadgeSetting initialEnabled={cardStatusBadge} />
         <CardLatencySetting initialEnabled={cardLatency} />
         <AmbientBackgroundSetting
@@ -78,6 +90,7 @@ export default async function AppearanceSettingsPage() {
             : WALLPAPER_SCRIM_DEFAULT
         }
       />
+      <CustomCssSetting initialCss={normalizeCustomCss(rawCustomCss)} />
     </VStack>
   );
 }

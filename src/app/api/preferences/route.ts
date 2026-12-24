@@ -1,8 +1,9 @@
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
-import { validateBody, withAuth } from '@/lib/api';
 import { normalizeAmbientBackground } from '@/lib/ambient-background';
+import { validateBody, withAuth } from '@/lib/api';
 import { DEFAULT_BRAND_CONFIG, getBrandConfig } from '@/lib/brand';
+import { normalizeCustomCss } from '@/lib/custom-css';
 import { normalizeFontFamily } from '@/lib/font-family';
 import { normalizeFontSize } from '@/lib/font-size';
 import { normalizeIconStyle } from '@/lib/icon-style';
@@ -11,6 +12,7 @@ import {
   preferencesUpdateSchema,
   validatePreferenceValue,
 } from '@/lib/validation';
+import { normalizeWorkspaces } from '@/lib/workspaces';
 import type { CardStyle, CategoryFilterMode, NetworkMode } from '@/types';
 import {
   CARD_STYLE_DEFAULT,
@@ -42,6 +44,10 @@ export const GET = withAuth(async () => {
     rawIconStyle,
     cardStyle,
     categoryFilterMode,
+    categoryCollapsible,
+    quickAccessEnabled,
+    rawCustomCss,
+    rawWorkspaces,
     wallpaperScrim,
     portAddressFormat,
     portCustomIp,
@@ -62,6 +68,10 @@ export const GET = withAuth(async () => {
       'categoryFilterMode',
       CATEGORY_FILTER_MODE_DEFAULT,
     ),
+    getUserPreference<boolean>('categoryCollapsible', true),
+    getUserPreference<boolean>('quickAccessEnabled', true),
+    getUserPreference<unknown>('customCss', ''),
+    getUserPreference<unknown>('workspaces', []),
     getUserPreference<unknown>('wallpaperScrim', WALLPAPER_SCRIM_DEFAULT),
     getUserPreference<'port' | 'ip-port' | 'url'>(
       'portAddressFormat',
@@ -90,6 +100,10 @@ export const GET = withAuth(async () => {
       categoryFilterMode === 'always' || categoryFilterMode === 'off'
         ? categoryFilterMode
         : CATEGORY_FILTER_MODE_DEFAULT,
+    categoryCollapsible,
+    quickAccessEnabled,
+    customCss: normalizeCustomCss(rawCustomCss),
+    workspaces: normalizeWorkspaces(rawWorkspaces),
     wallpaperScrim:
       typeof wallpaperScrim === 'number'
         ? wallpaperScrim

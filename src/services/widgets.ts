@@ -13,6 +13,7 @@ import type {
   WidgetKey,
   WidgetLibraryItem,
   WidgetSize,
+  Workspace,
 } from '@/types';
 
 /** 日期项 API 响应体（与 DateItem 等价，但 widgetKey 字段严格限定） */
@@ -50,6 +51,14 @@ export interface Preferences {
   cardStyle: 'glass' | 'elevated' | 'flat';
   /** 首页分类筛选条显示模式 */
   categoryFilterMode: 'auto' | 'always' | 'off';
+  /** 分类是否可折叠 */
+  categoryCollapsible: boolean;
+  /** 是否显示最近打开 / 最常使用快捷条 */
+  quickAccessEnabled: boolean;
+  /** 自定义 CSS */
+  customCss: string;
+  /** 多页面工作区 */
+  workspaces: Workspace[];
   /** 版本更新检测开关（关闭后不再请求 GitHub Releases） */
   versionCheckEnabled: boolean;
   /** 端口助手地址复制格式（'port' | 'ip-port' | 'url'） */

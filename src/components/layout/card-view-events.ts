@@ -21,3 +21,9 @@ export const CARD_STYLE_EVENT = 'card-style-change';
 
 /** 分类筛选条显示模式变更事件名（设置 ↔ HomeContent 即时生效） */
 export const CATEGORY_FILTER_MODE_EVENT = 'category-filter-mode-change';
+
+/** 分类折叠按钮开关变更事件名（设置 ↔ HomeContent 即时生效） */
+export const CATEGORY_COLLAPSE_EVENT = 'category-collapse-change';
+
+/** 快捷访问条开关变更事件名（设置 ↔ HomeContent 即时生效） */
+export const QUICK_ACCESS_EVENT = 'quick-access-change';

@@ -1,9 +1,15 @@
 import { z } from 'zod';
+import { CUSTOM_CSS_MAX } from '@/lib/custom-css';
 import { MIN_AUTO_SYNC_INTERVAL_MINUTES } from '@/lib/lucky';
 import {
   DATE_ITEM_WIDGET_KEYS as registryDateItemKeys,
   WIDGET_KEYS,
 } from '@/lib/widgets/registry';
+import {
+  WORKSPACE_CATEGORY_MAX,
+  WORKSPACE_MAX,
+  WORKSPACE_NAME_MAX,
+} from '@/lib/workspaces';
 
 import {
   FONT_SIZE_MAX,
@@ -188,10 +194,7 @@ export const userCreateSchema = z.object({
     .min(1, '用户名必填')
     .max(50, '用户名最多 50 个字符')
     .regex(/^[a-zA-Z0-9_.-]+$/, '用户名只能包含字母、数字、点、下划线和短横线'),
-  password: z
-    .string()
-    .min(6, '密码至少 6 位')
-    .max(100, '密码最多 100 位'),
+  password: z.string().min(6, '密码至少 6 位').max(100, '密码最多 100 位'),
 });
 
 // ============ 备份导入 ============
@@ -500,6 +503,24 @@ const PREFERENCE_VALUE_SCHEMAS: Record<string, z.ZodSchema> = {
   cardStyle: z.enum(['glass', 'elevated', 'flat']),
   /** 首页分类筛选条显示模式 */
   categoryFilterMode: z.enum(['auto', 'always', 'off']),
+  /** 分类标题是否显示折叠按钮 */
+  categoryCollapsible: z.boolean(),
+  /** 首页是否显示最近打开 / 最常使用快捷条 */
+  quickAccessEnabled: z.boolean(),
+  /** 自定义 CSS（全站生效） */
+  customCss: z.string().max(CUSTOM_CSS_MAX),
+  /** 多页面工作区（按分类拆分页面标签） */
+  workspaces: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(64),
+        name: z.string().trim().min(1).max(WORKSPACE_NAME_MAX),
+        categoryIds: z
+          .array(z.string().trim().min(1).max(64))
+          .max(WORKSPACE_CATEGORY_MAX),
+      }),
+    )
+    .max(WORKSPACE_MAX),
   /** 版本更新检测开关（关闭后不再请求 GitHub） */
   versionCheckEnabled: z.boolean(),
   /** 端口助手地址复制格式 */

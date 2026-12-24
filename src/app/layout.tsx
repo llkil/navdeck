@@ -3,6 +3,10 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { THEME_SCRIPT_CODE } from '@/hooks/useTheme';
 import { getBrandConfig } from '@/lib/brand';
+import {
+  escapeCustomCssForStyleTag,
+  normalizeCustomCss,
+} from '@/lib/custom-css';
 import { normalizeFontFamily } from '@/lib/font-family';
 import { normalizeFontSize } from '@/lib/font-size';
 import { normalizeIconStyle } from '@/lib/icon-style';
@@ -68,6 +72,10 @@ export default async function RootLayout({
   const fontFamily = normalizeFontFamily(rawFontFamily);
   const rawIconStyle = await safePreference<unknown>('iconStyle', 'color');
   const iconStyle = normalizeIconStyle(rawIconStyle);
+  const rawCustomCss = await safePreference<unknown>('customCss', '');
+  const customCss = escapeCustomCssForStyleTag(
+    normalizeCustomCss(rawCustomCss),
+  );
   const isDark = theme === 'dark';
   // 仅显式 light/dark 由 SSR 输出主题属性；system 不输出任何明暗信息，
   // 交给 THEME_SCRIPT_CODE 在首帧前解析（localStorage → 系统偏好）。
@@ -112,6 +120,12 @@ export default async function RootLayout({
               "(function(){try{if(sessionStorage.getItem('navdeck-launched')==='1'){document.documentElement.dataset.entered='1';}sessionStorage.setItem('navdeck-launched','1');}catch(e){}})();",
           }}
         />
+        {customCss ? (
+          <style
+            id="navdeck-custom-css"
+            dangerouslySetInnerHTML={{ __html: customCss }}
+          />
+        ) : null}
       </head>
       <body
         className="min-h-full flex flex-col"

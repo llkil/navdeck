@@ -154,6 +154,14 @@ import type { DateItemWidgetKey, WidgetKey } from '@/lib/widgets/registry';
 
 export type { DateItemWidgetKey, WidgetKey };
 
+/** 多页面工作区：按分类把导航卡片拆成不同页面标签 */
+export interface Workspace {
+  id: string;
+  name: string;
+  /** 包含的分类 id；特殊值 __unclassified__ 表示未分类 */
+  categoryIds: string[];
+}
+
 /** 卡片状态灯三态 */
 export type CardStatus = 'online' | 'offline' | 'unknown';
 

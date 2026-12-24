@@ -9,8 +9,10 @@ import { X } from 'lucide-react';
 import { AmbientBackgroundSetting } from '@/components/settings/AmbientBackgroundSetting';
 import { CardLatencySetting } from '@/components/settings/CardLatencySetting';
 import { CardStatusBadgeSetting } from '@/components/settings/CardStatusBadgeSetting';
+import { CategoryCollapseSetting } from '@/components/settings/CategoryCollapseSetting';
 import { CategoryFilterSetting } from '@/components/settings/CategoryFilterSetting';
 import { IconStyleSetting } from '@/components/settings/IconStyleSetting';
+import { QuickAccessSetting } from '@/components/settings/QuickAccessSetting';
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { ThemeForm } from '@/components/settings/ThemeForm';
 import { ViewDisplaySetting } from '@/components/settings/ViewDisplaySetting';
@@ -38,6 +40,8 @@ export interface AppearancePanelData {
   cardLatency: boolean;
   cardStyle: CardStyle;
   categoryFilterMode: CategoryFilterMode;
+  categoryCollapsible: boolean;
+  quickAccessEnabled: boolean;
   ambientBackground: AmbientBackground;
   iconStyle: IconStylePreference;
 }
@@ -96,11 +100,13 @@ export function AppearanceQuickPanel({
               initialCardStyle={data.cardStyle}
             >
               <CategoryFilterSetting initialMode={data.categoryFilterMode} />
+              <CategoryCollapseSetting
+                initialEnabled={data.categoryCollapsible}
+              />
+              <QuickAccessSetting initialEnabled={data.quickAccessEnabled} />
               <CardStatusBadgeSetting initialEnabled={data.cardStatusBadge} />
               <CardLatencySetting initialEnabled={data.cardLatency} />
-              <AmbientBackgroundSetting
-                initialValue={data.ambientBackground}
-              />
+              <AmbientBackgroundSetting initialValue={data.ambientBackground} />
               <IconStyleSetting initialStyle={data.iconStyle} />
             </ThemeForm>
             <SettingsSection

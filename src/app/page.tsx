@@ -24,6 +24,7 @@ import { getUserPreference } from '@/lib/preferences';
 import { listSearchEngines } from '@/lib/search-engines';
 import { isUsingDefaultPassword } from '@/lib/security';
 import { getWallpaperPreferences, getWallpapers } from '@/lib/wallpaper';
+import { normalizeWorkspaces } from '@/lib/workspaces';
 import {
   type Card,
   type CardLuckyState,
@@ -69,6 +70,9 @@ export default async function HomePage() {
     rawIconStyle,
     cardStyle,
     categoryFilterMode,
+    categoryCollapsible,
+    quickAccessEnabled,
+    rawWorkspaces,
     usingDefaultPassword,
     wallpaperScrim,
     rawFontSize,
@@ -112,6 +116,12 @@ export default async function HomePage() {
     getUserPreference<unknown>('cardStyle', 'elevated'),
     // 分类筛选条显示模式（SSR 初始值）
     getUserPreference<unknown>('categoryFilterMode', 'auto'),
+    // 分类折叠按钮开关
+    getUserPreference<boolean>('categoryCollapsible', true),
+    // 快捷访问条开关
+    getUserPreference<boolean>('quickAccessEnabled', true),
+    // 多页面工作区
+    getUserPreference<unknown>('workspaces', []),
     // 默认密码检测（安全提示横幅）
     isUsingDefaultPassword(),
     // 壁纸遮罩强度（外观设置可调）
@@ -207,6 +217,8 @@ export default async function HomePage() {
               cardLatency,
               cardStyle: normalizedCardStyle,
               categoryFilterMode: normalizedCategoryFilterMode,
+              categoryCollapsible,
+              quickAccessEnabled,
               ambientBackground: normalizedAmbientBackground,
               iconStyle: normalizedIconStyle,
             } satisfies AppearancePanelData
@@ -234,6 +246,9 @@ export default async function HomePage() {
             cardLatency={cardLatency}
             cardStyle={normalizedCardStyle}
             categoryFilterMode={normalizedCategoryFilterMode}
+            categoryCollapsible={categoryCollapsible}
+            quickAccessEnabled={quickAccessEnabled}
+            workspaces={normalizeWorkspaces(rawWorkspaces)}
           />
         </VStack>
       </AppShell>
