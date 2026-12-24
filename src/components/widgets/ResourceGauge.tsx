@@ -121,11 +121,17 @@ export function ResourceGauge({
       <VStack gap={gap} className="h-full justify-between">
         <span className="widget-kicker">资源水位</span>
         <HStack gap={4} className="w-full">
-          <MetricCell label="CPU" percent={cpuPercent} variant={cpuVariant} />
+          <MetricCell
+            label="CPU"
+            percent={cpuPercent}
+            variant={cpuVariant}
+            hint="运行中 Docker 容器的 CPU 合计占用"
+          />
           <MetricCell
             label="内存"
             percent={memoryPercent}
             variant={memVariant}
+            hint="宿主机整机内存使用率（MemTotal - MemAvailable）"
           />
         </HStack>
         {diskRow}
@@ -140,11 +146,13 @@ function MetricCell({
   percent,
   variant,
   compact = false,
+  hint,
 }: {
   label: string;
   percent: number;
   variant: 'accent' | 'warning' | 'error';
   compact?: boolean;
+  hint?: string;
 }) {
   const color = variantColor(variant);
 
@@ -178,7 +186,9 @@ function MetricCell({
 
   return (
     <VStack gap={1.5} className="min-w-0 flex-1">
-      <span className="widget-kicker">{label}</span>
+      <span className="widget-kicker" title={hint}>
+        {label}
+      </span>
       <div className="flex items-center gap-2">
         <div className="flex items-baseline">
           <span

@@ -112,3 +112,8 @@
 20. **待办便签挂件**：新增「待办便签」挂件（S/M/L），支持添加、勾选完成、删除，按账号保存在服务端（`/api/widgets/todo`）。
 21. **数字字体**：外观设置新增「数字字体」，内置自托管 Neue Machina（Light/Regular/UltraBold）与 Gilroy（Light/Regular/Medium/Bold/Black），应用到挂件大数字、时钟与统计数字，离线可用。
 22. **主题配色预设**：外观设置新增 6 套强调色预设（星云紫 / 极光青 / 翡翠绿 / 暖阳橙 / 樱花粉 / 深海蓝），影响按钮、选中态、焦点环与高亮文字。
+
+### v6.1 修复
+
+- 数字字体扩展到首屏时钟（`.home-clock-time`）、资源水位（`.resource-widget-value`）与日期挂件，原生点阵字体不再是唯一显示。
+- 修复「资源水位」内存百分比失真：原先聚合容器 `mem_usage / mem_limit`（未限额容器会把整机内存计入分母，导致显示 0.6%）；现改为读取宿主机 `/proc/meminfo` 的 `MemTotal - MemAvailable` 整机内存使用率，与系统监控保持一致。

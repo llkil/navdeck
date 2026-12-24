@@ -1570,11 +1570,42 @@ html[data-numeric-font="gilroy"] {
   --font-numeric: "Gilroy", "Geist", ui-sans-serif, sans-serif;
 }
 html[data-numeric-font="neue-machina"]
-  :is(.nas-widget-value, .nas-widget-hero-total, .nas-widget-legend, .numeric-font),
+  :is(
+    .home-clock-time,
+    .nas-widget-value,
+    .nas-widget-hero-total,
+    .nas-widget-legend,
+    .nas-widget-containers,
+    .resource-widget-value,
+    .resource-widget-unit,
+    .date-widget-value,
+    .date-widget-reference-line,
+    .date-widget-narrow-date,
+    .numeric-font
+  ),
 html[data-numeric-font="gilroy"]
-  :is(.nas-widget-value, .nas-widget-hero-total, .nas-widget-legend, .numeric-font) {
+  :is(
+    .home-clock-time,
+    .nas-widget-value,
+    .nas-widget-hero-total,
+    .nas-widget-legend,
+    .nas-widget-containers,
+    .resource-widget-value,
+    .resource-widget-unit,
+    .date-widget-value,
+    .date-widget-reference-line,
+    .date-widget-narrow-date,
+    .numeric-font
+  ) {
   font-family: var(--font-numeric) !important;
   letter-spacing: 0.01em;
+}
+
+/* 时钟字体由点阵切换为数字字体时，字号略收一点更贴合新字形宽度 */
+html[data-numeric-font="neue-machina"] .home-clock-time,
+html[data-numeric-font="gilroy"] .home-clock-time {
+  font-weight: 500;
+  letter-spacing: 0;
 }
 .numeric-preview-neue {
   font-family: "Neue Machina", ui-sans-serif, sans-serif;

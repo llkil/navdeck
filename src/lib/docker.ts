@@ -1,4 +1,5 @@
 import Docker from 'dockerode';
+import { getHostMemoryUsage } from '@/lib/host-memory';
 import type {
   DockerEngineInfo,
   DockerResourceSummary,
@@ -159,8 +160,10 @@ export async function getDockerEngineInfo(): Promise<DockerEngineInfo> {
 /**
  * 获取资源水位（聚合 CPU / 内存 / 磁盘 IO）
  *
- * CPU 计算：one-shot stats 返回累计计数，跨请求用上次快照差值折算。
- * 内存：所有容器 mem_usage / mem_limit 之和的聚合百分比
+ * CPU 计算：one-shot stats 返回累计计数，跨请求用上次快照差值折算（运行容器合计占用）。
+ * 内存：使用宿主机整机内存使用率（/proc/meminfo MemTotal - MemAvailable）。
+ * 之前按各容器 mem_usage / mem_limit 求和会失真：未设置内存限额的容器
+ * mem_limit 等于整机内存，多个容器相加后分母被放大，导致百分比远低于实际。
  * 磁盘 IO：Docker 只返回累计字节数，同样按上次快照差值折算速率。
  */
 const lastResourceSamples = new Map<
@@ -198,18 +201,12 @@ export async function getDockerResourceStats(): Promise<DockerResourceSummary> {
 
     const samples1 = await collectSamples(docker, containers);
 
-    // 聚合 CPU / 内存
+    // 聚合 CPU / 磁盘 IO；内存直接取宿主机整机水位
     let totalCpuRatio = 0;
-    let totalMemUsage = 0;
-    let totalMemLimit = 0;
     let totalDiskRead = 0;
     let totalDiskWrite = 0;
 
     for (const sample of samples1) {
-      // 内存
-      totalMemUsage += sample.memUsage;
-      totalMemLimit += sample.memLimit;
-
       // 对齐上次累计计数；同一时间戳不折算，避免除以 0
       const previous = lastResourceSamples.get(sample.id);
       const elapsedSeconds =
@@ -240,9 +237,8 @@ export async function getDockerResourceStats(): Promise<DockerResourceSummary> {
     }
 
     const cpuPercent = totalCpuRatio * 100;
-
-    const memoryPercent =
-      totalMemLimit > 0 ? (totalMemUsage / totalMemLimit) * 100 : 0;
+    const hostMemory = await getHostMemoryUsage();
+    const memoryPercent = hostMemory.percent;
 
     return {
       cpuPercent: Math.min(100, Math.round(cpuPercent * 10) / 10),
@@ -266,8 +262,6 @@ type Sample = {
   id: string;
   cpuUsage: number;
   systemUsage: number;
-  memUsage: number;
-  memLimit: number;
   diskRead: number;
   diskWrite: number;
   sampledAt: number;
@@ -285,14 +279,10 @@ async function collectSamples(
           .getContainer(c.Id)
           .stats({ stream: false, 'one-shot': true });
         const cpu = stats.cpu_stats;
-        const mem = stats.memory_stats;
 
         // CPU
         const cpuUsage = cpu.cpu_usage?.total_usage ?? 0;
         const systemUsage = cpu.system_cpu_usage ?? 0;
-        // 内存
-        const memUsage = mem.usage ?? 0;
-        const memLimit = mem.limit ?? 0;
         const sampledAt = Date.parse(stats.read) || Date.now();
 
         // 磁盘 IO（累计字节数）
@@ -309,8 +299,6 @@ async function collectSamples(
           id: c.Id,
           cpuUsage,
           systemUsage,
-          memUsage,
-          memLimit,
           diskRead,
           diskWrite,
           sampledAt,
