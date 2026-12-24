@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { normalizeAccentTheme } from '@/lib/accent-theme';
 import { normalizeAmbientBackground } from '@/lib/ambient-background';
 import { normalizeCardIconSize } from '@/lib/card-icon-size';
+import { normalizeCardLabelTone } from '@/lib/card-label-tone';
 import { validateBody, withAuth } from '@/lib/api';
 import { DEFAULT_BRAND_CONFIG, getBrandConfig } from '@/lib/brand';
 import { normalizeCustomCss } from '@/lib/custom-css';
@@ -19,6 +20,7 @@ import { normalizeWorkspaces } from '@/lib/workspaces';
 import type { CardStyle, CategoryFilterMode, NetworkMode } from '@/types';
 import {
   CARD_ICON_SIZE_DEFAULT,
+  CARD_LABEL_TONE_DEFAULT,
   CARD_STYLE_DEFAULT,
   CATEGORY_FILTER_MODE_DEFAULT,
   FONT_SIZE_DEFAULT,
@@ -58,6 +60,7 @@ export const GET = withAuth(async () => {
     wallpaperScrim,
     portAddressFormat,
     portCustomIp,
+    rawCardLabelTone,
   ] = await Promise.all([
     getUserPreference<NetworkMode>('networkMode', 'auto'),
     getUserPreference<'light' | 'dark' | 'system'>('theme', 'system'),
@@ -88,6 +91,7 @@ export const GET = withAuth(async () => {
       'ip-port',
     ),
     getUserPreference<string>('portCustomIp', ''),
+    getUserPreference<unknown>('cardLabelTone', CARD_LABEL_TONE_DEFAULT),
   ]);
 
   return NextResponse.json({
@@ -126,6 +130,7 @@ export const GET = withAuth(async () => {
         ? portAddressFormat
         : 'ip-port',
     portCustomIp: portCustomIp || '',
+    cardLabelTone: normalizeCardLabelTone(rawCardLabelTone),
   });
 });
 

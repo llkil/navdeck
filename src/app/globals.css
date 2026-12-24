@@ -980,10 +980,7 @@ html[data-theme="dark"] .date-widget-surface::before {
 }
 
 /* 编辑态缩放手柄：四角（圆点）改宽高，四边中点（细条）只改高或只改宽 */
-.widget-grid-wrap
-  .widget-grid-edit
-  .react-grid-item
-  > .react-resizable-handle {
+.widget-grid-wrap .widget-grid-edit .react-grid-item > .react-resizable-handle {
   position: absolute;
   z-index: 60;
   display: flex;
@@ -1580,20 +1577,30 @@ html[data-entered="1"] .stagger-cards > * {
 /* === 界面字体风格：覆盖 Astryx 主题字体变量，使用系统字体栈 === */
 html[data-font-family="rounded"],
 html[data-font-family="rounded"] [data-astryx-theme="neutral"] {
-  --font-family-body: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "YouYuan", "Microsoft YaHei UI", "PingFang SC", sans-serif;
-  --font-family-heading: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "YouYuan", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  --font-family-body:
+    ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "YouYuan",
+    "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  --font-family-heading:
+    ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "YouYuan",
+    "Microsoft YaHei UI", "PingFang SC", sans-serif;
 }
 
 html[data-font-family="serif"],
 html[data-font-family="serif"] [data-astryx-theme="neutral"] {
-  --font-family-body: Georgia, "Songti SC", STSong, SimSun, "Noto Serif SC", serif;
-  --font-family-heading: Georgia, "Songti SC", STSong, SimSun, "Noto Serif SC", serif;
+  --font-family-body:
+    Georgia, "Songti SC", STSong, SimSun, "Noto Serif SC", serif;
+  --font-family-heading:
+    Georgia, "Songti SC", STSong, SimSun, "Noto Serif SC", serif;
 }
 
 html[data-font-family="mono"],
 html[data-font-family="mono"] [data-astryx-theme="neutral"] {
-  --font-family-body: "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, "PingFang SC", "Microsoft YaHei UI", monospace;
-  --font-family-heading: "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, "PingFang SC", "Microsoft YaHei UI", monospace;
+  --font-family-body:
+    "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, "PingFang SC",
+    "Microsoft YaHei UI", monospace;
+  --font-family-heading:
+    "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, "PingFang SC",
+    "Microsoft YaHei UI", monospace;
 }
 
 /* === 动态氛围背景（纯 CSS 光影） === */
@@ -1618,58 +1625,100 @@ html[data-theme="light"] .ambient-blob {
 .ambient-bg-aurora .ambient-blob-a {
   top: -24%;
   left: -14%;
-  background: radial-gradient(circle, #22d3ee 0%, rgba(34, 211, 238, 0.35) 42%, transparent 68%);
+  background: radial-gradient(
+    circle,
+    #22d3ee 0%,
+    rgba(34, 211, 238, 0.35) 42%,
+    transparent 68%
+  );
   animation: ambient-drift-a 24s ease-in-out infinite alternate;
 }
 
 .ambient-bg-aurora .ambient-blob-b {
   top: -18%;
   right: -18%;
-  background: radial-gradient(circle, #38bdf8 0%, rgba(56, 189, 248, 0.3) 40%, transparent 68%);
+  background: radial-gradient(
+    circle,
+    #38bdf8 0%,
+    rgba(56, 189, 248, 0.3) 40%,
+    transparent 68%
+  );
   animation: ambient-drift-b 30s ease-in-out infinite alternate;
 }
 
 .ambient-bg-aurora .ambient-blob-c {
   bottom: -34%;
   left: 22%;
-  background: radial-gradient(circle, #818cf8 0%, rgba(129, 140, 248, 0.32) 42%, transparent 68%);
+  background: radial-gradient(
+    circle,
+    #818cf8 0%,
+    rgba(129, 140, 248, 0.32) 42%,
+    transparent 68%
+  );
   animation: ambient-drift-c 26s ease-in-out infinite alternate;
 }
 
 .ambient-bg-dusk .ambient-blob-a {
   top: -22%;
   left: -16%;
-  background: radial-gradient(circle, #fb7185 0%, rgba(251, 113, 133, 0.32) 42%, transparent 68%);
+  background: radial-gradient(
+    circle,
+    #fb7185 0%,
+    rgba(251, 113, 133, 0.32) 42%,
+    transparent 68%
+  );
   animation: ambient-drift-a 26s ease-in-out infinite alternate;
 }
 
 .ambient-bg-dusk .ambient-blob-b {
   top: -20%;
   right: -20%;
-  background: radial-gradient(circle, #c084fc 0%, rgba(192, 132, 252, 0.32) 42%, transparent 68%);
+  background: radial-gradient(
+    circle,
+    #c084fc 0%,
+    rgba(192, 132, 252, 0.32) 42%,
+    transparent 68%
+  );
   animation: ambient-drift-b 32s ease-in-out infinite alternate;
 }
 
 .ambient-bg-dusk .ambient-blob-c {
   bottom: -36%;
   left: 18%;
-  background: radial-gradient(circle, #fbbf24 0%, rgba(251, 191, 36, 0.28) 40%, transparent 68%);
+  background: radial-gradient(
+    circle,
+    #fbbf24 0%,
+    rgba(251, 191, 36, 0.28) 40%,
+    transparent 68%
+  );
   animation: ambient-drift-c 28s ease-in-out infinite alternate;
 }
 
 @keyframes ambient-drift-a {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(14vw, 10vh, 0) scale(1.16); }
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(14vw, 10vh, 0) scale(1.16);
+  }
 }
 
 @keyframes ambient-drift-b {
-  0% { transform: translate3d(0, 0, 0) scale(1.08); }
-  100% { transform: translate3d(-15vw, 12vh, 0) scale(0.94); }
+  0% {
+    transform: translate3d(0, 0, 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(-15vw, 12vh, 0) scale(0.94);
+  }
 }
 
 @keyframes ambient-drift-c {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(12vw, -12vh, 0) scale(1.18); }
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(12vw, -12vh, 0) scale(1.18);
+  }
 }
 
 html[data-icon-style="mono"] img.nav-icon-image {
@@ -1728,7 +1777,8 @@ html[data-icon-style="mono"] img.nav-icon-image {
 }
 @font-face {
   font-family: "Gilroy";
-  src: url("/fonts/gilroy-bold.woff2") format("woff2"),
+  src:
+    url("/fonts/gilroy-bold.woff2") format("woff2"),
     url("/fonts/gilroy-bold.woff") format("woff");
   font-weight: 700;
   font-style: normal;
@@ -1884,15 +1934,25 @@ html[data-accent="ocean"] [data-astryx-theme] {
 
 /* 今日：暖色柔和圆角块（浅色模式接近传统万年历的米黄高亮），替代实心深色块 */
 .calendar-today {
-  background: light-dark(#fbe3c8, color-mix(in srgb, var(--color-accent) 22%, transparent));
-  box-shadow: inset 0 0 0 1px light-dark(#f0c79a, color-mix(in srgb, var(--color-accent) 45%, transparent));
+  background: light-dark(
+    #fbe3c8,
+    color-mix(in srgb, var(--color-accent) 22%, transparent)
+  );
+  box-shadow: inset 0 0 0 1px
+    light-dark(
+      #f0c79a,
+      color-mix(in srgb, var(--color-accent) 45%, transparent)
+    );
 }
 .calendar-today-num {
   color: light-dark(#b45309, var(--color-accent));
   font-weight: 700;
 }
 .calendar-today-label {
-  color: light-dark(#c2620a, color-mix(in srgb, var(--color-accent) 82%, white));
+  color: light-dark(
+    #c2620a,
+    color-mix(in srgb, var(--color-accent) 82%, white)
+  );
 }
 /* 休 / 班 角标：法定节假日放假绿标、调休上班红标 */
 .calendar-badge {
@@ -1957,7 +2017,10 @@ html[data-accent="ocean"] [data-astryx-theme] {
   }
 }
 
-/* 快捷方式名称：统一用 rem 字号（跟随外观字号设置），并随图标大小联动缩放 */
+/* 快捷方式名称：统一用 rem 字号（跟随外观字号设置），并随图标大小联动缩放。
+ * 颜色：默认白字 + 深色描边/光晕（在明暗壁纸上都清晰）；
+ * 根节点 data-card-label-tone="auto" 时由 JS 采样名称处背景亮度，
+ * 给单个标签写 data-tone="white|dark" 自适应切换；="dark" 时强制深字 + 浅色光晕。 */
 .card-shortcut-label {
   font-size: calc(0.875rem * var(--card-icon-scale, 1));
   font-weight: 600;
@@ -1969,7 +2032,23 @@ html[data-accent="ocean"] [data-astryx-theme] {
   line-clamp: 2;
   overflow: hidden;
   min-height: calc(2.4rem * var(--card-icon-scale, 1));
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.18));
+  color: #fff;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.95),
+    0 0 4px rgba(0, 0, 0, 0.7),
+    0 0 12px rgba(0, 0, 0, 0.4);
+  transition:
+    color 200ms ease,
+    text-shadow 200ms ease;
+}
+
+.card-shortcut-label[data-tone="dark"],
+html[data-card-label-tone="dark"] .card-shortcut-label {
+  color: #0b1220;
+  text-shadow:
+    0 1px 1px rgba(255, 255, 255, 0.95),
+    0 0 4px rgba(255, 255, 255, 0.8),
+    0 0 12px rgba(255, 255, 255, 0.55);
 }
 
 /* === 挂件文字缩放 ===

@@ -22,6 +22,7 @@ import type {
   AccentThemePreference,
   AmbientBackground,
   CardIconSizePreference,
+  CardLabelTonePreference,
   CardStyle,
   CategoryFilterMode,
   FontFamilyPreference,
@@ -39,6 +40,7 @@ export interface AppearancePanelData {
   wallpaperScrim: number;
   fontSize: FontSizePreference;
   cardIconSize: CardIconSizePreference;
+  cardLabelTone: CardLabelTonePreference;
   fontFamily: FontFamilyPreference;
   numericFont: NumericFontPreference;
   accentTheme: AccentThemePreference;
@@ -104,6 +106,7 @@ export function AppearanceQuickPanel({
               title="主题与字体"
               initialFontSize={data.fontSize}
               initialCardIconSize={data.cardIconSize}
+              initialCardLabelTone={data.cardLabelTone}
               initialFontFamily={data.fontFamily}
               initialNumericFont={data.numericFont}
               initialAccentTheme={data.accentTheme}

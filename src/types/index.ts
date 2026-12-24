@@ -228,6 +228,10 @@ export const CARD_ICON_SIZE_STEP = 1;
 export const CARD_ICON_SIZE_DEFAULT = 80;
 export type CardIconSizePreference = number;
 
+/** 快捷方式名称颜色：auto 随背景明暗自适应；white 白字深描边（默认）；dark 深字浅描边 */
+export const CARD_LABEL_TONE_DEFAULT = 'white';
+export type CardLabelTonePreference = 'auto' | 'white' | 'dark';
+
 /** Widget key（单一来源：src/lib/widgets/registry.ts 的 WIDGET_REGISTRY） */
 import type { DateItemWidgetKey, WidgetKey } from '@/lib/widgets/registry';
 

@@ -34,6 +34,8 @@ export interface Preferences {
   fontSize: FontSizePreference;
   /** 快捷方式图标大小（像素，默认 80，滑杆无级调节） */
   cardIconSize?: import('@/types').CardIconSizePreference;
+  /** 快捷方式名称颜色（auto 自适应背景 / white 白字 / dark 深字） */
+  cardLabelTone?: import('@/types').CardLabelTonePreference;
   searchEngine: string;
   /** 当前壁纸 id（null 表示使用默认壁纸） */
   wallpaper: string | null;

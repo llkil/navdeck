@@ -13,6 +13,7 @@ import { normalizeAccentTheme } from '@/lib/accent-theme';
 import { normalizeAmbientBackground } from '@/lib/ambient-background';
 import { normalizeCardStyle } from '@/lib/card-style';
 import { normalizeCardIconSize } from '@/lib/card-icon-size';
+import { normalizeCardLabelTone } from '@/lib/card-label-tone';
 import { normalizeCategoryFilterMode } from '@/lib/category-filter';
 import { normalizeCustomCss } from '@/lib/custom-css';
 import { normalizeFontFamily } from '@/lib/font-family';
@@ -23,6 +24,7 @@ import { getUserPreference } from '@/lib/preferences';
 import { getWallpaperPreferences, getWallpapers } from '@/lib/wallpaper';
 import {
   CARD_ICON_SIZE_DEFAULT,
+  CARD_LABEL_TONE_DEFAULT,
   FONT_SIZE_DEFAULT,
   WALLPAPER_SCRIM_DEFAULT,
 } from '@/types';
@@ -55,6 +57,7 @@ export default async function AppearanceSettingsPage() {
     quickAccessEnabled,
     rawCustomCss,
     wallpaperScrim,
+    rawCardLabelTone,
   ] = await Promise.all([
     getWallpapers(),
     getWallpaperPreferences(),
@@ -73,6 +76,7 @@ export default async function AppearanceSettingsPage() {
     getUserPreference<boolean>('quickAccessEnabled', true),
     getUserPreference<unknown>('customCss', ''),
     getUserPreference<unknown>('wallpaperScrim', WALLPAPER_SCRIM_DEFAULT),
+    getUserPreference<unknown>('cardLabelTone', CARD_LABEL_TONE_DEFAULT),
   ]);
 
   return (
@@ -80,6 +84,7 @@ export default async function AppearanceSettingsPage() {
       <ThemeForm
         initialFontSize={normalizeFontSize(rawFontSize)}
         initialCardIconSize={normalizeCardIconSize(rawCardIconSize)}
+        initialCardLabelTone={normalizeCardLabelTone(rawCardLabelTone)}
         initialFontFamily={normalizeFontFamily(rawFontFamily)}
         initialNumericFont={normalizeNumericFont(rawNumericFont)}
         initialAccentTheme={normalizeAccentTheme(rawAccentTheme)}

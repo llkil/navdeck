@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AMBIENT_BACKGROUND_EVENT } from '@/components/layout/card-view-events';
 import { useTheme } from '@/hooks/useTheme';
+import { setCardLabelBackground } from '@/lib/card-label-tone';
 import { findWallpaper } from '@/lib/wallpaper-client';
 import {
   type AmbientBackground,
@@ -79,6 +80,24 @@ export function BackgroundLayer({
     return () => window.removeEventListener(AMBIENT_BACKGROUND_EVENT, handler);
   }, []);
 
+  // 一张图适配两种主题（light/dark 共用），只读单个 wallpaper 字段
+  const wallpaper = findWallpaper(wallpapers, preferences.wallpaper);
+  // 遮罩强度可由外观设置调节（0-80），默认 50 保持历史观感
+  const strength = Math.min(
+    WALLPAPER_SCRIM_MAX,
+    Math.max(WALLPAPER_SCRIM_MIN, scrim),
+  );
+
+  // 把当前壁纸 + 遮罩交给快捷方式名称的「自适应文字色」采样器：
+  // 名称所在位置的背景偏暗 → 白字，偏亮 → 深字
+  useEffect(() => {
+    setCardLabelBackground({
+      imageUrl: mounted ? (wallpaper?.path ?? null) : null,
+      scrimAlpha: strength / 100,
+      theme: resolved === 'dark' ? 'dark' : 'light',
+    });
+  }, [mounted, wallpaper?.path, strength, resolved]);
+
   // SSR 或首次 hydration 前不渲染：
   // - 服务端不知道客户端系统主题，渲染的壁纸一定不对
   // - 挂载后 useTheme 切换到客户端快照，resolved 正确响应系统主题
@@ -86,18 +105,10 @@ export function BackgroundLayer({
     return null;
   }
 
-  // 一张图适配两种主题（light/dark 共用），只读单个 wallpaper 字段
-  const wallpaper = findWallpaper(wallpapers, preferences.wallpaper);
-
   if (!wallpaper && ambient === 'none') {
     return null;
   }
 
-  // 遮罩强度可由外观设置调节（0-80），默认 50 保持历史观感
-  const strength = Math.min(
-    WALLPAPER_SCRIM_MAX,
-    Math.max(WALLPAPER_SCRIM_MIN, scrim),
-  );
   const overlay =
     resolved === 'dark'
       ? `linear-gradient(rgba(0,0,0,${strength / 100}), rgba(0,0,0,${strength / 100}))`

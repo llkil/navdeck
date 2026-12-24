@@ -4,11 +4,61 @@ import { ContextMenu } from '@astryxdesign/core/ContextMenu';
 import { useToast } from '@astryxdesign/core/Toast';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
 import { AppWindow, Check, Copy, Link2Off, Pencil, Trash2 } from 'lucide-react';
-import { memo, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { CardPreviewDialog } from '@/components/cards/CardPreviewDialog';
 import { StatusDot } from '@/components/cards/StatusDot';
 import { IconImage } from '@/components/icons/IconImage';
+import {
+  type CardLabelTone,
+  sampleCardLabelTone,
+  subscribeCardLabelTone,
+} from '@/lib/card-label-tone';
 import type { CardStatus, Card as CardType } from '@/types';
+
+/**
+ * 快捷方式名称「自适应文字色」：仅当根节点 data-card-label-tone="auto" 时生效。
+ * 用名称所在位置的壁纸背景亮度（含遮罩）判断白字 / 深字，
+ * 背景图加载、窗口缩放、滚动、切换颜色模式时自动重新判定。
+ */
+function useAdaptiveLabelTone() {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  const [tone, setTone] = useState<CardLabelTone | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let frame = 0;
+    const update = () => {
+      const mode = document.documentElement.dataset.cardLabelTone ?? 'white';
+      if (mode !== 'auto') {
+        setTone(null);
+        return;
+      }
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      setTone(sampleCardLabelTone(rect));
+    };
+    const schedule = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    };
+    schedule();
+    const unsubscribe = subscribeCardLabelTone(schedule);
+    window.addEventListener('resize', schedule);
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('navdeck-card-label-tone-change', schedule);
+    const observer = new ResizeObserver(schedule);
+    observer.observe(el);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      unsubscribe();
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('navdeck-card-label-tone-change', schedule);
+      observer.disconnect();
+    };
+  }, []);
+  return [ref, tone] as const;
+}
 
 /** 卡片视觉宽度，拖拽预览与网格间距计算共用 */
 export const CARD_WIDTH = 80;
@@ -280,6 +330,7 @@ function CardItemVisual({
   simple,
   interactive = true,
 }: CardItemVisualProps) {
+  const [labelRef, labelTone] = useAdaptiveLabelTone();
   // 卡片视觉主体（由 <a> / <button> / <div> 包裹）
   return (
     <>
@@ -353,6 +404,8 @@ function CardItemVisual({
       {/* 标题在卡片下方，允许 2 行截断以适配长名字（如 Audiobookshelf） */}
       {!simple && (
         <span
+          ref={labelRef}
+          data-tone={labelTone ?? undefined}
           title={card.name}
           className="card-shortcut-label card-tile-label block text-center"
         >

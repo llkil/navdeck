@@ -500,6 +500,8 @@ const PREFERENCE_VALUE_SCHEMAS: Record<string, z.ZodSchema> = {
     .int()
     .min(CARD_ICON_SIZE_MIN)
     .max(CARD_ICON_SIZE_MAX),
+  /** 快捷方式名称颜色：auto 自适应 / white 白字 / dark 深字 */
+  cardLabelTone: z.enum(['auto', 'white', 'dark']),
   /** 壁纸遮罩强度（百分比） */
   wallpaperScrim: z.number().min(WALLPAPER_SCRIM_MIN).max(WALLPAPER_SCRIM_MAX),
   searchEngine: z.string().min(1),

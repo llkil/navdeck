@@ -14,6 +14,7 @@ import { ServiceWorkerRegister } from '@/components/pwa/ServiceWorkerRegister';
 import { useTheme } from '@/hooks/useTheme';
 import { astryxZh } from '@/lib/astryx-locale-zh';
 import { cardIconScaleOf } from '@/lib/card-icon-size';
+import { normalizeCardLabelTone } from '@/lib/card-label-tone';
 import { installContextMenuAnchorFallback } from '@/lib/context-menu-anchor-fallback';
 import { installContextMenuTouchGuard } from '@/lib/context-menu-touch-guard';
 import { errorMiddleware } from '@/lib/request/middleware';
@@ -22,6 +23,7 @@ import { preferencesApi } from '@/services';
 import type {
   AccentThemePreference,
   CardIconSizePreference,
+  CardLabelTonePreference,
   FontFamilyPreference,
   FontSizePreference,
   IconStylePreference,
@@ -38,6 +40,8 @@ interface ProvidersProps {
   initialAccentTheme: AccentThemePreference;
   initialIconStyle: IconStylePreference;
   initialTheme: ThemeMode;
+  /** 快捷方式名称颜色偏好（SSR 初始值） */
+  initialCardLabelTone?: CardLabelTonePreference;
 }
 
 export function Providers({
@@ -49,6 +53,7 @@ export function Providers({
   initialAccentTheme,
   initialIconStyle,
   initialTheme,
+  initialCardLabelTone = 'white',
 }: ProvidersProps) {
   // SSR 已读取数据库偏好；hydration 首帧必须保持同一主题，避免二次切换
   const { mode, resolved, setMode } = useTheme(initialTheme);
@@ -108,6 +113,16 @@ export function Providers({
     document.documentElement.dataset.iconStyle =
       prefs?.iconStyle ?? initialIconStyle;
   }, [initialIconStyle, prefs?.iconStyle]);
+
+  // 快捷方式名称颜色：auto（随背景明暗自适应）/ white / dark，由 CSS 按根节点 data 属性切换
+  const cardLabelTone = normalizeCardLabelTone(
+    prefs?.cardLabelTone ?? initialCardLabelTone,
+  );
+  useEffect(() => {
+    document.documentElement.dataset.cardLabelTone = cardLabelTone;
+    // 通知卡片名称重新判定（切换到 auto 时需要立即采样背景亮度）
+    window.dispatchEvent(new Event('navdeck-card-label-tone-change'));
+  }, [cardLabelTone]);
 
   // 老内核浏览器（如 360 极速）不支持 CSS anchor positioning，
   // 右键菜单位置会退化；仅在不支持时安装 JS 定位降级

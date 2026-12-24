@@ -24,6 +24,8 @@ import {
   CARD_ICON_SIZE_MIN,
   CARD_ICON_SIZE_STEP,
   type CardIconSizePreference,
+  CARD_LABEL_TONE_DEFAULT,
+  type CardLabelTonePreference,
   CARD_STYLE_DEFAULT,
   type CardStyle,
   FONT_FAMILY_DEFAULT,
@@ -49,6 +51,8 @@ interface ThemeFormProps {
   initialFontSize: FontSizePreference;
   /** 快捷方式图标大小（px，SSR 初始值） */
   initialCardIconSize?: CardIconSizePreference;
+  /** 快捷方式名称颜色（SSR 初始值） */
+  initialCardLabelTone?: CardLabelTonePreference;
   /** 卡片风格（SSR 初始值） */
   initialCardStyle?: CardStyle;
   /** 界面字体风格（SSR 初始值） */
@@ -75,6 +79,15 @@ const CARD_ICON_SIZE_MARKS = [
   { value: CARD_ICON_SIZE_MAX },
 ];
 
+const CARD_LABEL_TONE_OPTIONS: {
+  value: CardLabelTonePreference;
+  label: string;
+}[] = [
+  { value: 'white', label: '白色（推荐）' },
+  { value: 'auto', label: '自适应背景' },
+  { value: 'dark', label: '深色' },
+];
+
 const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
   { value: 'light', label: '明亮' },
   { value: 'dark', label: '暗黑' },
@@ -85,6 +98,7 @@ export function ThemeForm({
   title = '外观',
   initialFontSize,
   initialCardIconSize = CARD_ICON_SIZE_DEFAULT,
+  initialCardLabelTone = CARD_LABEL_TONE_DEFAULT,
   initialCardStyle = CARD_STYLE_DEFAULT,
   initialFontFamily = FONT_FAMILY_DEFAULT,
   initialNumericFont = NUMERIC_FONT_DEFAULT,
@@ -101,6 +115,9 @@ export function ThemeForm({
   const savedFontSizeRef = useRef(initialFontSize);
   const [cardIconSize, setCardIconSize] = useState(initialCardIconSize);
   const savedCardIconSizeRef = useRef(initialCardIconSize);
+  const [cardLabelTone, setCardLabelTone] =
+    useState<CardLabelTonePreference>(initialCardLabelTone);
+  const savedCardLabelToneRef = useRef(initialCardLabelTone);
   const { mutate } = useSWRConfig();
 
   const savePreference = async (save: () => Promise<void>) => {
@@ -160,7 +177,10 @@ export function ThemeForm({
   // 快捷方式图标大小：滑杆实时预览（写根节点 CSS 变量，全站卡片即时缩放）
   const applyCardIconSize = (value: number) => {
     setCardIconSize(value);
-    document.documentElement.style.setProperty('--card-tile-size', `${value}px`);
+    document.documentElement.style.setProperty(
+      '--card-tile-size',
+      `${value}px`,
+    );
     document.documentElement.style.setProperty(
       '--card-icon-scale',
       `${cardIconScaleOf(value)}`,
@@ -188,6 +208,30 @@ export function ThemeForm({
     if (!isSaved) {
       savedCardIconSizeRef.current = previousSize;
       applyCardIconSize(previousSize);
+    }
+  };
+
+  // 快捷方式名称颜色：立即预览（写根节点 data 属性），再保存偏好
+  const applyCardLabelTone = (value: CardLabelTonePreference) => {
+    setCardLabelTone(value);
+    document.documentElement.dataset.cardLabelTone = value;
+    window.dispatchEvent(new Event('navdeck-card-label-tone-change'));
+  };
+  const handleCardLabelToneChange = async (value: CardLabelTonePreference) => {
+    if (value === savedCardLabelToneRef.current) {
+      applyCardLabelTone(value);
+      return;
+    }
+    const previous = savedCardLabelToneRef.current;
+    savedCardLabelToneRef.current = value;
+    applyCardLabelTone(value);
+    const isSaved = await savePreference(async () => {
+      await preferencesApi.update('cardLabelTone', value);
+      await mutate(preferencesApi.getKey);
+    });
+    if (!isSaved) {
+      savedCardLabelToneRef.current = previous;
+      applyCardLabelTone(previous);
     }
   };
 
@@ -269,7 +313,8 @@ export function ThemeForm({
             快捷方式图标大小
           </Text>
           <Text type="supporting" textWrap="pretty">
-            拖动滑杆无级调节首页快捷方式图标的尺寸，实时预览并自动保存；对已有分类和以后新增的项目图标统一生效。范围 {CARD_ICON_SIZE_MIN}–{CARD_ICON_SIZE_MAX}px。
+            拖动滑杆无级调节首页快捷方式图标的尺寸，实时预览并自动保存；对已有分类和以后新增的项目图标统一生效。范围{' '}
+            {CARD_ICON_SIZE_MIN}–{CARD_ICON_SIZE_MAX}px。
           </Text>
           <HStack gap={4} width="100%" align="center">
             <StackItem size="fill">
@@ -305,6 +350,37 @@ export function ThemeForm({
               />
             </StackItem>
           </HStack>
+        </VStack>
+
+        {/* 快捷方式名称颜色：默认白字 + 深色描边（明暗壁纸都清晰），也可按背景亮度自适应 */}
+        <VStack gap={2}>
+          <Text size="sm" weight="medium">
+            快捷方式名称颜色
+          </Text>
+          <Text type="supporting" textWrap="pretty">
+            白色会加一层深色描边与光晕，在亮色和暗色壁纸上都清楚；选「自适应背景」后，每个名称会按它所处位置的壁纸明暗自动切换白字或深色。点击即时保存，对所有分类和以后新增的快捷方式统一生效。
+          </Text>
+          <div
+            role="group"
+            aria-label="快捷方式名称颜色"
+            className="flex gap-1 rounded-control bg-muted/50 p-1"
+          >
+            {CARD_LABEL_TONE_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={cardLabelTone === option.value}
+                onClick={() => void handleCardLabelToneChange(option.value)}
+                className={`flex-1 rounded-control px-2 py-2 text-sm transition-colors ${
+                  cardLabelTone === option.value
+                    ? 'bg-surface font-semibold text-primary shadow-sm'
+                    : 'text-secondary hover:text-primary'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
         </VStack>
 
         <FontFamilySetting initialFont={initialFontFamily} />

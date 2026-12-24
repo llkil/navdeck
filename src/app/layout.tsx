@@ -8,10 +8,8 @@ import {
   normalizeCustomCss,
 } from '@/lib/custom-css';
 import { normalizeAccentTheme } from '@/lib/accent-theme';
-import {
-  cardIconScaleOf,
-  normalizeCardIconSize,
-} from '@/lib/card-icon-size';
+import { cardIconScaleOf, normalizeCardIconSize } from '@/lib/card-icon-size';
+import { normalizeCardLabelTone } from '@/lib/card-label-tone';
 import { normalizeFontFamily } from '@/lib/font-family';
 import { normalizeFontSize } from '@/lib/font-size';
 import { normalizeIconStyle } from '@/lib/icon-style';
@@ -77,6 +75,9 @@ export default async function RootLayout({
   const cardIconSize = normalizeCardIconSize(
     await safePreference<unknown>('cardIconSize', 80),
   );
+  const cardLabelTone = normalizeCardLabelTone(
+    await safePreference<unknown>('cardLabelTone', 'white'),
+  );
   const rawFontFamily = await safePreference<unknown>('fontFamily', 'default');
   const fontFamily = normalizeFontFamily(rawFontFamily);
   const numericFont = normalizeNumericFont(
@@ -111,18 +112,20 @@ export default async function RootLayout({
       data-numeric-font={numericFont}
       data-accent={accentTheme}
       data-icon-style={iconStyle}
-      style={{
-        colorScheme: explicitTheme,
-        backgroundColor: isDark
-          ? '#1b1b1b'
-          : explicitTheme
-            ? '#f1f1f1'
-            : undefined,
-        fontSize: `${fontSize}%`,
-        // 快捷方式图标大小（卡片边长 px）及其联动倍率，首帧即生效避免跳动
-        '--card-tile-size': `${cardIconSize}px`,
-        '--card-icon-scale': `${cardIconScaleOf(cardIconSize)}`,
-      } as React.CSSProperties}
+      style={
+        {
+          colorScheme: explicitTheme,
+          backgroundColor: isDark
+            ? '#1b1b1b'
+            : explicitTheme
+              ? '#f1f1f1'
+              : undefined,
+          fontSize: `${fontSize}%`,
+          // 快捷方式图标大小（卡片边长 px）及其联动倍率，首帧即生效避免跳动
+          '--card-tile-size': `${cardIconSize}px`,
+          '--card-icon-scale': `${cardIconScaleOf(cardIconSize)}`,
+        } as React.CSSProperties
+      }
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
@@ -161,6 +164,7 @@ export default async function RootLayout({
           initialAccentTheme={accentTheme}
           initialIconStyle={iconStyle}
           initialTheme={theme}
+          initialCardLabelTone={cardLabelTone}
         >
           {children}
         </Providers>
