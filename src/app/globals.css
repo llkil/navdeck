@@ -1657,3 +1657,48 @@ html[data-accent="ocean"] [data-astryx-theme] {
   --color-icon-accent: light-dark(#2563eb, #60a5fa);
   --color-accent-muted: #3b82f633;
 }
+
+/* === 万年历日历：周末 / 法定节假日 / 节气 / 农历节日 / 寒暑假配色 === */
+.calendar-num-weekend {
+  color: light-dark(#c64a4a, #ff9d9d);
+}
+.calendar-num-holiday {
+  color: light-dark(#cf2f2f, #ff8a8a);
+}
+.calendar-weekday-weekend {
+  color: light-dark(#c64a4a, #ff9d9d);
+}
+.calendar-label-lunar {
+  color: var(--color-tertiary);
+}
+.calendar-label-month {
+  color: var(--color-accent);
+  font-weight: 500;
+}
+.calendar-label-holiday {
+  color: light-dark(#cf2f2f, #ff8a8a);
+  font-weight: 500;
+}
+.calendar-label-festival {
+  color: light-dark(#b45309, #fdba74);
+}
+.calendar-label-jieqi {
+  color: light-dark(#0f766e, #5eead4);
+}
+.calendar-label-vacation {
+  color: light-dark(#2563eb, #7dd3fc);
+  font-weight: 500;
+}
+.calendar-label-workday {
+  color: var(--color-tertiary);
+}
+.calendar-s-compact {
+  color: var(--color-secondary);
+  font-size: 0.65rem;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+.calendar-s-event {
+  font-size: 0.6rem;
+  line-height: 1.2;
+}

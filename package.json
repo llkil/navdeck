@@ -46,6 +46,7 @@
     "dockerode": "^5.0.1",
     "dotenv": "^17.4.2",
     "lucide-react": "^1.70.0",
+    "lunar-typescript": "^1.8.8",
     "next": "^16.3.1",
     "next-auth": "^5.0.0-beta.32",
     "pinyin-pro": "^3.28.2",
