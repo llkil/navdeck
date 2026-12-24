@@ -166,7 +166,7 @@ function CardItemImpl({
         type="button"
         aria-pressed={selected}
         onClick={(e) => onToggleSelect?.(e.shiftKey)}
-        className="group flex flex-col items-center gap-1.5 w-full sm:w-[80px] cursor-pointer focus:outline-none"
+        className="card-tile group flex flex-col items-center gap-1.5 cursor-pointer focus:outline-none"
       >
         {cardVisual}
       </button>
@@ -176,7 +176,7 @@ function CardItemImpl({
   // 非交互模式：渲染 <div>，用于排序模式与拖拽预览，避免 dead link
   if (!interactive) {
     return (
-      <div className="group flex flex-col items-center gap-1.5 w-full sm:w-[80px] cursor-grab active:cursor-grabbing">
+      <div className="card-tile group flex flex-col items-center gap-1.5 cursor-grab active:cursor-grabbing">
         {cardVisual}
       </div>
     );
@@ -210,7 +210,7 @@ function CardItemImpl({
         }
         onClick?.();
       }}
-      className="group flex flex-col items-center gap-1.5 w-full sm:w-[80px] focus:outline-none"
+      className="card-tile group flex flex-col items-center gap-1.5 focus:outline-none"
     >
       {cardVisual}
     </a>
@@ -285,7 +285,7 @@ function CardItemVisual({
     <>
       <Card
         padding={0}
-        className={`widget-card relative w-full aspect-square sm:w-[80px] sm:h-[80px] overflow-hidden transition-[translate,box-shadow] duration-200 ${interactive ? 'hover:-translate-y-px hover:shadow-md active:translate-y-0' : ''} group-focus-visible:ring-2 group-focus-visible:ring-accent ${card.lucky?.missing ? 'opacity-60' : ''} ${selected ? 'ring-2 ring-accent' : ''}`}
+        className={`widget-card relative w-full aspect-square overflow-hidden transition-[translate,box-shadow] duration-200 ${interactive ? 'hover:-translate-y-px hover:shadow-md active:translate-y-0' : ''} group-focus-visible:ring-2 group-focus-visible:ring-accent ${card.lucky?.missing ? 'opacity-60' : ''} ${selected ? 'ring-2 ring-accent' : ''}`}
       >
         {/* 批量选择勾选框（左上角，与右上角状态徽章对称） */}
         {selectionMode && (
@@ -339,8 +339,8 @@ function CardItemVisual({
           </Tooltip>
         )}
 
-        {/* 图标居中 */}
-        <div className="w-full h-full flex items-center justify-center p-2 sm:p-2.5">
+        {/* 图标居中（内边距随图标大小联动） */}
+        <div className="card-tile-inner w-full h-full flex items-center justify-center">
           <IconImage
             icon={card.icon}
             name={card.name}
@@ -354,7 +354,7 @@ function CardItemVisual({
       {!simple && (
         <span
           title={card.name}
-          className="card-shortcut-label block w-full sm:w-[80px] text-center"
+          className="card-shortcut-label card-tile-label block text-center"
         >
           {card.name}
         </span>

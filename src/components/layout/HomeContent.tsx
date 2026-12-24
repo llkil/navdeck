@@ -712,7 +712,7 @@ export function HomeContent({
         {activeCard ? (
           <div
             data-card-style={cardStyle}
-            className="card-style-shell pointer-events-none w-[80px]"
+            className="card-style-shell card-tile pointer-events-none"
           >
             <CardItem
               card={activeCard}

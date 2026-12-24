@@ -5,17 +5,17 @@ import { Dialog } from '@astryxdesign/core/Dialog';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
-import { Film, RefreshCw } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ExternalLink, Film, RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import useSWR from 'swr';
 import { WIDGET_CONFIG_OPEN_EVENT } from '@/components/widgets/widget-events';
 import { DIALOG_WIDTH } from '@/lib/design-tokens';
 import {
   MEDIA_SERVER_LABELS,
-  mediaServerDisplayName,
-  normalizeMediaServerProvider,
   type MediaLibraryStats,
   type MediaServerProvider,
+  mediaServerDisplayName,
+  normalizeMediaServerProvider,
 } from '@/lib/media-library';
 import { request } from '@/lib/request/request';
 import type { WidgetSize } from '@/types';
@@ -57,6 +57,9 @@ export function MediaLibrary({
   const [configOpen, setConfigOpen] = useState(false);
   const [urlInput, setUrlInput] = useState('');
   const [apiKeyInput, setApiKeyInput] = useState('');
+  const [authMode, setAuthMode] = useState<'key' | 'login'>('key');
+  const [usernameInput, setUsernameInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
   const [providerInput, setProviderInput] =
     useState<MediaServerProvider>('jellyfin');
   const [nameInput, setNameInput] = useState('');
@@ -70,18 +73,38 @@ export function MediaLibrary({
     { refreshInterval: 5 * 60 * 1000, revalidateOnFocus: true },
   );
 
-  const fillForm = () => {
+  const fillForm = useCallback(() => {
+    const provider = normalizeMediaServerProvider(data?.config?.provider);
     setUrlInput(data?.config?.url ?? '');
-    setProviderInput(normalizeMediaServerProvider(data?.config?.provider));
+    setProviderInput(provider);
     setNameInput(data?.config?.name ?? '');
     setApiKeyInput('');
+    // MovieClaw 没有 API Key 页面，默认切到「账号密码登录」
+    setAuthMode(provider === 'movieclaw' ? 'login' : 'key');
+    setUsernameInput('');
+    setPasswordInput('');
     setFormError(null);
-  };
+  }, [data?.config]);
 
   const openConfig = () => {
     if (inEditMode) return;
     fillForm();
     setConfigOpen(true);
+  };
+
+  // 已配置时点击卡片直接打开媒体服务器网页（Jellyfin / Emby / MovieClaw）；
+  // 未配置时点击仍进入连接配置弹窗；重新配置走右键菜单「设置」
+  const webUrl = data?.configured ? (data.config?.url?.trim() ?? '') : '';
+  // 配置弹窗渲染在 Card 的 React 子树里，点击弹窗内部会冒泡到卡片；这里忽略来自弹窗的事件
+  const handleCardClick = (event?: React.MouseEvent) => {
+    if (inEditMode) return;
+    const target = event?.target as HTMLElement | null | undefined;
+    if (target?.closest?.('dialog')) return;
+    if (webUrl) {
+      window.open(webUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    openConfig();
   };
 
   useEffect(() => {
@@ -94,8 +117,7 @@ export function MediaLibrary({
     };
     window.addEventListener(WIDGET_CONFIG_OPEN_EVENT, handler);
     return () => window.removeEventListener(WIDGET_CONFIG_OPEN_EVENT, handler);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [instanceId, data?.config]);
+  }, [instanceId, fillForm]);
 
   const handleSave = async () => {
     const url = urlInput.trim();
@@ -103,7 +125,12 @@ export function MediaLibrary({
       setFormError('请填写媒体服务器地址');
       return;
     }
-    if (!apiKeyInput.trim() && !data?.config?.hasApiKey) {
+    if (authMode === 'login') {
+      if (!usernameInput.trim() || !passwordInput) {
+        setFormError('请填写登录用户名与密码');
+        return;
+      }
+    } else if (!apiKeyInput.trim() && !data?.config?.hasApiKey) {
       setFormError('请填写 API Key');
       return;
     }
@@ -117,7 +144,14 @@ export function MediaLibrary({
           url,
           provider: providerInput,
           name: nameInput.trim(),
-          ...(apiKeyInput.trim() ? { apiKey: apiKeyInput.trim() } : {}),
+          ...(authMode === 'login'
+            ? {
+                username: usernameInput.trim(),
+                password: passwordInput,
+              }
+            : apiKeyInput.trim()
+              ? { apiKey: apiKeyInput.trim() }
+              : {}),
         },
       });
       await mutate();
@@ -144,7 +178,8 @@ export function MediaLibrary({
       className="widget-surface relative h-full cursor-pointer select-none transition-colors hover:border-accent/40 active:opacity-95"
       elevation="none"
       padding={compact ? 3 : 4}
-      onClick={openConfig}
+      onClick={handleCardClick}
+      aria-label={webUrl ? `打开 ${displayName} 网页 ${webUrl}` : undefined}
     >
       <Dialog
         isOpen={configOpen}
@@ -157,12 +192,15 @@ export function MediaLibrary({
           <VStack gap={0.5}>
             <Text as="h2">连接媒体服务器</Text>
             <Text size="sm" color="secondary">
-              支持 Jellyfin / Emby / MovieClaw 等 Jellyfin 兼容服务；在服务后台创建 API
-              Key，保存时会先验证连接。
+              支持 Jellyfin / Emby / MovieClaw 等 Jellyfin 兼容服务：有 API Key
+              的直接填，没有的（如
+              MovieClaw）用控制台登录账号密码；保存时会先验证连接。
             </Text>
           </VStack>
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-secondary">服务器地址</span>
+            <span className="text-xs font-medium text-secondary">
+              服务器地址
+            </span>
             <input
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
@@ -170,27 +208,99 @@ export function MediaLibrary({
               className={INPUT_CLASS}
             />
           </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-secondary">API Key</span>
-            <input
-              type="password"
-              value={apiKeyInput}
-              onChange={(e) => setApiKeyInput(e.target.value)}
-              placeholder={
-                data?.config?.hasApiKey ? '已保存（留空不修改）' : '输入 API Key'
-              }
-              className={INPUT_CLASS}
-            />
-          </label>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-secondary">认证方式</span>
+            <div className="flex gap-1 rounded-control bg-muted/50 p-1">
+              <button
+                type="button"
+                aria-pressed={authMode === 'key'}
+                onClick={() => {
+                  setAuthMode('key');
+                  setFormError(null);
+                }}
+                className={`flex-1 rounded-control px-2 py-1.5 text-xs transition-colors ${
+                  authMode === 'key'
+                    ? 'bg-surface font-semibold text-primary shadow-sm'
+                    : 'text-secondary hover:text-primary'
+                }`}
+              >
+                API Key
+              </button>
+              <button
+                type="button"
+                aria-pressed={authMode === 'login'}
+                onClick={() => {
+                  setAuthMode('login');
+                  setFormError(null);
+                }}
+                className={`flex-1 rounded-control px-2 py-1.5 text-xs transition-colors ${
+                  authMode === 'login'
+                    ? 'bg-surface font-semibold text-primary shadow-sm'
+                    : 'text-secondary hover:text-primary'
+                }`}
+              >
+                账号密码登录
+              </button>
+            </div>
+          </div>
+          {authMode === 'key' ? (
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-secondary">
+                API Key
+              </span>
+              <input
+                type="password"
+                value={apiKeyInput}
+                onChange={(e) => setApiKeyInput(e.target.value)}
+                placeholder={
+                  data?.config?.hasApiKey
+                    ? '已保存（留空不修改）'
+                    : '输入 API Key'
+                }
+                className={INPUT_CLASS}
+              />
+            </label>
+          ) : (
+            <>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-secondary">
+                  用户名
+                </span>
+                <input
+                  value={usernameInput}
+                  onChange={(e) => setUsernameInput(e.target.value)}
+                  autoComplete="off"
+                  placeholder="MovieClaw 控制台的登录账号"
+                  className={INPUT_CLASS}
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-secondary">密码</span>
+                <input
+                  type="password"
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  autoComplete="new-password"
+                  placeholder="MovieClaw 控制台的登录密码"
+                  className={INPUT_CLASS}
+                />
+                <span className="text-[11px] text-tertiary">
+                  MovieClaw 没有 API Key 页面：保存时用具名设备登录
+                  /Users/AuthenticateByName
+                  换取访问令牌并验证连接，密码不会保存，只保留令牌。
+                </span>
+              </label>
+            </>
+          )}
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-medium text-secondary">服务类型</span>
             <select
               value={providerInput}
-              onChange={(e) =>
-                setProviderInput(
-                  normalizeMediaServerProvider(e.target.value),
-                )
-              }
+              onChange={(e) => {
+                const next = normalizeMediaServerProvider(e.target.value);
+                setProviderInput(next);
+                if (next === 'movieclaw') setAuthMode('login');
+              }}
               className={INPUT_CLASS}
             >
               {PROVIDER_OPTIONS.map((option) => (
@@ -247,6 +357,13 @@ export function MediaLibrary({
             <span className="truncate text-xs font-semibold text-secondary">
               {displayName}
             </span>
+            {webUrl && (
+              <ExternalLink
+                size={11}
+                className="flex-none text-tertiary"
+                aria-hidden
+              />
+            )}
           </div>
           <button
             type="button"
@@ -267,6 +384,7 @@ export function MediaLibrary({
         ) : !data?.configured ? (
           <span className="text-xs text-tertiary">
             点击卡片配置媒体服务器（Jellyfin / Emby / MovieClaw）地址与 API Key
+            或登录账号
           </span>
         ) : media ? (
           <div className="flex min-h-0 flex-1 flex-col justify-between gap-1">

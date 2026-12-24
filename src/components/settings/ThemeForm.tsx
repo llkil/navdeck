@@ -13,11 +13,17 @@ import { FontFamilySetting } from '@/components/settings/FontFamilySetting';
 import { NumericFontSetting } from '@/components/settings/NumericFontSetting';
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { useTheme } from '@/hooks/useTheme';
+import { cardIconScaleOf } from '@/lib/card-icon-size';
 import { ApiError } from '@/lib/request/ApiError';
 import { preferencesApi } from '@/services';
 import {
   ACCENT_THEME_DEFAULT,
   type AccentThemePreference,
+  CARD_ICON_SIZE_DEFAULT,
+  CARD_ICON_SIZE_MAX,
+  CARD_ICON_SIZE_MIN,
+  CARD_ICON_SIZE_STEP,
+  type CardIconSizePreference,
   CARD_STYLE_DEFAULT,
   type CardStyle,
   FONT_FAMILY_DEFAULT,
@@ -41,6 +47,8 @@ interface ThemeFormProps {
   /** 分区标题（默认「外观」；快捷面板内传入别的标题避免与面板头重复） */
   title?: string;
   initialFontSize: FontSizePreference;
+  /** 快捷方式图标大小（px，SSR 初始值） */
+  initialCardIconSize?: CardIconSizePreference;
   /** 卡片风格（SSR 初始值） */
   initialCardStyle?: CardStyle;
   /** 界面字体风格（SSR 初始值） */
@@ -60,6 +68,13 @@ const FONT_SIZE_MARKS = [
   { value: FONT_SIZE_MAX },
 ];
 
+const CARD_ICON_SIZE_MARKS = [
+  { value: CARD_ICON_SIZE_MIN },
+  { value: CARD_ICON_SIZE_DEFAULT },
+  { value: 100 },
+  { value: CARD_ICON_SIZE_MAX },
+];
+
 const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
   { value: 'light', label: '明亮' },
   { value: 'dark', label: '暗黑' },
@@ -69,6 +84,7 @@ const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
 export function ThemeForm({
   title = '外观',
   initialFontSize,
+  initialCardIconSize = CARD_ICON_SIZE_DEFAULT,
   initialCardStyle = CARD_STYLE_DEFAULT,
   initialFontFamily = FONT_FAMILY_DEFAULT,
   initialNumericFont = NUMERIC_FONT_DEFAULT,
@@ -83,6 +99,8 @@ export function ThemeForm({
   } | null>(null);
   const [fontSize, setFontSize] = useState(initialFontSize);
   const savedFontSizeRef = useRef(initialFontSize);
+  const [cardIconSize, setCardIconSize] = useState(initialCardIconSize);
+  const savedCardIconSizeRef = useRef(initialCardIconSize);
   const { mutate } = useSWRConfig();
 
   const savePreference = async (save: () => Promise<void>) => {
@@ -139,10 +157,44 @@ export function ThemeForm({
     }
   };
 
+  // 快捷方式图标大小：滑杆实时预览（写根节点 CSS 变量，全站卡片即时缩放）
+  const applyCardIconSize = (value: number) => {
+    setCardIconSize(value);
+    document.documentElement.style.setProperty('--card-tile-size', `${value}px`);
+    document.documentElement.style.setProperty(
+      '--card-icon-scale',
+      `${cardIconScaleOf(value)}`,
+    );
+  };
+
+  const handleCardIconSizePreview = (value: number | [number, number]) => {
+    if (typeof value === 'number') applyCardIconSize(value);
+  };
+
+  const handleCardIconSizeCommit = async (value: number) => {
+    const previousSize = savedCardIconSizeRef.current;
+    if (value === previousSize) {
+      applyCardIconSize(value);
+      return;
+    }
+
+    savedCardIconSizeRef.current = value;
+    applyCardIconSize(value);
+    const isSaved = await savePreference(async () => {
+      await preferencesApi.update('cardIconSize', value);
+      await mutate(preferencesApi.getKey);
+    });
+
+    if (!isSaved) {
+      savedCardIconSizeRef.current = previousSize;
+      applyCardIconSize(previousSize);
+    }
+  };
+
   return (
     <SettingsSection
       title={title}
-      description="选择主题模式、界面字体、字号与卡片显示方式"
+      description="选择主题模式、界面字体、字号、快捷方式图标大小与卡片显示方式"
     >
       <VStack gap={5}>
         {/* 主题模式：视觉化预览瓦片 */}
@@ -202,6 +254,50 @@ export function ThemeForm({
                 max={FONT_SIZE_MAX}
                 step={FONT_SIZE_STEP}
                 units="%"
+                isIntegerOnly
+                isWheelEnabled={false}
+                size="md"
+                width={112}
+              />
+            </StackItem>
+          </HStack>
+        </VStack>
+
+        {/* 快捷方式图标大小：无级调节（1px 步进），对所有分类与以后新增的卡片统一生效 */}
+        <VStack gap={2}>
+          <Text size="sm" weight="medium">
+            快捷方式图标大小
+          </Text>
+          <Text type="supporting" textWrap="pretty">
+            拖动滑杆无级调节首页快捷方式图标的尺寸，实时预览并自动保存；对已有分类和以后新增的项目图标统一生效。范围 {CARD_ICON_SIZE_MIN}–{CARD_ICON_SIZE_MAX}px。
+          </Text>
+          <HStack gap={4} width="100%" align="center">
+            <StackItem size="fill">
+              <Slider
+                label="快捷方式图标大小"
+                isLabelHidden
+                value={cardIconSize}
+                onChange={handleCardIconSizePreview}
+                onChangeEnd={handleCardIconSizeCommit}
+                min={CARD_ICON_SIZE_MIN}
+                max={CARD_ICON_SIZE_MAX}
+                step={CARD_ICON_SIZE_STEP}
+                marks={CARD_ICON_SIZE_MARKS}
+                formatValue={(value) => `${value}px`}
+                valueDisplay="none"
+                width="100%"
+              />
+            </StackItem>
+            <StackItem size="static">
+              <NumberInput
+                label="快捷方式图标大小（像素）"
+                isLabelHidden
+                value={cardIconSize}
+                onChange={handleCardIconSizeCommit}
+                min={CARD_ICON_SIZE_MIN}
+                max={CARD_ICON_SIZE_MAX}
+                step={CARD_ICON_SIZE_STEP}
+                units="px"
                 isIntegerOnly
                 isWheelEnabled={false}
                 size="md"

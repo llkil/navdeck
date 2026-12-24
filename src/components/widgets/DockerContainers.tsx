@@ -4,7 +4,7 @@ import { Card } from '@astryxdesign/core/Card';
 import { Text } from '@astryxdesign/core/Text';
 import { useToast } from '@astryxdesign/core/Toast';
 import { VStack } from '@astryxdesign/core/VStack';
-import { Play, RotateCw, Square } from 'lucide-react';
+import { ExternalLink, Play, RotateCw, Square } from 'lucide-react';
 import { useState } from 'react';
 import { ApiError } from '@/lib/request/ApiError';
 import type { DockerStats, WidgetSize } from '@/types';
@@ -27,7 +27,8 @@ function stateLabel(state: string): string {
 
 function stateColor(state: string): string {
   if (state === 'running') return 'var(--color-success)';
-  if (state === 'paused' || state === 'restarting') return 'var(--color-warning)';
+  if (state === 'paused' || state === 'restarting')
+    return 'var(--color-warning)';
   return 'var(--color-error)';
 }
 
@@ -40,12 +41,16 @@ export function DockerContainers({
   const { available, status } = stats;
   const containers = status.containers ?? [];
   const compact = size === 'S';
-  const maxItems = size === 'S' ? 0 : size === 'L' ? 8 : 4;
-  const visible = containers.slice(0, maxItems);
+  // 不截断列表：容器多时卡片内可滚动，确保每个容器（如 qbittorrent）都能点到打开网页
+  const visible = compact ? [] : containers;
   const showToast = useToast();
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const handleAction = async (id: string, action: DockerAction, name: string) => {
+  const handleAction = async (
+    id: string,
+    action: DockerAction,
+    name: string,
+  ) => {
     if (!onAction || busyId) return;
     setBusyId(id);
     try {
@@ -65,7 +70,11 @@ export function DockerContainers({
   };
 
   return (
-    <Card className="widget-surface h-full" elevation="none" padding={compact ? 3 : 4}>
+    <Card
+      className="widget-surface h-full"
+      elevation="none"
+      padding={compact ? 3 : 4}
+    >
       <VStack gap={compact ? 1.5 : 2} className="h-full min-w-0">
         <div className="flex items-center justify-between gap-2">
           <span className="widget-kicker">Docker 容器</span>
@@ -92,7 +101,7 @@ export function DockerContainers({
             <span className="nas-widget-hero-total">/{status.total}</span>
           </div>
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden">
+          <div className="hover-scrollbar -mr-1 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pr-1">
             {visible.map((c) => {
               const running = c.state === 'running';
               const busy = busyId === c.id;
@@ -100,15 +109,39 @@ export function DockerContainers({
                 <div
                   key={c.id}
                   className="group flex min-w-0 items-center justify-between gap-2"
-                  title={c.status}
+                  title={c.webUrl ? `点击打开 ${c.webUrl}` : c.status}
                 >
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    <span
-                      className="inline-block h-1.5 w-1.5 flex-none rounded-full"
-                      style={{ backgroundColor: stateColor(c.state) }}
-                    />
-                    <span className="truncate text-xs text-primary">{c.name}</span>
-                  </div>
+                  {c.webUrl ? (
+                    <a
+                      href={c.webUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`打开 ${c.name} 网页`}
+                      className="widget-no-drag flex min-w-0 flex-1 items-center gap-1.5 rounded-md text-primary transition-colors hover:text-accent"
+                    >
+                      <span
+                        className="inline-block h-1.5 w-1.5 flex-none rounded-full"
+                        style={{ backgroundColor: stateColor(c.state) }}
+                      />
+                      <span className="truncate text-xs text-primary">
+                        {c.name}
+                      </span>
+                      <ExternalLink
+                        size={10}
+                        className="flex-none text-tertiary opacity-70 transition-opacity group-hover:opacity-100 group-hover:text-accent"
+                      />
+                    </a>
+                  ) : (
+                    <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                      <span
+                        className="inline-block h-1.5 w-1.5 flex-none rounded-full"
+                        style={{ backgroundColor: stateColor(c.state) }}
+                      />
+                      <span className="truncate text-xs text-primary">
+                        {c.name}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex shrink-0 items-center gap-1">
                     {onAction && (
                       <div className="flex items-center gap-0.5 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100">
@@ -153,7 +186,10 @@ export function DockerContainers({
                             }
                             className="widget-no-drag inline-flex h-5 w-5 items-center justify-center rounded-md text-secondary transition-colors hover:bg-success/10 hover:text-success disabled:opacity-40"
                           >
-                            <Play size={11} className={busy ? 'animate-pulse' : ''} />
+                            <Play
+                              size={11}
+                              className={busy ? 'animate-pulse' : ''}
+                            />
                           </button>
                         )}
                       </div>
@@ -165,14 +201,11 @@ export function DockerContainers({
                 </div>
               );
             })}
-            {containers.length > visible.length && (
-              <span className="nas-widget-legend">
-                另有 {containers.length - visible.length} 个容器
-              </span>
-            )}
             {onAction && (
               <span className="mt-auto text-[10px] text-tertiary/80">
-                悬停容器可启动 / 停止 / 重启
+                {visible.some((c) => c.webUrl)
+                  ? '点击容器名打开网页 · 悬停可启停 / 重启'
+                  : '悬停容器可启动 / 停止 / 重启'}
               </span>
             )}
           </div>

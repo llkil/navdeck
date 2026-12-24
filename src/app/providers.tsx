@@ -13,6 +13,7 @@ import useSWR, { SWRConfig } from 'swr';
 import { ServiceWorkerRegister } from '@/components/pwa/ServiceWorkerRegister';
 import { useTheme } from '@/hooks/useTheme';
 import { astryxZh } from '@/lib/astryx-locale-zh';
+import { cardIconScaleOf } from '@/lib/card-icon-size';
 import { installContextMenuAnchorFallback } from '@/lib/context-menu-anchor-fallback';
 import { installContextMenuTouchGuard } from '@/lib/context-menu-touch-guard';
 import { errorMiddleware } from '@/lib/request/middleware';
@@ -20,6 +21,7 @@ import { swrFetcher } from '@/lib/request/request';
 import { preferencesApi } from '@/services';
 import type {
   AccentThemePreference,
+  CardIconSizePreference,
   FontFamilyPreference,
   FontSizePreference,
   IconStylePreference,
@@ -30,6 +32,7 @@ import type {
 interface ProvidersProps {
   children: React.ReactNode;
   initialFontSize: FontSizePreference;
+  initialCardIconSize: CardIconSizePreference;
   initialFontFamily: FontFamilyPreference;
   initialNumericFont: NumericFontPreference;
   initialAccentTheme: AccentThemePreference;
@@ -40,6 +43,7 @@ interface ProvidersProps {
 export function Providers({
   children,
   initialFontSize,
+  initialCardIconSize,
   initialFontFamily,
   initialNumericFont,
   initialAccentTheme,
@@ -71,6 +75,16 @@ export function Providers({
   useEffect(() => {
     document.documentElement.style.fontSize = `${prefs?.fontSize ?? initialFontSize}%`;
   }, [initialFontSize, prefs?.fontSize]);
+
+  // 快捷方式图标大小：以 DB 偏好为准同步 CSS 变量（卡片边长 + 联动倍率）
+  useEffect(() => {
+    const size = prefs?.cardIconSize ?? initialCardIconSize;
+    document.documentElement.style.setProperty('--card-tile-size', `${size}px`);
+    document.documentElement.style.setProperty(
+      '--card-icon-scale',
+      `${cardIconScaleOf(size)}`,
+    );
+  }, [initialCardIconSize, prefs?.cardIconSize]);
 
   // 字体风格以 DB 偏好为准同步到根节点，切换设备或恢复备份后也能自动生效
   useEffect(() => {

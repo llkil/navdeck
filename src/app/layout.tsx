@@ -8,6 +8,10 @@ import {
   normalizeCustomCss,
 } from '@/lib/custom-css';
 import { normalizeAccentTheme } from '@/lib/accent-theme';
+import {
+  cardIconScaleOf,
+  normalizeCardIconSize,
+} from '@/lib/card-icon-size';
 import { normalizeFontFamily } from '@/lib/font-family';
 import { normalizeFontSize } from '@/lib/font-size';
 import { normalizeIconStyle } from '@/lib/icon-style';
@@ -70,6 +74,9 @@ export default async function RootLayout({
       : 'system';
   const rawFontSize = await safePreference<unknown>('fontSize', 100);
   const fontSize = normalizeFontSize(rawFontSize);
+  const cardIconSize = normalizeCardIconSize(
+    await safePreference<unknown>('cardIconSize', 80),
+  );
   const rawFontFamily = await safePreference<unknown>('fontFamily', 'default');
   const fontFamily = normalizeFontFamily(rawFontFamily);
   const numericFont = normalizeNumericFont(
@@ -112,7 +119,10 @@ export default async function RootLayout({
             ? '#f1f1f1'
             : undefined,
         fontSize: `${fontSize}%`,
-      }}
+        // 快捷方式图标大小（卡片边长 px）及其联动倍率，首帧即生效避免跳动
+        '--card-tile-size': `${cardIconSize}px`,
+        '--card-icon-scale': `${cardIconScaleOf(cardIconSize)}`,
+      } as React.CSSProperties}
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
@@ -145,6 +155,7 @@ export default async function RootLayout({
       >
         <Providers
           initialFontSize={fontSize}
+          initialCardIconSize={cardIconSize}
           initialFontFamily={fontFamily}
           initialNumericFont={numericFont}
           initialAccentTheme={accentTheme}

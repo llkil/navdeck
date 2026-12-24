@@ -2,6 +2,7 @@ import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { normalizeAccentTheme } from '@/lib/accent-theme';
 import { normalizeAmbientBackground } from '@/lib/ambient-background';
+import { normalizeCardIconSize } from '@/lib/card-icon-size';
 import { validateBody, withAuth } from '@/lib/api';
 import { DEFAULT_BRAND_CONFIG, getBrandConfig } from '@/lib/brand';
 import { normalizeCustomCss } from '@/lib/custom-css';
@@ -17,6 +18,7 @@ import {
 import { normalizeWorkspaces } from '@/lib/workspaces';
 import type { CardStyle, CategoryFilterMode, NetworkMode } from '@/types';
 import {
+  CARD_ICON_SIZE_DEFAULT,
   CARD_STYLE_DEFAULT,
   CATEGORY_FILTER_MODE_DEFAULT,
   FONT_SIZE_DEFAULT,
@@ -36,6 +38,7 @@ export const GET = withAuth(async () => {
     networkMode,
     theme,
     rawFontSize,
+    rawCardIconSize,
     searchEngine,
     brand,
     cardSimpleMode,
@@ -59,6 +62,7 @@ export const GET = withAuth(async () => {
     getUserPreference<NetworkMode>('networkMode', 'auto'),
     getUserPreference<'light' | 'dark' | 'system'>('theme', 'system'),
     getUserPreference<unknown>('fontSize', FONT_SIZE_DEFAULT),
+    getUserPreference<unknown>('cardIconSize', CARD_ICON_SIZE_DEFAULT),
     getUserPreference<string>('searchEngine', 'google'),
     getBrandConfig(),
     getUserPreference<boolean>('cardSimpleMode', false),
@@ -90,6 +94,7 @@ export const GET = withAuth(async () => {
     networkMode,
     theme,
     fontSize: normalizeFontSize(rawFontSize),
+    cardIconSize: normalizeCardIconSize(rawCardIconSize),
     searchEngine,
     brand: brand ?? DEFAULT_BRAND_CONFIG,
     cardSimpleMode,

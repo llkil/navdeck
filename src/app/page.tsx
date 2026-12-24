@@ -19,6 +19,7 @@ import { normalizeCategoryFilterMode } from '@/lib/category-filter';
 import { prisma } from '@/lib/db';
 import { normalizeFontFamily } from '@/lib/font-family';
 import { normalizeFontSize } from '@/lib/font-size';
+import { normalizeCardIconSize } from '@/lib/card-icon-size';
 import { normalizeIconStyle } from '@/lib/icon-style';
 import { normalizeNumericFont } from '@/lib/numeric-font';
 import { resolveAutoNetworkMode } from '@/lib/network-mode';
@@ -28,6 +29,7 @@ import { isUsingDefaultPassword } from '@/lib/security';
 import { getWallpaperPreferences, getWallpapers } from '@/lib/wallpaper';
 import { normalizeWorkspaces } from '@/lib/workspaces';
 import {
+  CARD_ICON_SIZE_DEFAULT,
   type Card,
   type CardLuckyState,
   type Category,
@@ -80,6 +82,7 @@ export default async function HomePage() {
     usingDefaultPassword,
     wallpaperScrim,
     rawFontSize,
+    rawCardIconSize,
     requestHeaders,
   ] = await Promise.all([
     // 取所有分类（含卡片），按 order 排序
@@ -136,6 +139,8 @@ export default async function HomePage() {
     getUserPreference<unknown>('wallpaperScrim', WALLPAPER_SCRIM_DEFAULT),
     // 字体大小（外观快捷面板初始值）
     getUserPreference<unknown>('fontSize', FONT_SIZE_DEFAULT),
+    // 快捷方式图标大小（外观快捷面板初始值）
+    getUserPreference<unknown>('cardIconSize', CARD_ICON_SIZE_DEFAULT),
     // 读取当前请求的 Host，用于自动网络模式判断内外网
     headers(),
   ]);
@@ -225,6 +230,7 @@ export default async function HomePage() {
               wallpaperPreferences,
               wallpaperScrim: wallpaperScrimValue,
               fontSize: normalizeFontSize(rawFontSize),
+              cardIconSize: normalizeCardIconSize(rawCardIconSize),
               fontFamily: normalizedFontFamily,
               numericFont: normalizedNumericFont,
               accentTheme: normalizedAccentTheme,

@@ -1924,9 +1924,42 @@ html[data-accent="ocean"] [data-astryx-theme] {
   font-variant-numeric: tabular-nums;
 }
 
-/* 快捷方式名称：12px medium 偏小费眼，统一用 rem 字号（跟随外观字号设置） */
+/* === 快捷方式图标大小（外观设置可无级调节）===
+ * 根节点 --card-tile-size 控制卡片边长（默认 80px，56–128px），
+ * --card-icon-scale 为相对 80px 的倍率，供标题字号等联动缩放。
+ * 窄屏（<640px）卡片仍按网格自适应铺满，不受该变量影响。
+ */
+:root {
+  --card-tile-size: 80px;
+  --card-icon-scale: 1;
+}
+
+.card-tile {
+  width: 100%;
+}
+
+.card-tile-inner {
+  padding: 0.5rem;
+}
+
+.card-tile-label {
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .card-tile,
+  .card-tile-label {
+    width: var(--card-tile-size, 80px);
+  }
+
+  .card-tile-inner {
+    padding: calc(var(--card-tile-size, 80px) * 0.125);
+  }
+}
+
+/* 快捷方式名称：统一用 rem 字号（跟随外观字号设置），并随图标大小联动缩放 */
 .card-shortcut-label {
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--card-icon-scale, 1));
   font-weight: 600;
   line-height: 1.375;
   overflow-wrap: anywhere;
@@ -1935,7 +1968,7 @@ html[data-accent="ocean"] [data-astryx-theme] {
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
-  min-height: 2.4rem;
+  min-height: calc(2.4rem * var(--card-icon-scale, 1));
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.18));
 }
 

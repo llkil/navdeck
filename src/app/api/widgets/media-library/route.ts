@@ -2,9 +2,10 @@ import { NextResponse } from 'next/server';
 import { validateBody, withAuth } from '@/lib/api';
 import { prisma } from '@/lib/db';
 import {
+  authenticateMediaServer,
   fetchMediaLibrary,
-  normalizeMediaServerProvider,
   type MediaLibraryConfig,
+  normalizeMediaServerProvider,
 } from '@/lib/media-library';
 import { getUserPreference, setUserPreference } from '@/lib/preferences';
 import { mediaLibraryWidgetConfigSchema } from '@/lib/validation';
@@ -72,7 +73,8 @@ export const PUT = withAuth(async (_session, req) => {
   const body = await req.json();
   const parsed = validateBody(mediaLibraryWidgetConfigSchema, body);
   if (!parsed.ok) return parsed.response;
-  const { instanceId, url, apiKey, provider, name } = parsed.data;
+  const { instanceId, url, apiKey, provider, name, username, password } =
+    parsed.data;
 
   const instance = await prisma.widgetInstance.findUnique({
     where: { id: instanceId },
@@ -86,10 +88,25 @@ export const PUT = withAuth(async (_session, req) => {
     configKey(instanceId),
     null,
   );
-  const effectiveKey = (apiKey ?? '').trim() || existing?.apiKey || '';
+  let effectiveKey = (apiKey ?? '').trim() || existing?.apiKey || '';
+  // 没有 API Key 页面时（MovieClaw 等），用账号密码登录换取访问令牌
+  const loginUser = (username ?? '').trim();
+  if (loginUser && password) {
+    try {
+      effectiveKey = await authenticateMediaServer(url, loginUser, password);
+    } catch (error) {
+      return NextResponse.json(
+        { error: error instanceof Error ? error.message : '登录验证失败' },
+        { status: 400 },
+      );
+    }
+  }
   if (!effectiveKey) {
     return NextResponse.json(
-      { error: '请填写 API Key', fieldErrors: { apiKey: ['请填写 API Key'] } },
+      {
+        error: '请填写 API Key，或填写账号密码登录换取访问令牌',
+        fieldErrors: { apiKey: ['请填写 API Key 或账号密码'] },
+      },
       { status: 400 },
     );
   }

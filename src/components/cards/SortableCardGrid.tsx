@@ -5,7 +5,7 @@ import { rectSortingStrategy, SortableContext } from '@dnd-kit/sortable';
 import { useEffect, useRef } from 'react';
 import { categoryDroppableId } from '@/lib/category-droppable';
 import type { Card, CardStatus, NetworkMode } from '@/types';
-import { CARD_WIDTH, CardItem } from './CardItem';
+import { CardItem } from '@/components/cards/CardItem';
 import { getCardUrl } from './card-url';
 import { SortableCardItem } from './SortableCardItem';
 
@@ -131,8 +131,9 @@ export function SortableCardGrid({
   const showEmptyDropPreview =
     cards.length === 0 && activeCard !== null && insertIndex === 0;
 
-  // marginLeft/marginRight 的值：等于卡片宽度，gap 由 flex gap-5 提供
-  const PREVIEW_MARGIN = `${CARD_WIDTH}px`;
+  // marginLeft/marginRight 的值：等于卡片宽度（跟随外观设置的图标大小变量），gap 由 flex gap-5 提供
+  const PREVIEW_MARGIN = 'var(--card-tile-size, 80px)';
+  const PREVIEW_OFFSET = 'calc(-1 * var(--card-tile-size, 80px))';
 
   return (
     <SortableContext
@@ -192,7 +193,7 @@ export function SortableCardGrid({
               {showPreviewBefore && activeCard && (
                 <div
                   className="absolute top-0"
-                  style={{ left: `-${CARD_WIDTH}px` }}
+                  style={{ left: PREVIEW_OFFSET }}
                 >
                   <GhostCard card={activeCard} />
                 </div>
@@ -200,7 +201,7 @@ export function SortableCardGrid({
               {showPreviewAfter && activeCard && (
                 <div
                   className="absolute top-0"
-                  style={{ right: `-${CARD_WIDTH}px` }}
+                  style={{ right: PREVIEW_OFFSET }}
                 >
                   <GhostCard card={activeCard} />
                 </div>
@@ -257,7 +258,7 @@ function computeInsertIndex(opts: {
  */
 function GhostCard({ card }: { card: Card }) {
   return (
-    <div className="w-[80px] opacity-30 pointer-events-none">
+    <div className="card-tile opacity-30 pointer-events-none">
       <CardItem card={card} interactive={false} />
     </div>
   );

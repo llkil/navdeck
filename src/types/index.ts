@@ -221,6 +221,13 @@ export const FONT_SIZE_LEGACY_SCALES: Record<string, number> = {
 };
 export type FontSizePreference = number;
 
+/** 快捷方式图标（卡片）尺寸范围（像素，滑杆无级调节：默认 80，1px 步进） */
+export const CARD_ICON_SIZE_MIN = 56;
+export const CARD_ICON_SIZE_MAX = 128;
+export const CARD_ICON_SIZE_STEP = 1;
+export const CARD_ICON_SIZE_DEFAULT = 80;
+export type CardIconSizePreference = number;
+
 /** Widget key（单一来源：src/lib/widgets/registry.ts 的 WIDGET_REGISTRY） */
 import type { DateItemWidgetKey, WidgetKey } from '@/lib/widgets/registry';
 
@@ -263,6 +270,8 @@ export interface DockerContainerInfo {
   state: string;
   status: string;
   image: string;
+  /** 容器 Web 入口（由已发布端口 + 当前访问主机名推导；无可用端口时为 null） */
+  webUrl?: string | null;
 }
 
 /** Docker 容器状态聚合（NasStatus / Docker 容器列表 widget 数据） */
@@ -367,6 +376,8 @@ export interface QbittorrentStats {
   available: boolean;
   /** available=false 时的原因（未配置 / 连接失败），widget 直接展示 */
   error: string | null;
+  /** qB WebUI 地址（点击卡片直接在新标签页打开；未配置时为 null） */
+  url?: string | null;
   summary: QbittorrentSummary;
   /** 全生命周期累计统计（空闲状态下的填充内容） */
   lifetime: QbLifetimeStats;

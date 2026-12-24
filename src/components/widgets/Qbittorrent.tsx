@@ -2,7 +2,7 @@ import { Card } from '@astryxdesign/core/Card';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink } from 'lucide-react';
 import { QB_RECONFIGURE_OPEN_EVENT } from '@/components/widgets/widget-events';
 import type { QbittorrentStats, WidgetSize } from '@/types';
 
@@ -74,8 +74,15 @@ export function Qbittorrent({
       ? (lifetime.uploaded / lifetime.downloaded).toFixed(2)
       : '—';
 
+  const webUrl = stats.url ?? null;
+
+  // 点击卡片：已配置时直接在新标签页打开 qBittorrent 网页；未配置时回退到连接配置弹窗
   const handleCardClick = () => {
     if (inEditMode) return;
+    if (webUrl) {
+      window.open(webUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
     if (onReconfigure) {
       onReconfigure();
     } else {
@@ -91,7 +98,12 @@ export function Qbittorrent({
 
   const header = (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <span className="widget-kicker">qBittorrent</span>
+      <span className="widget-kicker inline-flex items-center gap-1">
+        qBittorrent
+        {webUrl && (
+          <ExternalLink size={11} className="text-tertiary" aria-hidden />
+        )}
+      </span>
       {available && size !== 'S' && (
         <span className="nas-widget-legend nas-widget-legend-wrap">
           做种 {summary.seeding} · 下载中 {summary.downloading} · 暂停{' '}
@@ -207,6 +219,7 @@ export function Qbittorrent({
       elevation="none"
       padding={padding}
       onClick={handleCardClick}
+      aria-label={webUrl ? `打开 qBittorrent 网页 ${webUrl}` : undefined}
     >
       {renderContent()}
     </Card>

@@ -22,11 +22,12 @@ const EMPTY_SUMMARY = {
 
 const EMPTY_LIFETIME = { uploaded: 0, downloaded: 0, total: 0 };
 
-/** 不可用响应：widget 直接展示 error 原因 */
-function unavailable(error: string) {
+/** 不可用响应：widget 直接展示 error 原因；url 仍返回，方便点击卡片直接打开 WebUI */
+function unavailable(error: string, url?: string | null) {
   const body: QbittorrentStats = {
     available: false,
     error,
+    url: url || null,
     summary: EMPTY_SUMMARY,
     freeSpace: null,
     lifetime: EMPTY_LIFETIME,
@@ -49,10 +50,15 @@ export const GET = withAuth(async (_session, req) => {
     return unavailable('未配置，请右键 widget 填写连接信息');
   }
   try {
-    return NextResponse.json(await fetchQbittorrentStats(config, force), {
-      headers: NO_STORE_HEADERS,
-    });
+    const stats = await fetchQbittorrentStats(config, force);
+    return NextResponse.json(
+      { ...stats, url: config.url },
+      { headers: NO_STORE_HEADERS },
+    );
   } catch (e) {
-    return unavailable(e instanceof Error ? e.message : 'qBittorrent 不可用');
+    return unavailable(
+      e instanceof Error ? e.message : 'qBittorrent 不可用',
+      config.url,
+    );
   }
 });

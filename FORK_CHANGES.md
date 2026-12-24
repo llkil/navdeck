@@ -145,3 +145,10 @@
 36. **媒体库支持 MovieClaw 与自定义名称**：服务类型新增 MovieClaw 与「其他（Jellyfin 兼容服务）」，共用 Jellyfin `/Items/Counts` 接口；新增可选「显示名称」，卡片标题可显示为任意名称（留空用服务默认名）。API 与类型同步扩展 `provider: jellyfin | emby | movieclaw | custom`、`name`。
 37. **新增 4 个挂件**：存储空间（磁盘占用）、内存占用、网速（实时下行 / 上行）、主机信息（主机名 / 平台 / 运行时长 / 负载），均 S/M/L 自适应，已加入「添加 Widget」列表（共 18 种）；`WidgetGrid` 按需为这些挂件轮询系统指标。
 38. **系统监控数值格式化抽公共模块**：`system-format.ts` 统一 formatBytes / formatRate / formatUptime / systemTone，SystemMonitor 与合并后的 NAS 状态卡共用。
+
+## v8.9 Docker 挂件点击开网页 / 快捷方式图标无级调节
+39. **Docker 相关挂件点击直接打开容器网页**：新增 `resolveContainerWebUrl(ports, host)`（`lib/docker.ts`），从容器端口映射里按 Web 端口优先级（80/443/8080/8096/8097/9000/…）挑出最优访问地址，排除 127.0.0.1 回环与 UDP 端口；Docker 容器列表接口（`/api/widgets/docker`）改用带请求上下文的 `withAuth`，按访问 NavDeck 时用的主机名拼出 `webUrl`（如 `http://192.168.50.129:9008`）。`DockerContainers` 的容器名 + 外链图标改为可点链接，新标签页打开容器页面；`Qbittorrent` 与 `MediaLibrary` 已配置时点击卡片也直接打开对应网页（未配置仍然进入配置弹窗），卡片标题旁加外链图标。Docker 容器列表不再截断为 4/8 条，改为卡片内可滚动（`hover-scrollbar`），57 个容器都能点到。
+40. **快捷方式图标大小无级调节**：新增偏好 `cardIconSize`（56–128px，步进 1，默认 80），在「设置 → 外观」与头像菜单「外观」快捷面板的字体大小滑杆下方新增「快捷方式图标大小」滑杆 + 数字输入，拖动实时预览并自动保存；根节点写入 `--card-tile-size` / `--card-icon-scale`，卡片瓦片宽高、内边距与下方标题字号统一按比例缩放，对已有分类和以后新增的快捷方式统一生效。核心逻辑 `lib/card-icon-size.ts`，新增 `lib/docker-web-url.test.ts`。
+
+## v8.10 媒体库支持 MovieClaw 账号密码登录 / 容器列表滚动
+41. **媒体库挂件新增「账号密码登录」认证方式**：MovieClaw 没有 Jellyfin 那种「API Key」页面，令牌只能由 `POST /Users/AuthenticateByName` 登录签发。配置弹窗新增「API Key / 账号密码登录」切换，选 MovieClaw 时默认走账号密码；保存时服务端带 `Authorization: MediaBrowser Client="NavDeck", Device="NavDeck", DeviceId="navdeck-media", Version="1.0"` 登录换取 32 位 AccessToken，再调用 `/Items/Counts` 验证连接，只保存令牌、不保存密码。新增 `authenticateMediaServer()`（`lib/media-library.ts`）与 3 个单测。

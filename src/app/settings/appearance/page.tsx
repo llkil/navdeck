@@ -12,6 +12,7 @@ import { WallpaperManager } from '@/components/settings/WallpaperManager';
 import { normalizeAccentTheme } from '@/lib/accent-theme';
 import { normalizeAmbientBackground } from '@/lib/ambient-background';
 import { normalizeCardStyle } from '@/lib/card-style';
+import { normalizeCardIconSize } from '@/lib/card-icon-size';
 import { normalizeCategoryFilterMode } from '@/lib/category-filter';
 import { normalizeCustomCss } from '@/lib/custom-css';
 import { normalizeFontFamily } from '@/lib/font-family';
@@ -20,7 +21,11 @@ import { normalizeIconStyle } from '@/lib/icon-style';
 import { normalizeNumericFont } from '@/lib/numeric-font';
 import { getUserPreference } from '@/lib/preferences';
 import { getWallpaperPreferences, getWallpapers } from '@/lib/wallpaper';
-import { FONT_SIZE_DEFAULT, WALLPAPER_SCRIM_DEFAULT } from '@/types';
+import {
+  CARD_ICON_SIZE_DEFAULT,
+  FONT_SIZE_DEFAULT,
+  WALLPAPER_SCRIM_DEFAULT,
+} from '@/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,6 +41,7 @@ export default async function AppearanceSettingsPage() {
     wallpapers,
     preferences,
     rawFontSize,
+    rawCardIconSize,
     rawFontFamily,
     rawNumericFont,
     rawAccentTheme,
@@ -53,6 +59,7 @@ export default async function AppearanceSettingsPage() {
     getWallpapers(),
     getWallpaperPreferences(),
     getUserPreference<unknown>('fontSize', FONT_SIZE_DEFAULT),
+    getUserPreference<unknown>('cardIconSize', CARD_ICON_SIZE_DEFAULT),
     getUserPreference<unknown>('fontFamily', 'default'),
     getUserPreference<unknown>('numericFont', 'default'),
     getUserPreference<unknown>('accentTheme', 'default'),
@@ -72,6 +79,7 @@ export default async function AppearanceSettingsPage() {
     <VStack gap={6}>
       <ThemeForm
         initialFontSize={normalizeFontSize(rawFontSize)}
+        initialCardIconSize={normalizeCardIconSize(rawCardIconSize)}
         initialFontFamily={normalizeFontFamily(rawFontFamily)}
         initialNumericFont={normalizeNumericFont(rawNumericFont)}
         initialAccentTheme={normalizeAccentTheme(rawAccentTheme)}

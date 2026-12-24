@@ -52,8 +52,52 @@ export async function isDockerAvailable(): Promise<boolean> {
   }
 }
 
+/** 常见 Web 端口优先级（按私网端口匹配，越靠前越优先作为容器网页入口） */
+const WEB_PORT_PRIORITY = [
+  80, 443, 8080, 3000, 5000, 8000, 8096, 8090, 8888, 9000, 9001, 8081,
+];
+
+/**
+ * 根据容器已发布端口推导可访问的 Web 入口地址
+ *
+ * - 只取 TCP 且宿主机端口已发布的映射，忽略仅绑定回环地址的端口
+ * - 多个端口时优先常见 Web 端口（如 80 / 8080 / 3000 / 8096）
+ * - host 取自访问 NavDeck 时的主机名，内网 IP 或域名访问都能拼出可用地址
+ */
+export function resolveContainerWebUrl(
+  ports:
+    | Array<{
+        IP?: string;
+        PrivatePort?: number;
+        PublicPort?: number;
+        Type?: string;
+      }>
+    | undefined,
+  host?: string,
+): string | null {
+  if (!host || !ports?.length) return null;
+  const published = ports.filter(
+    (p) =>
+      p.Type === 'tcp' &&
+      typeof p.PublicPort === 'number' &&
+      p.PublicPort > 0 &&
+      p.IP !== '127.0.0.1' &&
+      p.IP !== '::1',
+  );
+  if (published.length === 0) return null;
+  const score = (privatePort: number) => {
+    const index = WEB_PORT_PRIORITY.indexOf(privatePort);
+    return index >= 0 ? index : WEB_PORT_PRIORITY.length + privatePort;
+  };
+  const best = [...published].sort(
+    (a, b) => score(a.PrivatePort ?? 0) - score(b.PrivatePort ?? 0),
+  )[0];
+  const hostPart = host.includes(':') ? `[${host}]` : host;
+  return `http://${hostPart}:${best.PublicPort}`;
+}
+
 /** 获取容器状态聚合（运行中 / 总数 / 停止 / 运行容器名） */
-export async function getDockerStatus(): Promise<DockerStatusSummary> {
+export async function getDockerStatus(host?: string): Promise<DockerStatusSummary> {
   const docker = getDocker();
   if (!docker) {
     return {
@@ -75,6 +119,7 @@ export async function getDockerStatus(): Promise<DockerStatusSummary> {
         state: c.State,
         status: c.Status,
         image: c.Image,
+        webUrl: resolveContainerWebUrl(c.Ports, host),
       }))
       .sort((a, b) => {
         const ar = a.state === 'running' ? 0 : 1;

@@ -12,6 +12,8 @@ import {
 } from '@/lib/workspaces';
 
 import {
+  CARD_ICON_SIZE_MAX,
+  CARD_ICON_SIZE_MIN,
   FONT_SIZE_MAX,
   FONT_SIZE_MIN,
   WALLPAPER_SCRIM_MAX,
@@ -492,6 +494,12 @@ const PREFERENCE_VALUE_SCHEMAS: Record<string, z.ZodSchema> = {
   networkMode: z.enum(['auto', 'internal', 'external']),
   theme: z.enum(['light', 'dark', 'system']),
   fontSize: z.number().int().min(FONT_SIZE_MIN).max(FONT_SIZE_MAX),
+  /** 快捷方式图标大小（像素，无级调节） */
+  cardIconSize: z
+    .number()
+    .int()
+    .min(CARD_ICON_SIZE_MIN)
+    .max(CARD_ICON_SIZE_MAX),
   /** 壁纸遮罩强度（百分比） */
   wallpaperScrim: z.number().min(WALLPAPER_SCRIM_MIN).max(WALLPAPER_SCRIM_MAX),
   searchEngine: z.string().min(1),
@@ -605,6 +613,9 @@ export const mediaLibraryWidgetConfigSchema = z.object({
   url: urlSchema,
   /** 编辑时留空表示沿用已保存的 Key */
   apiKey: z.string().trim().max(300).optional(),
+  /** 没有 API Key 页面的服务（如 MovieClaw）：用账号密码登录换取访问令牌 */
+  username: z.string().trim().max(64).optional(),
+  password: z.string().max(200).optional(),
   provider: z.enum(['jellyfin', 'emby', 'movieclaw', 'custom']).optional(),
   /** 自定义显示名称（卡片标题） */
   name: z.string().trim().max(24, '名称过长').optional(),

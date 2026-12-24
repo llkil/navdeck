@@ -32,6 +32,8 @@ export interface Preferences {
   theme: 'light' | 'dark' | 'system';
   /** 全局字体大小（百分比，默认 100） */
   fontSize: FontSizePreference;
+  /** 快捷方式图标大小（像素，默认 80，滑杆无级调节） */
+  cardIconSize?: import('@/types').CardIconSizePreference;
   searchEngine: string;
   /** 当前壁纸 id（null 表示使用默认壁纸） */
   wallpaper: string | null;

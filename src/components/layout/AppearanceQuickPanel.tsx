@@ -21,6 +21,7 @@ import { DIALOG_WIDTH } from '@/lib/design-tokens';
 import type {
   AccentThemePreference,
   AmbientBackground,
+  CardIconSizePreference,
   CardStyle,
   CategoryFilterMode,
   FontFamilyPreference,
@@ -37,6 +38,7 @@ export interface AppearancePanelData {
   wallpaperPreferences: WallpaperPreferences;
   wallpaperScrim: number;
   fontSize: FontSizePreference;
+  cardIconSize: CardIconSizePreference;
   fontFamily: FontFamilyPreference;
   numericFont: NumericFontPreference;
   accentTheme: AccentThemePreference;
@@ -101,6 +103,7 @@ export function AppearanceQuickPanel({
             <ThemeForm
               title="主题与字体"
               initialFontSize={data.fontSize}
+              initialCardIconSize={data.cardIconSize}
               initialFontFamily={data.fontFamily}
               initialNumericFont={data.numericFont}
               initialAccentTheme={data.accentTheme}

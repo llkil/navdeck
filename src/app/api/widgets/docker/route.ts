@@ -24,7 +24,17 @@ const dockerActionSchema = z.object({
  * - GET: 返回容器状态 + 资源水位聚合
  * - POST: 控制单个容器（start / stop / restart）
  */
-export const GET = withAuth(async () => {
+/** 从请求头取访问 NavDeck 的主机名（去掉端口与 IPv6 方括号），用于拼接容器 Web 入口 */
+function requestHostname(req: Request): string | undefined {
+  const forwarded = req.headers.get('x-forwarded-host');
+  const raw = (forwarded ?? req.headers.get('host') ?? '').split(',')[0].trim();
+  if (!raw) return undefined;
+  const host = raw.replace(/:\d+$/, '').replace(/^\[|\]$/g, '');
+  return host || undefined;
+}
+
+export const GET = withAuth(async (_session, req) => {
+  const host = requestHostname(req);
   const available = await isDockerAvailable();
   if (!available) {
     return NextResponse.json(
@@ -50,7 +60,7 @@ export const GET = withAuth(async () => {
   }
 
   const [status, resource, engine] = await Promise.all([
-    getDockerStatus(),
+    getDockerStatus(host),
     getDockerResourceStats(),
     getDockerEngineInfo(),
   ]);
