@@ -3,6 +3,7 @@ import { validateBody, withAuth } from '@/lib/api';
 import { prisma } from '@/lib/db';
 import {
   authenticateMediaServer,
+  fetchMediaHighlights,
   fetchMediaLibrary,
   type MediaLibraryConfig,
   normalizeMediaServerProvider,
@@ -16,7 +17,7 @@ function configKey(instanceId: string) {
   return `widgetConfig:media-library:${instanceId}`;
 }
 
-/** GET /api/widgets/media-library?instanceId=xxx：读取配置并统计媒体库数量 */
+/** GET /api/widgets/media-library?instanceId=xxx：读取配置并统计媒体库数量（附带随机影片摘要与推荐） */
 export const GET = withAuth(async (_session, req) => {
   const instanceId =
     new URL(req.url).searchParams.get('instanceId')?.trim() ?? '';
@@ -40,6 +41,7 @@ export const GET = withAuth(async (_session, req) => {
       configured: false,
       config: { url: '', provider: 'jellyfin', name: '', hasApiKey: false },
       media: null,
+      highlights: null,
       error: null,
     });
   }
@@ -51,11 +53,16 @@ export const GET = withAuth(async (_session, req) => {
     hasApiKey: true,
   };
   try {
-    const media = await fetchMediaLibrary(config);
+    const [media, highlights] = await Promise.all([
+      fetchMediaLibrary(config),
+      // 随机摘要失败不影响主数量展示（部分旧版服务不支持 /Items 随机排序）
+      fetchMediaHighlights(config).catch(() => null),
+    ]);
     return NextResponse.json({
       configured: true,
       config: baseConfig,
       media,
+      highlights,
       error: null,
     });
   } catch (error) {
@@ -63,6 +70,7 @@ export const GET = withAuth(async (_session, req) => {
       configured: true,
       config: baseConfig,
       media: null,
+      highlights: null,
       error: error instanceof Error ? error.message : '媒体库加载失败',
     });
   }

@@ -12,6 +12,8 @@ import { WIDGET_CONFIG_OPEN_EVENT } from '@/components/widgets/widget-events';
 import { DIALOG_WIDTH } from '@/lib/design-tokens';
 import {
   MEDIA_SERVER_LABELS,
+  type MediaHighlightItem,
+  type MediaLibraryHighlights,
   type MediaLibraryStats,
   type MediaServerProvider,
   mediaServerDisplayName,
@@ -29,6 +31,7 @@ interface MediaLibraryResponse {
     hasApiKey: boolean;
   };
   media: MediaLibraryStats | null;
+  highlights?: MediaLibraryHighlights | null;
   error: string | null;
 }
 
@@ -47,6 +50,39 @@ const PROVIDER_OPTIONS: { value: MediaServerProvider; label: string }[] = [
   { value: 'movieclaw', label: 'MovieClaw' },
   { value: 'custom', label: '其他（Jellyfin 兼容服务）' },
 ];
+
+/** 海报缩略图：走 NavDeck 代理路由，加载失败时退化为图标占位 */
+function Poster({ src, className }: { src: string; className?: string }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span
+      className={`relative flex flex-none items-center justify-center overflow-hidden rounded-md bg-muted/60 ${className ?? ''}`}
+      aria-hidden
+    >
+      {failed ? (
+        <Film size={14} className="text-tertiary" />
+      ) : (
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          className="h-full w-full object-cover"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </span>
+  );
+}
+
+function highlightMeta(item: MediaHighlightItem): string {
+  return [
+    item.year ? String(item.year) : null,
+    item.kind === 'series' ? '剧集' : '电影',
+    item.rating ? `${item.rating} 分` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 /** 媒体库数量 widget：支持 Jellyfin / Emby / MovieClaw 等 Jellyfin 兼容服务与自定义名称 */
 export function MediaLibrary({
@@ -165,6 +201,7 @@ export function MediaLibrary({
 
   const media = data?.media;
   const compact = size === 'S';
+  const detailed = size === 'L';
   const errorText = error?.message || data?.error;
   const displayName = data?.configured
     ? mediaServerDisplayName(
@@ -172,6 +209,11 @@ export function MediaLibrary({
         data.config?.name,
       )
     : '媒体库';
+  const highlights = data?.highlights ?? null;
+  const spotlight = highlights?.spotlight ?? null;
+  const recommendations = highlights?.recommendations ?? [];
+  const posterSrc = (id: string) =>
+    `/api/widgets/media-library/poster?instanceId=${encodeURIComponent(instanceId)}&itemId=${encodeURIComponent(id)}`;
 
   return (
     <Card
@@ -368,7 +410,7 @@ export function MediaLibrary({
           <button
             type="button"
             aria-label="刷新媒体库"
-            title="刷新媒体库"
+            title="刷新并换一批随机推荐"
             className="rounded-control p-1 text-tertiary transition-colors hover:bg-overlay-hover hover:text-primary"
             onClick={(e) => {
               e.stopPropagation();
@@ -387,33 +429,183 @@ export function MediaLibrary({
             或登录账号
           </span>
         ) : media ? (
-          <div className="flex min-h-0 flex-1 flex-col justify-between gap-1">
-            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <span className="flex items-baseline gap-1">
-                <span
-                  className="nas-widget-value"
-                  style={{ fontSize: compact ? '1.6rem' : '2rem' }}
-                >
-                  {media.movies}
-                </span>
-                <span className="nas-widget-legend">部影片</span>
-              </span>
-              {!compact && (
+          compact ? (
+            <div className="flex min-h-0 flex-1 flex-col gap-1">
+              <div className="flex flex-none flex-wrap items-baseline gap-x-3 gap-y-0.5">
                 <span className="flex items-baseline gap-1">
                   <span
                     className="nas-widget-value"
-                    style={{ fontSize: '1.6rem' }}
+                    style={{
+                      fontSize: 'calc(1.6rem * var(--widget-fit-scale, 1))',
+                    }}
+                  >
+                    {media.movies}
+                  </span>
+                  <span className="nas-widget-legend">部影片</span>
+                </span>
+                <span className="nas-widget-legend">
+                  共 {media.episodes} 集
+                </span>
+              </div>
+              {spotlight && (
+                <span className="flex min-w-0 flex-none items-center gap-1">
+                  <span className="flex-none rounded-[4px] bg-accent/10 px-1 py-px text-[10px] font-medium text-accent">
+                    随机
+                  </span>
+                  <span
+                    className="truncate text-[11px] font-semibold text-primary"
+                    title={spotlight.title}
+                  >
+                    {spotlight.title}
+                  </span>
+                </span>
+              )}
+              {recommendations.length > 0 && (
+                <div className="hover-scrollbar flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pr-0.5">
+                  {recommendations.slice(0, 2).map((item) => (
+                    <span
+                      key={item.id}
+                      className="flex min-w-0 flex-none items-center gap-1"
+                    >
+                      <span
+                        className="truncate text-[10px] text-secondary"
+                        title={item.title}
+                      >
+                        {item.title}
+                      </span>
+                      {item.year && (
+                        <span className="ml-auto flex-none text-[10px] text-tertiary">
+                          {item.year}
+                        </span>
+                      )}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex min-h-0 flex-1 flex-col gap-2">
+              <div className="flex flex-none flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                <span className="flex items-baseline gap-1">
+                  <span
+                    className="nas-widget-value"
+                    style={{
+                      fontSize: 'calc(1.5rem * var(--widget-fit-scale, 1))',
+                    }}
+                  >
+                    {media.movies}
+                  </span>
+                  <span className="nas-widget-legend">部影片</span>
+                </span>
+                <span className="flex items-baseline gap-1">
+                  <span
+                    className="nas-widget-value"
+                    style={{
+                      fontSize: 'calc(1.35rem * var(--widget-fit-scale, 1))',
+                    }}
                   >
                     {media.series}
                   </span>
                   <span className="nas-widget-legend">部剧集</span>
                 </span>
-              )}
+                <span className="nas-widget-legend">
+                  共 {media.episodes} 集
+                </span>
+              </div>
+
+              {/* 主体：L 档左右分栏（左：随机影片摘要，右：随机推荐列表）；
+                  M 档上下堆叠，充分利用两列宽卡片的横向空间 */}
+              <div
+                className={`flex min-h-0 flex-1 ${
+                  detailed ? 'gap-3' : 'flex-col gap-2'
+                }`}
+              >
+                {spotlight && (
+                  <div
+                    className={`flex min-h-0 gap-2 ${
+                      detailed ? 'min-w-0 flex-1' : 'flex-none'
+                    }`}
+                  >
+                    {spotlight.hasPoster && (
+                      <Poster
+                        src={posterSrc(spotlight.id)}
+                        className={detailed ? 'h-24 w-16' : 'h-14 w-10'}
+                      />
+                    )}
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span
+                        className="truncate text-[13px] font-semibold leading-snug text-primary"
+                        title={spotlight.title}
+                      >
+                        {spotlight.title}
+                      </span>
+                      <span className="truncate text-[11px] text-tertiary">
+                        {highlightMeta(spotlight)}
+                      </span>
+                      {spotlight.overview ? (
+                        <span
+                          className={`text-[11px] leading-snug text-secondary ${
+                            detailed ? 'line-clamp-4' : 'line-clamp-2'
+                          }`}
+                        >
+                          {spotlight.overview}
+                        </span>
+                      ) : spotlight.genres.length > 0 ? (
+                        <span className="truncate text-[11px] text-tertiary">
+                          {spotlight.genres.join(' / ')}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                )}
+
+                {recommendations.length > 0 && (
+                  <div
+                    className={`flex min-h-0 flex-col gap-1 ${
+                      detailed
+                        ? 'w-[44%] flex-none border-l border-border/50 pl-3'
+                        : 'flex-1 border-t border-border/50 pt-1.5'
+                    }`}
+                  >
+                    <span className="nas-widget-legend flex-none">
+                      随机推荐
+                    </span>
+                    <div className="hover-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-0.5">
+                      {recommendations
+                        .slice(0, detailed ? 5 : 3)
+                        .map((item) => (
+                          <span
+                            key={item.id}
+                            className="flex min-w-0 flex-none items-center gap-1.5"
+                          >
+                            {detailed && item.hasPoster && (
+                              <Poster
+                                src={posterSrc(item.id)}
+                                className="h-9 w-6"
+                              />
+                            )}
+                            <span
+                              className="truncate text-[11px] text-primary"
+                              title={item.title}
+                            >
+                              {item.title}
+                            </span>
+                            <span className="ml-auto flex-none text-[10px] text-tertiary">
+                              {[
+                                item.year,
+                                item.rating ? `${item.rating}分` : null,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </span>
+                          </span>
+                        ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
-            {!compact && (
-              <span className="nas-widget-legend">共 {media.episodes} 集</span>
-            )}
-          </div>
+          )
         ) : (
           <span className="line-clamp-2 text-xs text-error">
             {errorText ?? '媒体库暂不可用'}

@@ -152,3 +152,7 @@
 
 ## v8.10 媒体库支持 MovieClaw 账号密码登录 / 容器列表滚动
 41. **媒体库挂件新增「账号密码登录」认证方式**：MovieClaw 没有 Jellyfin 那种「API Key」页面，令牌只能由 `POST /Users/AuthenticateByName` 登录签发。配置弹窗新增「API Key / 账号密码登录」切换，选 MovieClaw 时默认走账号密码；保存时服务端带 `Authorization: MediaBrowser Client="NavDeck", Device="NavDeck", DeviceId="navdeck-media", Version="1.0"` 登录换取 32 位 AccessToken，再调用 `/Items/Counts` 验证连接，只保存令牌、不保存密码。新增 `authenticateMediaServer()`（`lib/media-library.ts`）与 3 个单测。
+
+## v8.11 媒体库随机摘要与推荐 / 挂件内容按卡片长宽自适应缩放
+42. **媒体库挂件随机摘要 + 随机推荐**：新增 `fetchMediaHighlights()`（`lib/media-library.ts`），用 Jellyfin 兼容接口 `/Items?SortBy=Random&Recursive=true&IncludeItemTypes=Movie,Series&Fields=Overview,ProductionYear,CommunityRating,Genres` 随机拉 6 部影片/剧集（MovieClaw、Jellyfin、Emby 通用；失败时回退 `/Users/Public` → `/Users/{id}/Items`）。卡片左上摘要区显示随机影片/剧集的海报、片名、年份·类型·评分与简介，下方「随机推荐」列表再列 3–5 条；S 档只显示统计 + 随机片名 + 2 条推荐；M 档上下堆叠；L 档左右分栏（左摘要、右带海报缩略图的推荐列表）。点击刷新按钮「再换一批」。新增封面代理 `/api/widgets/media-library/poster?instanceId=&itemId=`，令牌留在服务端。
+43. **挂件内容随卡片长宽自适应缩放**：新增 `computeWidgetFitScale()`（`widget-grid-layout.ts`），以当前档位预设尺寸为基准，按卡片实际宽高（含窄列模式铺开的宽）取较小比例作为自适应倍率（0.55–1.3）；`WidgetGrid` 把 `--widget-font-scale` 设为「用户字号倍率 × 自适应倍率」，并写入 `--widget-fit-scale` 供内联大数字（1.9rem 等 20 余处）联动缩放。日历 L 档基准按 2×6 校准，被压到 2×5 时自动缩为 0.83，数字与农历不再重叠；日历单元格文字加 `flex-none` 防止被压缩重叠。内容项不变，只改变字号大小。

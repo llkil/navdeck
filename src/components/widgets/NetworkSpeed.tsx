@@ -47,7 +47,7 @@ export function NetworkSpeed({ stats, size = 'M' }: NetworkSpeedProps) {
           </span>
           <span
             className="nas-widget-value"
-            style={{ fontSize: compact ? '1.9rem' : '2.3rem' }}
+            style={{ fontSize: compact ? 'calc(1.9rem * var(--widget-fit-scale, 1))' : 'calc(2.3rem * var(--widget-fit-scale, 1))' }}
           >
             {rx.value}
           </span>
@@ -62,7 +62,7 @@ export function NetworkSpeed({ stats, size = 'M' }: NetworkSpeedProps) {
           </span>
           <span
             className="nas-widget-value"
-            style={{ fontSize: compact ? '1.15rem' : '1.4rem' }}
+            style={{ fontSize: compact ? 'calc(1.15rem * var(--widget-fit-scale, 1))' : 'calc(1.4rem * var(--widget-fit-scale, 1))' }}
           >
             {tx.value}
           </span>

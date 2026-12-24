@@ -97,7 +97,7 @@ export function TodoWidget({ instanceId, size = 'M' }: TodoWidgetProps) {
 
         {compact ? (
           <div className="flex items-baseline gap-1.5">
-            <span className="nas-widget-value" style={{ fontSize: '1.9rem' }}>
+            <span className="nas-widget-value" style={{ fontSize: 'calc(1.9rem * var(--widget-fit-scale, 1))' }}>
               {pending.length}
             </span>
             <span className="nas-widget-hero-total">/{items.length}</span>

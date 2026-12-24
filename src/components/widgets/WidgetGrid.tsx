@@ -9,7 +9,15 @@ import { Heading } from '@astryxdesign/core/Heading';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
-import { Minus, Network, Pencil, Plus, RotateCcw, Settings, Trash2 } from 'lucide-react';
+import {
+  Minus,
+  Network,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Settings,
+  Trash2,
+} from 'lucide-react';
 import {
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -32,17 +40,17 @@ import {
   WIDGET_CONFIG_OPEN_EVENT,
 } from '@/components/widgets/widget-events';
 import {
-  DATE_ITEM_WIDGET_KEYS,
-  getWidgetSupportedSizes,
-  WIDGET_REGISTRY,
-} from '@/lib/widgets/registry';
-import {
   clampWidgetFontScale,
   resolveWidgetFontScale,
   WIDGET_FONT_SCALE_DEFAULT,
   WIDGET_FONT_SCALE_MAX,
   WIDGET_FONT_SCALE_MIN,
 } from '@/lib/widget-font-scale';
+import {
+  DATE_ITEM_WIDGET_KEYS,
+  getWidgetSupportedSizes,
+  WIDGET_REGISTRY,
+} from '@/lib/widgets/registry';
 import { type DockerStats, widgetsApi } from '@/services/widgets';
 import type {
   DateItemWidgetKey,
@@ -55,6 +63,7 @@ import { QbittorrentReconfigureDialog } from './QbittorrentReconfigureDialog';
 import { WIDGET_RENDERERS } from './registry';
 import {
   buildWidgetLayout,
+  computeWidgetFitScale,
   deriveWidgetSize,
   fillMissingPositions,
   getWidgetDimensions,
@@ -284,7 +293,11 @@ function WidgetFontScaleControl({
           {percent}%
         </span>
       </div>
-      <div className="flex items-center gap-1.5" role="group" aria-label="挂件字体大小">
+      <div
+        className="flex items-center gap-1.5"
+        role="group"
+        aria-label="挂件字体大小"
+      >
         <button
           type="button"
           role="menuitem"
@@ -577,6 +590,13 @@ export function WidgetGrid({
     [normalizedInstances, layoutMode],
   );
 
+  // 布局项索引：拿每个实例在当前列数模式下真实占用的网格宽高（窄列模式会自动铺开），
+  // 供卡片长宽自适应缩放计算使用
+  const layoutById = useMemo(
+    () => new Map(layout.map((item) => [item.i, item])),
+    [layout],
+  );
+
   // 行高随根字号缩放；网格 mounted 后才渲染，首帧即是最终值。
   // 字号偏好设置页与主页不同路由，返回主页时组件重挂载会重算。
   const [rowHeight, setRowHeight] = useState(ROW_HEIGHT);
@@ -701,6 +721,20 @@ export function WidgetGrid({
                   ? 'L'
                   : derivedSize
                 : derivedSize;
+            // 内容随卡片实际长宽自适应：以当前档位预设尺寸为基准等比缩放字号（内容不变）。
+            // 窄列模式沿用布局项实际铺开的宽高，避免宽卡里字仍然很小。
+            const cellItem = layoutById.get(inst.id);
+            const fitScale = computeWidgetFitScale({
+              widgetKey: inst.widgetKey,
+              size: renderSize,
+              w: cellItem?.w ?? dims.w,
+              h: cellItem?.h ?? dims.h,
+              containerWidth: width,
+              rowHeight,
+              marginX: MARGIN[0],
+              marginY: MARGIN[1],
+            });
+            const displayFontScale = getDisplayFontScale(inst);
             return (
               <div key={inst.id} className="relative widget-cell">
                 {/* 拖拽手柄层（编辑态覆盖整个 widget） */}
@@ -729,13 +763,17 @@ export function WidgetGrid({
                   label={`Widget：${WIDGET_REGISTRY[inst.widgetKey].label}`}
                 >
                   {/* @container：widget 内部用容器查询做响应式（字档/间距随单元格宽度流式变化）
-                      --widget-font-scale 只缩放字体（不缩放布局），默认 120% 提高可读性 */}
+                      --widget-font-scale = 用户字号倍率（默认 120%）× 卡片尺寸自适应倍率；
+                      --widget-fit-scale 供内联字号（如大数字）按卡片大小单独缩放 */}
                   <div
                     className="@container relative h-full w-full overflow-hidden rounded-widget"
-                    data-widget-font-scale={getDisplayFontScale(inst)}
+                    data-widget-font-scale={displayFontScale}
+                    data-widget-fit-scale={fitScale}
                     style={
                       {
-                        '--widget-font-scale': getDisplayFontScale(inst) / 100,
+                        '--widget-font-scale':
+                          (displayFontScale / 100) * fitScale,
+                        '--widget-fit-scale': fitScale,
                       } as CSSProperties
                     }
                   >

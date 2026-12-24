@@ -136,7 +136,7 @@ export function Qbittorrent({
               className="self-center text-accent shrink-0"
               aria-hidden
             />
-            <span className="nas-widget-value" style={{ fontSize: '1.9rem' }}>
+            <span className="nas-widget-value" style={{ fontSize: 'calc(1.9rem * var(--widget-fit-scale, 1))' }}>
               {down.value}
             </span>
             <span className="nas-widget-hero-total shrink-0">{down.unit}</span>
@@ -251,13 +251,13 @@ function DirectionColumn({
         />
         <span
           className="nas-widget-value"
-          style={{ fontSize: large ? '2.6rem' : '1.85rem' }}
+          style={{ fontSize: large ? 'calc(2.6rem * var(--widget-fit-scale, 1))' : 'calc(1.85rem * var(--widget-fit-scale, 1))' }}
         >
           {speed.value}
         </span>
         <span
           className="nas-widget-hero-total shrink-0"
-          style={{ fontSize: large ? '1rem' : '0.85rem' }}
+          style={{ fontSize: large ? 'calc(1rem * var(--widget-fit-scale, 1))' : 'calc(0.85rem * var(--widget-fit-scale, 1))' }}
         >
           {speed.unit}
         </span>

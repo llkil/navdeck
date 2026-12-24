@@ -59,7 +59,9 @@ export function getWidgetDimensions(inst: DimensionInput): {
   h: number;
 } {
   const preset =
-    (inst.widgetKey ? WIDGET_SIZE_TO_WH[inst.widgetKey]?.[inst.size] : undefined) ??
+    (inst.widgetKey
+      ? WIDGET_SIZE_TO_WH[inst.widgetKey]?.[inst.size]
+      : undefined) ??
     SIZE_TO_WH[inst.size] ??
     SIZE_TO_WH.M;
   return {
@@ -85,6 +87,82 @@ export function deriveWidgetSize(
   if (supported.includes('M')) return 'M';
   if (supported.includes('S')) return 'S';
   return supported[0] ?? 'M';
+}
+
+/** 挂件内容自适应缩放：倍率下限 / 上限 */
+const WIDGET_FIT_SCALE_MIN = 0.55;
+const WIDGET_FIT_SCALE_MAX = 1.3;
+
+/**
+ * 自适应缩放的「基准尺寸」：默认取该档位预设大小；
+ * 日历按方形月历（6 行 7 列 + 左侧详情栏）单独校准，保证预设 L 档不会撑爆。
+ */
+export function getWidgetFitReference(
+  widgetKey: string,
+  size: WidgetSize,
+): { w: number; h: number } {
+  if (widgetKey === 'calendar') {
+    if (size === 'S') return { w: 1, h: 2 };
+    if (size === 'L') return { w: 2, h: 6 };
+    return { w: 1, h: 5 };
+  }
+  const preset =
+    (widgetKey ? WIDGET_SIZE_TO_WH[widgetKey]?.[size] : undefined) ??
+    SIZE_TO_WH[size];
+  return preset ?? SIZE_TO_WH.M;
+}
+
+export type WidgetFitScaleInput = {
+  widgetKey: string;
+  size: WidgetSize;
+  /** 卡片实际占用的网格宽高（单位：列 / 行） */
+  w: number;
+  h: number;
+  /** 网格容器实测宽度（px） */
+  containerWidth: number;
+  /** 单行高度（px，随根字号缩放） */
+  rowHeight: number;
+  marginX?: number;
+  marginY?: number;
+};
+
+/**
+ * 按卡片实际宽高相对基准尺寸的比例计算自适应倍率：
+ * 卡片被拉大 → 内容等比放大（最多 1.3 倍）；被压小 → 内容等比缩小（最少 0.55 倍）。
+ * 只改字号等内联尺寸，内容项不变，避免小卡里数字和文字互相重叠。
+ */
+export function computeWidgetFitScale(input: WidgetFitScaleInput): number {
+  const {
+    widgetKey,
+    size,
+    w,
+    h,
+    containerWidth,
+    rowHeight,
+    marginX = WIDGET_GRID_MARGIN_X,
+    marginY = WIDGET_GRID_MARGIN_X,
+  } = input;
+  if (!(containerWidth > 0) || !(rowHeight > 0) || !(w > 0) || !(h > 0)) {
+    return 1;
+  }
+  const colWidth =
+    (containerWidth - marginX * (WIDGET_GRID_COLUMNS - 1)) /
+    WIDGET_GRID_COLUMNS;
+  if (!(colWidth > 0)) return 1;
+
+  const cardW = w * colWidth + (w - 1) * marginX;
+  const cardH = h * rowHeight + (h - 1) * marginY;
+  const ref = getWidgetFitReference(widgetKey, size);
+  const refW = ref.w * colWidth + (ref.w - 1) * marginX;
+  const refH = ref.h * rowHeight + (ref.h - 1) * marginY;
+  const ratio = Math.min(cardW / refW, cardH / refH);
+  if (!Number.isFinite(ratio) || ratio <= 0) return 1;
+
+  const clamped = Math.min(
+    WIDGET_FIT_SCALE_MAX,
+    Math.max(WIDGET_FIT_SCALE_MIN, ratio),
+  );
+  return Math.round(clamped * 100) / 100;
 }
 
 /** 每档尺寸在当前列数模式下占的列宽（网格恒为 4 列） */

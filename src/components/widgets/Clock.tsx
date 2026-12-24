@@ -46,7 +46,7 @@ export function Clock({ size = 'M' }: { size?: WidgetSize }) {
         <div className="flex items-baseline gap-1.5 whitespace-nowrap">
           <span
             className="nas-widget-value tabular-nums"
-            style={{ fontSize: compact ? '1.9rem' : '2.4rem' }}
+            style={{ fontSize: compact ? 'calc(1.9rem * var(--widget-fit-scale, 1))' : 'calc(2.4rem * var(--widget-fit-scale, 1))' }}
           >
             {time}
           </span>

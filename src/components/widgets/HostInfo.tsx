@@ -49,7 +49,7 @@ export function HostInfo({ stats, size = 'M' }: HostInfoProps) {
         </div>
         <span
           className="truncate font-semibold text-primary"
-          style={{ fontSize: compact ? '1.05rem' : '1.3rem' }}
+          style={{ fontSize: compact ? 'calc(1.05rem * var(--widget-fit-scale, 1))' : 'calc(1.3rem * var(--widget-fit-scale, 1))' }}
           title={stats.hostname}
         >
           {stats.hostname || '未知主机'}

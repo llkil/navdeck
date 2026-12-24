@@ -164,7 +164,7 @@ function MetricCell({
           <span className="widget-kicker">{label}</span>
           <span
             className="resource-widget-value"
-            style={{ color, fontSize: '1.5rem' }}
+            style={{ color, fontSize: 'calc(1.5rem * var(--widget-fit-scale, 1))' }}
           >
             {percent.toFixed(0)}
           </span>
@@ -195,7 +195,7 @@ function MetricCell({
             className="resource-widget-value"
             style={{
               color,
-              fontSize: '2rem',
+              fontSize: 'calc(2rem * var(--widget-fit-scale, 1))',
             }}
           >
             {percent.toFixed(1)}

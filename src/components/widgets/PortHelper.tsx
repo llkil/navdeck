@@ -277,7 +277,7 @@ function PortHelperCompact({
           <div className="flex items-baseline min-w-0">
             <span
               className="nas-widget-value text-foreground group-hover:text-accent transition-colors leading-none"
-              style={{ fontSize: '1.9rem' }}
+              style={{ fontSize: 'calc(1.9rem * var(--widget-fit-scale, 1))' }}
             >
               {recommended}
             </span>
@@ -360,7 +360,7 @@ function PortHelperStandard({
             <div className="flex items-baseline gap-1 mt-1">
               <span
                 className="nas-widget-value text-foreground group-hover:text-accent transition-colors"
-                style={{ fontSize: '1.9rem' }}
+                style={{ fontSize: 'calc(1.9rem * var(--widget-fit-scale, 1))' }}
               >
                 {recommended}
               </span>
@@ -385,7 +385,7 @@ function PortHelperStandard({
             <div className="flex items-baseline gap-1 mt-1">
               <span
                 className="nas-widget-value text-foreground"
-                style={{ fontSize: '1.9rem' }}
+                style={{ fontSize: 'calc(1.9rem * var(--widget-fit-scale, 1))' }}
               >
                 {totalOccupied}
               </span>

@@ -198,14 +198,14 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
           <>
             {badge}
             <span
-              className={`leading-none tabular-nums ${
+              className={`flex-none leading-none tabular-nums ${
                 detailed ? 'text-[13px]' : 'text-[11px]'
               } ${numberClass}`}
             >
               {date.getDate()}
             </span>
             <span
-              className={`mt-0.5 max-w-full truncate leading-none ${
+              className={`mt-0.5 max-w-full flex-none truncate leading-none ${
                 detailed ? 'text-[10px]' : 'text-[8px]'
               } ${labelClass}`}
             >
@@ -214,11 +214,7 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
           </>
         );
         const boxClass = `relative flex min-h-0 flex-col items-center justify-center overflow-hidden rounded-lg ${
-          current
-            ? 'calendar-today'
-            : selected
-              ? 'bg-accent/10'
-              : ''
+          current ? 'calendar-today' : selected ? 'bg-accent/10' : ''
         }`;
         if (detailed) {
           return (
@@ -290,7 +286,7 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
           <div className="flex flex-1 min-w-0 flex-col items-center justify-center gap-0.5">
             <span
               className="nas-widget-value tabular-nums"
-              style={{ fontSize: '1.9rem' }}
+              style={{ fontSize: 'calc(1.9rem * var(--widget-fit-scale, 1))' }}
               title={todayInfo?.detailText}
             >
               {today ? today.getDate() : '--'}
@@ -313,27 +309,27 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
         ) : detailed && selectedInfo ? (
           <div className="flex min-h-0 flex-1 gap-3">
             {/* 左侧：所选日期信息面板（接近传统万年历的竖排今日栏） */}
-            <div className="flex w-[136px] shrink-0 flex-col justify-center gap-1 border-r border-border/50 pr-3">
+            <div className="flex min-h-0 w-[136px] shrink-0 flex-col justify-center gap-1 overflow-hidden border-r border-border/50 pr-3">
               <span
-                className={`calendar-side-day tabular-nums ${
+                className={`calendar-side-day flex-none tabular-nums ${
                   selectedIsToday ? 'calendar-today-num' : 'text-primary'
                 }`}
               >
                 {selectedInfo.day}
               </span>
-              <span className="text-[11px] font-medium text-secondary">
+              <span className="truncate text-[11px] font-medium text-secondary">
                 {selectedInfo.month}月{selectedInfo.day}日 星期
                 {WEEKDAY_NAMES[selectedInfo.weekday]}
               </span>
-              <span className="text-[11px] text-tertiary">
+              <span className="truncate text-[11px] text-tertiary">
                 农历{selectedInfo.lunarText}
               </span>
-              <span className="text-[10px] text-tertiary">
+              <span className="truncate text-[10px] text-tertiary">
                 {selectedInfo.ganZhi}
               </span>
               {eventSummary(selectedInfo) && (
                 <span
-                  className={`mt-0.5 text-[11px] font-medium ${
+                  className={`mt-0.5 truncate text-[11px] font-medium ${
                     TONE_CLASS[selectedInfo.cellTone]
                   }`}
                 >
@@ -341,7 +337,7 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
                 </span>
               )}
               {selectedInfo.vacation && selectedInfo.holidayName && (
-                <span className="text-[10px] text-tertiary">
+                <span className="truncate text-[10px] text-tertiary">
                   {selectedInfo.vacation.scope}
                   {selectedInfo.vacation.label}
                 </span>

@@ -145,3 +145,165 @@ export async function fetchMediaLibrary(
     provider,
   };
 }
+
+/** 随机挑出的影片 / 剧集（卡片上的摘要与推荐用） */
+export interface MediaHighlightItem {
+  id: string;
+  title: string;
+  year: number | null;
+  kind: 'movie' | 'series';
+  rating: number | null;
+  overview: string | null;
+  genres: string[];
+  hasPoster: boolean;
+}
+
+export interface MediaLibraryHighlights {
+  /** 顶部摘要展示的那一部（随机） */
+  spotlight: MediaHighlightItem | null;
+  /** 下方随机推荐列表 */
+  recommendations: MediaHighlightItem[];
+}
+
+function toHighlightItem(raw: unknown): MediaHighlightItem | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const item = raw as Record<string, unknown>;
+  const id = typeof item.Id === 'string' ? item.Id.trim() : '';
+  const title = typeof item.Name === 'string' ? item.Name.trim() : '';
+  if (!id || !title) return null;
+  const yearRaw = Number(item.ProductionYear);
+  const ratingRaw = Number(item.CommunityRating);
+  const overview =
+    typeof item.Overview === 'string' && item.Overview.trim()
+      ? item.Overview.trim()
+      : null;
+  const genres = Array.isArray(item.Genres)
+    ? item.Genres.filter((g): g is string => typeof g === 'string').slice(0, 3)
+    : [];
+  const imageTags = item.ImageTags as Record<string, unknown> | undefined;
+  return {
+    id,
+    title,
+    year:
+      Number.isFinite(yearRaw) && yearRaw > 1900 ? Math.round(yearRaw) : null,
+    kind: item.Type === 'Series' ? 'series' : 'movie',
+    rating:
+      Number.isFinite(ratingRaw) && ratingRaw > 0
+        ? Math.round(ratingRaw * 10) / 10
+        : null,
+    overview,
+    genres,
+    hasPoster:
+      typeof imageTags?.Primary === 'string' && imageTags.Primary !== '',
+  };
+}
+
+function randomItemsUrl(
+  base: string,
+  apiKey: string,
+  limit: number,
+  userId?: string,
+): string {
+  const path = userId
+    ? `${base}/Users/${encodeURIComponent(userId)}/Items`
+    : `${base}/Items`;
+  const url = new URL(path);
+  url.searchParams.set('SortBy', 'Random');
+  url.searchParams.set('Recursive', 'true');
+  url.searchParams.set('IncludeItemTypes', 'Movie,Series');
+  url.searchParams.set(
+    'Fields',
+    'Overview,ProductionYear,CommunityRating,Genres',
+  );
+  url.searchParams.set('ImageTypeLimit', '1');
+  url.searchParams.set('EnableImageTypes', 'Primary');
+  url.searchParams.set('Limit', String(limit));
+  url.searchParams.set('api_key', apiKey);
+  return String(url);
+}
+
+/**
+ * 随机拉取若干部影片/剧集，用于卡片上的「随机摘要 + 随机推荐」。
+ *
+ * Jellyfin / Emby / MovieClaw 都支持 /Items 的 SortBy=Random；
+ * 真 Jellyfin 10.x 的 /Items 往往要带 userId，所以第一个请求失败或被拒绝时
+ * 再从 /Users/Public（匿名）或 /Users 取一个用户 id 重试 /Users/{id}/Items。
+ */
+export async function fetchMediaHighlights(
+  config: MediaLibraryConfig,
+  limit = 6,
+): Promise<MediaLibraryHighlights> {
+  const base = config.url.trim().replace(/\/+$/, '');
+  const count = Math.min(12, Math.max(1, limit));
+  const headers = {
+    Accept: 'application/json',
+    'X-Emby-Token': config.apiKey,
+  };
+  const load = async (userId?: string) => {
+    const res = await fetch(
+      randomItemsUrl(base, config.apiKey, count, userId),
+      {
+        signal: AbortSignal.timeout(8000),
+        cache: 'no-store',
+        headers,
+      },
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as { Items?: unknown };
+    return Array.isArray(data.Items) ? data.Items : null;
+  };
+
+  let rawItems: unknown[] | null = null;
+  try {
+    rawItems = await load();
+    if (!rawItems || rawItems.length === 0) {
+      let userId: string | undefined;
+      try {
+        const pub = await fetch(`${base}/Users/Public`, {
+          signal: AbortSignal.timeout(6000),
+          cache: 'no-store',
+          headers,
+        });
+        if (pub.ok) {
+          const users = (await pub.json()) as Array<{ Id?: unknown }>;
+          if (Array.isArray(users) && typeof users[0]?.Id === 'string') {
+            userId = users[0].Id;
+          }
+        }
+      } catch {
+        // 继续尝试用 /Users 兜底
+      }
+      if (!userId) {
+        try {
+          const all = await fetch(`${base}/Users`, {
+            signal: AbortSignal.timeout(6000),
+            cache: 'no-store',
+            headers,
+          });
+          if (all.ok) {
+            const users = (await all.json()) as Array<{ Id?: unknown }>;
+            if (Array.isArray(users) && typeof users[0]?.Id === 'string') {
+              userId = users[0].Id;
+            }
+          }
+        } catch {
+          // 没有可取的用户列表
+        }
+      }
+      rawItems = userId ? await load(userId) : null;
+    }
+  } catch {
+    return { spotlight: null, recommendations: [] };
+  }
+
+  const seen = new Set<string>();
+  const items: MediaHighlightItem[] = [];
+  for (const raw of rawItems ?? []) {
+    const item = toHighlightItem(raw);
+    if (!item || seen.has(item.id)) continue;
+    seen.add(item.id);
+    items.push(item);
+  }
+  if (items.length === 0) return { spotlight: null, recommendations: [] };
+  return { spotlight: items[0], recommendations: items.slice(1) };
+}

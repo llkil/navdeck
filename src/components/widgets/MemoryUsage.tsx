@@ -40,7 +40,7 @@ export function MemoryUsage({ stats, size = 'M' }: MemoryUsageProps) {
           <span
             className="nas-widget-value"
             style={{
-              fontSize: compact ? '1.9rem' : '2.4rem',
+              fontSize: compact ? 'calc(1.9rem * var(--widget-fit-scale, 1))' : 'calc(2.4rem * var(--widget-fit-scale, 1))',
               color,
             }}
           >

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { WidgetInstance } from '@/types';
 import {
   buildWidgetLayout,
+  computeWidgetFitScale,
+  getWidgetFitReference,
   resolveLayoutMode,
   WIDGET_GRID_FOUR_COLUMN_MIN_WIDTH,
   WIDGET_GRID_TWO_COLUMN_MIN_WIDTH,
@@ -183,5 +185,94 @@ describe('widget-grid-layout', () => {
       { i: 'a', x: 0, y: 0, w: 4, h: 5 },
       { i: 'b', x: 0, y: 5, w: 2, h: 3 },
     ]);
+  });
+});
+
+describe('computeWidgetFitScale 卡片长宽自适应', () => {
+  const base = {
+    containerWidth: 1200,
+    rowHeight: 44,
+    marginX: 8,
+    marginY: 8,
+  };
+
+  it('预设尺寸（基准）倍率为 1', () => {
+    expect(
+      computeWidgetFitScale({
+        ...base,
+        widgetKey: 'weather',
+        size: 'M',
+        w: 1,
+        h: 4,
+      }),
+    ).toBe(1);
+    expect(
+      computeWidgetFitScale({
+        ...base,
+        widgetKey: 'nas-status',
+        size: 'L',
+        w: 2,
+        h: 4,
+      }),
+    ).toBe(1);
+  });
+
+  it('日历 L 档被压矮（2×5）时按高度等比缩小', () => {
+    const ref = getWidgetFitReference('calendar', 'L');
+    expect(ref).toEqual({ w: 2, h: 6 });
+    const scale = computeWidgetFitScale({
+      ...base,
+      widgetKey: 'calendar',
+      size: 'L',
+      w: 2,
+      h: 5,
+    });
+    // 252 / 304 ≈ 0.829
+    expect(scale).toBeGreaterThan(0.8);
+    expect(scale).toBeLessThan(0.9);
+  });
+
+  it('卡片被拉大时放大但有上限 1.3', () => {
+    // 3 列宽 × 5 行高相对 L 基准（2×4）：宽高比取较小值 252 / 200 = 1.26
+    expect(
+      computeWidgetFitScale({
+        ...base,
+        widgetKey: 'nas-status',
+        size: 'L',
+        w: 3,
+        h: 5,
+      }),
+    ).toBe(1.26);
+    expect(
+      computeWidgetFitScale({
+        ...base,
+        widgetKey: 'nas-status',
+        size: 'L',
+        w: 4,
+        h: 12,
+      }),
+    ).toBe(1.3);
+  });
+
+  it('卡片被压到极小时不小于下限 0.55；容器未测宽时回退 1', () => {
+    expect(
+      computeWidgetFitScale({
+        ...base,
+        widgetKey: 'nas-status',
+        size: 'L',
+        w: 1,
+        h: 2,
+      }),
+    ).toBe(0.55);
+    expect(
+      computeWidgetFitScale({
+        ...base,
+        containerWidth: 0,
+        widgetKey: 'weather',
+        size: 'M',
+        w: 1,
+        h: 4,
+      }),
+    ).toBe(1);
   });
 });
