@@ -5,8 +5,10 @@ import {
   authenticateMediaServer,
   fetchMediaHighlights,
   fetchMediaLibrary,
+  MEDIA_SLIDE_INTERVAL_DEFAULT_SEC,
   type MediaLibraryConfig,
   normalizeMediaServerProvider,
+  normalizeMediaSlideIntervalSec,
 } from '@/lib/media-library';
 import { getUserPreference, setUserPreference } from '@/lib/preferences';
 import { mediaLibraryWidgetConfigSchema } from '@/lib/validation';
@@ -39,7 +41,13 @@ export const GET = withAuth(async (_session, req) => {
   if (!config?.url || !config.apiKey) {
     return NextResponse.json({
       configured: false,
-      config: { url: '', provider: 'jellyfin', name: '', hasApiKey: false },
+      config: {
+        url: '',
+        provider: 'jellyfin',
+        name: '',
+        hasApiKey: false,
+        slideIntervalSec: MEDIA_SLIDE_INTERVAL_DEFAULT_SEC,
+      },
       media: null,
       highlights: null,
       error: null,
@@ -51,6 +59,7 @@ export const GET = withAuth(async (_session, req) => {
     provider: normalizeMediaServerProvider(config.provider),
     name: (config.name ?? '').trim(),
     hasApiKey: true,
+    slideIntervalSec: normalizeMediaSlideIntervalSec(config.slideIntervalSec),
   };
   try {
     const [media, highlights] = await Promise.all([
@@ -81,8 +90,16 @@ export const PUT = withAuth(async (_session, req) => {
   const body = await req.json();
   const parsed = validateBody(mediaLibraryWidgetConfigSchema, body);
   if (!parsed.ok) return parsed.response;
-  const { instanceId, url, apiKey, provider, name, username, password } =
-    parsed.data;
+  const {
+    instanceId,
+    url,
+    apiKey,
+    provider,
+    name,
+    username,
+    password,
+    slideIntervalSec,
+  } = parsed.data;
 
   const instance = await prisma.widgetInstance.findUnique({
     where: { id: instanceId },
@@ -124,6 +141,11 @@ export const PUT = withAuth(async (_session, req) => {
     apiKey: effectiveKey,
     provider: normalizeMediaServerProvider(provider ?? 'jellyfin'),
     ...(trimmedName ? { name: trimmedName } : {}),
+    slideIntervalSec: normalizeMediaSlideIntervalSec(
+      slideIntervalSec ??
+        existing?.slideIntervalSec ??
+        MEDIA_SLIDE_INTERVAL_DEFAULT_SEC,
+    ),
   };
 
   try {

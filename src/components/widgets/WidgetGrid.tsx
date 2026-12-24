@@ -40,6 +40,11 @@ import {
   WIDGET_CONFIG_OPEN_EVENT,
 } from '@/components/widgets/widget-events';
 import {
+  MEDIA_SLIDE_INTERVAL_OPTIONS,
+  normalizeMediaSlideIntervalSec,
+} from '@/lib/media-library';
+import { request } from '@/lib/request/request';
+import {
   clampWidgetFontScale,
   resolveWidgetFontScale,
   WIDGET_FONT_SCALE_DEFAULT,
@@ -141,10 +146,12 @@ const INITIAL_QB_STATS: QbittorrentStats = {
 function WidgetContextMenu({
   menuContent,
   label,
+  menuWidth = 184,
   children,
 }: {
   menuContent: ReactNode;
   label: string;
+  menuWidth?: number;
   children: ReactNode;
 }) {
   const fillContextMenuTrigger = useCallback((node: HTMLDivElement | null) => {
@@ -156,7 +163,7 @@ function WidgetContextMenu({
     <ContextMenu
       ref={fillContextMenuTrigger}
       menuContent={menuContent}
-      menuWidth={184}
+      menuWidth={menuWidth}
       size="sm"
       label={label}
       presentation="adaptive"
@@ -353,6 +360,109 @@ function WidgetFontScaleControl({
   );
 }
 
+interface MediaConfigResponse {
+  configured: boolean;
+  config: {
+    url: string;
+    provider: string;
+    name?: string;
+    hasApiKey: boolean;
+    slideIntervalSec?: number;
+  };
+}
+
+// 媒体库卡片右键菜单里的「轮播时间」：与卡片内部读同一份 SWR 缓存（同一 key），
+// 改完立刻生效并持久化到媒体库实例配置，5 个档位：关闭 / 5 / 10 / 15 / 30 秒
+function MediaSlideIntervalControl({ instanceId }: { instanceId: string }) {
+  const key = `/api/widgets/media-library?instanceId=${encodeURIComponent(instanceId)}`;
+  const { data, mutate } = useSWR<MediaConfigResponse>(key, (url: string) =>
+    request<MediaConfigResponse>(url),
+  );
+  const [saving, setSaving] = useState(false);
+  const configured = Boolean(data?.configured);
+  const value = normalizeMediaSlideIntervalSec(data?.config?.slideIntervalSec);
+
+  const handleSelect = async (sec: number) => {
+    if (!data?.configured || saving || sec === value) return;
+    const snapshot = data;
+    setSaving(true);
+    // 乐观更新缓存：卡片轮播计时器立刻按新间隔重新计时
+    void mutate(
+      {
+        ...snapshot,
+        config: { ...snapshot.config, slideIntervalSec: sec },
+      },
+      { revalidate: false },
+    );
+    try {
+      await request('/api/widgets/media-library', {
+        method: 'PUT',
+        body: {
+          instanceId,
+          url: snapshot.config.url,
+          provider: snapshot.config.provider,
+          name: snapshot.config.name ?? '',
+          slideIntervalSec: sec,
+        },
+      });
+      void mutate();
+    } catch {
+      // 保存失败（连接校验不通过等）回滚为原间隔
+      void mutate(snapshot, { revalidate: false });
+      void mutate();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <VStack gap={1} className="px-2 pt-1 pb-1">
+      <div className="flex items-center justify-between gap-2">
+        <Text type="supporting" className="text-eyebrow">
+          轮播时间
+        </Text>
+        <span className="text-xs font-semibold tabular-nums text-primary">
+          {!configured ? '—' : value === 0 ? '关闭' : `${value} 秒`}
+        </span>
+      </div>
+      <HStack
+        gap={0.5}
+        width="100%"
+        role="group"
+        aria-label="媒体库轮播时间"
+        className="rounded-control bg-neutral p-1"
+      >
+        {MEDIA_SLIDE_INTERVAL_OPTIONS.map((sec) => {
+          const isSelected = configured && value === sec;
+          return (
+            <button
+              key={sec}
+              type="button"
+              role="menuitemradio"
+              aria-checked={isSelected}
+              tabIndex={-1}
+              disabled={!configured || saving}
+              onClick={() => void handleSelect(sec)}
+              className={`flex-1 rounded-control px-1 py-1 text-[11px] tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 ${
+                isSelected
+                  ? 'bg-surface font-semibold text-primary shadow-sm'
+                  : 'font-medium text-primary hover:bg-overlay-hover'
+              }`}
+            >
+              {sec === 0 ? '关闭' : `${sec}秒`}
+            </button>
+          );
+        })}
+      </HStack>
+      {!configured && (
+        <span className="text-[10px] text-tertiary">
+          先点击「设置」完成媒体库连接
+        </span>
+      )}
+    </VStack>
+  );
+}
+
 // 右键菜单：尺寸是一组状态选项，用紧凑 segmented control 直接嵌入菜单
 function getWidgetMenuContent(inst: WidgetInstance, cb: WidgetMenuCallbacks) {
   return (
@@ -400,6 +510,12 @@ function getWidgetMenuContent(inst: WidgetInstance, cb: WidgetMenuCallbacks) {
         percent={cb.getFontScale(inst)}
         onChange={cb.onFontScalePreview}
       />
+      {inst.widgetKey === 'media-library' && (
+        <>
+          <ContextMenuDivider />
+          <MediaSlideIntervalControl instanceId={inst.id} />
+        </>
+      )}
       <ContextMenuDivider />
       <ContextMenuItem
         icon={<Trash2 size={14} />}
@@ -761,6 +877,7 @@ export function WidgetGrid({
                     </>
                   }
                   label={`Widget：${WIDGET_REGISTRY[inst.widgetKey].label}`}
+                  menuWidth={inst.widgetKey === 'media-library' ? 208 : 184}
                 >
                   {/* @container：widget 内部用容器查询做响应式（字档/间距随单元格宽度流式变化）
                       --widget-font-scale = 用户字号倍率（默认 120%）× 卡片尺寸自适应倍率；

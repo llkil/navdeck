@@ -621,6 +621,16 @@ export const mediaLibraryWidgetConfigSchema = z.object({
   provider: z.enum(['jellyfin', 'emby', 'movieclaw', 'custom']).optional(),
   /** 自定义显示名称（卡片标题） */
   name: z.string().trim().max(24, '名称过长').optional(),
+  /** 摘要/海报轮播间隔（秒）：0 关闭，5 / 10 / 15 / 30 */
+  slideIntervalSec: z
+    .union([
+      z.literal(0),
+      z.literal(5),
+      z.literal(10),
+      z.literal(15),
+      z.literal(30),
+    ])
+    .optional(),
 });
 
 /** RSS widget 配置 */

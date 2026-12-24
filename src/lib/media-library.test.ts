@@ -3,6 +3,8 @@ import {
   authenticateMediaServer,
   fetchMediaHighlights,
   fetchMediaLibrary,
+  MEDIA_SLIDE_INTERVAL_DEFAULT_SEC,
+  normalizeMediaSlideIntervalSec,
 } from './media-library';
 
 describe('媒体库统计', () => {
@@ -233,5 +235,21 @@ describe('随机摘要与随机推荐', () => {
         apiKey: 'k',
       }),
     ).resolves.toEqual({ spotlight: null, recommendations: [] });
+  });
+});
+
+describe('媒体库轮播间隔', () => {
+  it('接受预设档位', () => {
+    for (const sec of [0, 5, 10, 15, 30]) {
+      expect(normalizeMediaSlideIntervalSec(sec)).toBe(sec);
+    }
+  });
+
+  it('缺失或非法值回退默认 10 秒', () => {
+    for (const bad of [undefined, null, -1, 7, 60, '10', Number.NaN]) {
+      expect(normalizeMediaSlideIntervalSec(bad)).toBe(
+        MEDIA_SLIDE_INTERVAL_DEFAULT_SEC,
+      );
+    }
   });
 });

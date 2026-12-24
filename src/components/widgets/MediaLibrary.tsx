@@ -5,12 +5,20 @@ import { Dialog } from '@astryxdesign/core/Dialog';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
-import { ExternalLink, Film, RefreshCw } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Film,
+  RefreshCw,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import useSWR from 'swr';
 import { WIDGET_CONFIG_OPEN_EVENT } from '@/components/widgets/widget-events';
 import { DIALOG_WIDTH } from '@/lib/design-tokens';
 import {
+  MEDIA_SLIDE_INTERVAL_DEFAULT_SEC,
+  MEDIA_SLIDE_INTERVAL_OPTIONS,
   MEDIA_SERVER_LABELS,
   type MediaHighlightItem,
   type MediaLibraryHighlights,
@@ -18,6 +26,7 @@ import {
   type MediaServerProvider,
   mediaServerDisplayName,
   normalizeMediaServerProvider,
+  normalizeMediaSlideIntervalSec,
 } from '@/lib/media-library';
 import { request } from '@/lib/request/request';
 import type { WidgetSize } from '@/types';
@@ -29,6 +38,7 @@ interface MediaLibraryResponse {
     provider: string;
     name?: string;
     hasApiKey: boolean;
+    slideIntervalSec?: number;
   };
   media: MediaLibraryStats | null;
   highlights?: MediaLibraryHighlights | null;
@@ -43,9 +53,6 @@ interface MediaLibraryProps {
 
 const INPUT_CLASS =
   'w-full rounded-control border border-border bg-surface px-3 py-2 text-sm text-primary outline-none focus:border-accent focus:ring-2 focus:ring-accent/25';
-
-/** 媒体库摘要/海报自动轮播间隔（毫秒）：每 10 秒立体翻转下一部影片 */
-const MEDIA_SLIDE_INTERVAL_MS = 10_000;
 
 const PROVIDER_OPTIONS: { value: MediaServerProvider; label: string }[] = [
   { value: 'jellyfin', label: 'Jellyfin' },
@@ -126,6 +133,9 @@ export function MediaLibrary({
   const [providerInput, setProviderInput] =
     useState<MediaServerProvider>('jellyfin');
   const [nameInput, setNameInput] = useState('');
+  const [intervalInput, setIntervalInput] = useState<number>(
+    MEDIA_SLIDE_INTERVAL_DEFAULT_SEC,
+  );
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -141,6 +151,9 @@ export function MediaLibrary({
     setUrlInput(data?.config?.url ?? '');
     setProviderInput(provider);
     setNameInput(data?.config?.name ?? '');
+    setIntervalInput(
+      normalizeMediaSlideIntervalSec(data?.config?.slideIntervalSec),
+    );
     setApiKeyInput('');
     // MovieClaw 没有 API Key 页面，默认切到「账号密码登录」
     setAuthMode(provider === 'movieclaw' ? 'login' : 'key');
@@ -207,6 +220,7 @@ export function MediaLibrary({
           url,
           provider: providerInput,
           name: nameInput.trim(),
+          slideIntervalSec: intervalInput,
           ...(authMode === 'login'
             ? {
                 username: usernameInput.trim(),
@@ -217,7 +231,17 @@ export function MediaLibrary({
               : {}),
         },
       });
-      await mutate();
+      // 先乐观写入 SWR 缓存让轮播间隔即时生效，再后台重新校验
+      await mutate(
+        (current) =>
+          current
+            ? {
+                ...current,
+                config: { ...current.config, slideIntervalSec: intervalInput },
+              }
+            : current,
+        { revalidate: true },
+      );
       setConfigOpen(false);
     } catch (e) {
       setFormError(e instanceof Error ? e.message : '保存失败');
@@ -262,8 +286,14 @@ export function MediaLibrary({
   useEffect(() => {
     if (slideIndex >= slides.length) setSlideIndex(0);
   }, [slideIndex, slides.length]);
+  // 轮播间隔的唯一事实来源是 SWR 缓存的实例配置（右键菜单「轮播时间」与弹窗写入同一 key）
+  const slideIntervalSec = normalizeMediaSlideIntervalSec(
+    data?.config?.slideIntervalSec,
+  );
+  const slideIntervalMs = slideIntervalSec * 1000;
   useEffect(() => {
-    if (slides.length <= 1) return;
+    // 关闭自动轮播（0 秒）或只有一部时不启动计时器
+    if (slides.length <= 1 || slideIntervalMs <= 0) return;
     const timer = setInterval(() => {
       // 页面在后台时不翻页，回到前台后从当前影片继续
       if (
@@ -273,9 +303,14 @@ export function MediaLibrary({
         return;
       }
       setSlideIndex((index) => (index + 1) % slides.length);
-    }, MEDIA_SLIDE_INTERVAL_MS);
+    }, slideIntervalMs);
     return () => clearInterval(timer);
-  }, [slides.length]);
+    // slideIndex 变化（手动左右翻页/点圆点）时重置计时，翻页后重新计时一整轮
+  }, [slides.length, slideIntervalMs, slideIndex]);
+  const goToSlide = (delta: number) => {
+    if (slides.length === 0) return;
+    setSlideIndex((index) => (index + delta + slides.length) % slides.length);
+  };
   const current =
     slides.length > 0
       ? slides[Math.min(slideIndex, slides.length - 1)]
@@ -435,6 +470,41 @@ export function MediaLibrary({
               留空则使用服务默认名称，填写后可显示为任意名称（如 MovieClaw）。
             </span>
           </label>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-secondary">
+                轮播时间
+              </span>
+              <span className="text-xs font-semibold tabular-nums text-primary">
+                {intervalInput === 0 ? '关闭' : `${intervalInput} 秒`}
+              </span>
+            </div>
+            <div
+              className="flex gap-1 rounded-control bg-muted/50 p-1"
+              role="group"
+              aria-label="轮播时间"
+            >
+              {MEDIA_SLIDE_INTERVAL_OPTIONS.map((sec) => (
+                <button
+                  key={sec}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={intervalInput === sec}
+                  onClick={() => setIntervalInput(sec)}
+                  className={`flex-1 rounded-control px-1 py-1.5 text-xs tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                    intervalInput === sec
+                      ? 'bg-surface font-semibold text-primary shadow-sm'
+                      : 'text-secondary hover:text-primary'
+                  }`}
+                >
+                  {sec === 0 ? '关闭' : `${sec}秒`}
+                </button>
+              ))}
+            </div>
+            <span className="text-[11px] text-tertiary">
+              摘要与海报自动翻到下一部的时间间隔；选「关闭」后只能用左右箭头或圆点手动翻页。
+            </span>
+          </div>
           {formError && (
             <Text size="sm" className="text-error">
               {formError}
@@ -661,26 +731,52 @@ export function MediaLibrary({
                         </span>
                       ) : null}
                       {slides.length > 1 && (
-                        <span className="mt-auto flex flex-none items-center gap-1 pt-0.5">
-                          {slides.map((item, index) => (
-                            <button
-                              key={item.id}
-                              type="button"
-                              aria-label={`显示第 ${index + 1} 部：${item.title}`}
-                              aria-pressed={index === slideIndex}
-                              title={`${index + 1}/${slides.length} · ${item.title}`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSlideIndex(index);
-                              }}
-                              className={`h-1.5 rounded-full transition-all duration-300 ${
-                                index === slideIndex
-                                  ? 'w-3.5 bg-accent'
-                                  : 'w-1.5 bg-border hover:bg-secondary'
-                              }`}
-                            />
-                          ))}
-                        </span>
+                        <div className="mt-auto flex flex-none items-center gap-1 pt-0.5">
+                          <button
+                            type="button"
+                            aria-label="上一部影片"
+                            title="上一部"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              goToSlide(-1);
+                            }}
+                            className="flex size-5 flex-none items-center justify-center rounded-full border border-border/70 bg-surface/80 text-secondary transition-colors hover:border-accent hover:text-accent active:scale-95"
+                          >
+                            <ChevronLeft size={12} />
+                          </button>
+                          <span className="flex min-w-0 flex-1 items-center justify-center gap-1">
+                            {slides.map((item, index) => (
+                              <button
+                                key={item.id}
+                                type="button"
+                                aria-label={`显示第 ${index + 1} 部：${item.title}`}
+                                aria-pressed={index === slideIndex}
+                                title={`${index + 1}/${slides.length} · ${item.title}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSlideIndex(index);
+                                }}
+                                className={`h-1.5 rounded-full transition-all duration-300 ${
+                                  index === slideIndex
+                                    ? 'w-3.5 bg-accent'
+                                    : 'w-1.5 bg-border hover:bg-secondary'
+                                }`}
+                              />
+                            ))}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label="下一部影片"
+                            title="下一部"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              goToSlide(1);
+                            }}
+                            className="flex size-5 flex-none items-center justify-center rounded-full border border-border/70 bg-surface/80 text-secondary transition-colors hover:border-accent hover:text-accent active:scale-95"
+                          >
+                            <ChevronRight size={12} />
+                          </button>
+                        </div>
                       )}
                     </div>
                   </div>

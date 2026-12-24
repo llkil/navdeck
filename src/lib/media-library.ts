@@ -6,6 +6,20 @@ export interface MediaLibraryConfig {
   provider?: MediaServerProvider;
   /** 自定义显示名称（留空则使用服务类型的默认名） */
   name?: string;
+  /** 摘要/海报轮播间隔（秒），0 表示不自动轮播；默认 10 */
+  slideIntervalSec?: number;
+}
+
+/** 轮播间隔可选值（秒）：0 = 关闭自动轮播 */
+export const MEDIA_SLIDE_INTERVAL_OPTIONS = [0, 5, 10, 15, 30] as const;
+export const MEDIA_SLIDE_INTERVAL_DEFAULT_SEC = 10;
+
+/** 归一化轮播间隔：只接受预设档位，其余一律回退默认 10 秒 */
+export function normalizeMediaSlideIntervalSec(value: unknown): number {
+  return typeof value === 'number' &&
+    (MEDIA_SLIDE_INTERVAL_OPTIONS as readonly number[]).includes(value)
+    ? value
+    : MEDIA_SLIDE_INTERVAL_DEFAULT_SEC;
 }
 
 export interface MediaLibraryStats {
