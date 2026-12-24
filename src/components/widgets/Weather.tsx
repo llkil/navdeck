@@ -9,6 +9,7 @@ import { MapPin, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import useSWR from 'swr';
 import { WIDGET_CONFIG_OPEN_EVENT } from '@/components/widgets/widget-events';
+import { detectClientIpLocation } from '@/lib/client-ip-location';
 import { DIALOG_WIDTH } from '@/lib/design-tokens';
 import { request } from '@/lib/request/request';
 import type { WeatherData } from '@/lib/weather';
@@ -45,7 +46,27 @@ export function Weather({
   const key = `/api/widgets/weather?instanceId=${encodeURIComponent(instanceId)}`;
   const { data, error, isLoading, mutate } = useSWR<WeatherResponse>(
     key,
-    (url) => request<WeatherResponse>(url),
+    async (url) => {
+      // 自动定位：先由浏览器获取访问者当前出口 IP 的归属地（NAS 可能走代理），
+      // 再把城市/坐标带给服务端取天气；手动城市模式下服务端会忽略这些参数
+      try {
+        const ipLoc = await detectClientIpLocation();
+        if (ipLoc) {
+          const q = new URLSearchParams({ instanceId });
+          q.set('clientCity', ipLoc.city);
+          if (typeof ipLoc.latitude === 'number') {
+            q.set('clientLat', String(ipLoc.latitude));
+          }
+          if (typeof ipLoc.longitude === 'number') {
+            q.set('clientLon', String(ipLoc.longitude));
+          }
+          return request<WeatherResponse>(
+            `/api/widgets/weather?${q.toString()}`,
+          );
+        }
+      } catch {}
+      return request<WeatherResponse>(url);
+    },
     { refreshInterval: 10 * 60 * 1000, revalidateOnFocus: true },
   );
 
@@ -132,12 +153,12 @@ export function Weather({
           <VStack gap={0.5}>
             <Text as="h2">天气地点</Text>
             <Text size="sm" color="secondary">
-              默认按当前出口 IP 自动识别城市；也可以手动填写其他城市，保存后立即刷新。
+              默认按当前出口 IP
+              自动识别城市；也可以手动填写其他城市，保存后立即刷新。
             </Text>
           </VStack>
-          <div
-            className="grid grid-cols-2 gap-2"
-            role="group"
+          <fieldset
+            className="m-0 grid min-w-0 grid-cols-2 gap-2 border-0 p-0"
             aria-label="定位方式"
           >
             <button
@@ -154,9 +175,7 @@ export function Weather({
               }`}
             >
               <span className="text-sm font-medium">自动定位</span>
-              <span className="text-[11px] text-tertiary">
-                按当前 IP 识别
-              </span>
+              <span className="text-[11px] text-tertiary">按当前 IP 识别</span>
             </button>
             <button
               type="button"
@@ -172,11 +191,9 @@ export function Weather({
               }`}
             >
               <span className="text-sm font-medium">自定义城市</span>
-              <span className="text-[11px] text-tertiary">
-                手动指定地点
-              </span>
+              <span className="text-[11px] text-tertiary">手动指定地点</span>
             </button>
-          </div>
+          </fieldset>
           {modeInput === 'manual' ? (
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-secondary">城市</span>
@@ -274,7 +291,8 @@ export function Weather({
               </div>
               {!compact && (
                 <span className="truncate text-xs text-tertiary">
-                  {weather.high}° / {weather.low}° · 体感 {weather.apparentTemperature}°
+                  {weather.high}° / {weather.low}° · 体感{' '}
+                  {weather.apparentTemperature}°
                   {size === 'L' &&
                     ` · 湿度 ${weather.humidity}% · 风速 ${weather.windSpeed} km/h`}
                 </span>

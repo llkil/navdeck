@@ -85,8 +85,7 @@ async function resolveIpLocation(): Promise<IpWeatherLocation> {
     if (json.success !== false && typeof json.city === 'string' && json.city) {
       intl = {
         city: json.city,
-        latitude:
-          typeof json.latitude === 'number' ? json.latitude : undefined,
+        latitude: typeof json.latitude === 'number' ? json.latitude : undefined,
         longitude:
           typeof json.longitude === 'number' ? json.longitude : undefined,
         provider: 'ipwho',
@@ -115,7 +114,10 @@ async function resolveIpLocation(): Promise<IpWeatherLocation> {
       const raw = (data?.location || data?.country || '')
         .replace(/\s+\S+$/u, '')
         .trim();
-      const parts = raw.split(/[–—-]/u).map(normalizeIpCityName).filter(Boolean);
+      const parts = raw
+        .split(/[–—-]/u)
+        .map(normalizeIpCityName)
+        .filter(Boolean);
       if (json.code === 0 && parts[0] === '中国') {
         const city =
           parts.length >= 3
@@ -195,8 +197,7 @@ async function resolveIpLocation(): Promise<IpWeatherLocation> {
     if (typeof json.city === 'string' && json.city) {
       return {
         city: json.city,
-        latitude:
-          typeof json.latitude === 'number' ? json.latitude : undefined,
+        latitude: typeof json.latitude === 'number' ? json.latitude : undefined,
         longitude:
           typeof json.longitude === 'number' ? json.longitude : undefined,
         provider: 'ip-sb',
@@ -267,7 +268,10 @@ export function describeWeatherCode(code: number): {
   return { label: '未知', icon: '🌡️' };
 }
 
-const weatherCache = new Map<string, { data: WeatherData; expiresAt: number }>();
+const weatherCache = new Map<
+  string,
+  { data: WeatherData; expiresAt: number }
+>();
 const geocodeCache = new Map<
   string,
   { lat: number; lon: number; name: string; expiresAt: number }
@@ -356,8 +360,12 @@ async function fetchWeatherAt(
     weatherCode: code,
     label,
     icon,
-    high: Math.round(json.daily?.temperature_2m_max?.[0] ?? current.temperature_2m),
-    low: Math.round(json.daily?.temperature_2m_min?.[0] ?? current.temperature_2m),
+    high: Math.round(
+      json.daily?.temperature_2m_max?.[0] ?? current.temperature_2m,
+    ),
+    low: Math.round(
+      json.daily?.temperature_2m_min?.[0] ?? current.temperature_2m,
+    ),
     updatedAt: new Date().toISOString(),
   };
   weatherCache.set(cacheKey, {
@@ -379,6 +387,20 @@ export async function fetchWeather(city: string): Promise<WeatherData> {
 
   const coords = await resolveCityCoords(normalized);
   return fetchWeatherAt(coords.lat, coords.lon, coords.name, cacheKey);
+}
+
+/** 按客户端识别出的 IP 经纬度取天气（自动定位由浏览器先识别当前出口 IP） */
+export async function fetchWeatherAtCoords(
+  lat: number,
+  lon: number,
+  city: string,
+): Promise<WeatherData> {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+    throw new Error('坐标无效');
+  }
+  const name = city.trim() || '当前位置';
+  const cacheKey = `coords:${lat.toFixed(3)},${lon.toFixed(3)}:${name.toLowerCase()}`;
+  return fetchWeatherAt(lat, lon, name, cacheKey);
 }
 
 /** 按当前出口 IP 的归属地获取天气（默认自动定位） */

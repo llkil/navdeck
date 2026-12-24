@@ -534,11 +534,7 @@ export function WidgetGrid({
           {normalizedInstances.map((inst) => {
             const dims = getWidgetDimensions(inst);
             const supported = getWidgetSupportedSizes(inst.widgetKey);
-            const derivedSize = deriveWidgetSize(
-              dims.w,
-              dims.h,
-              supported,
-            );
+            const derivedSize = deriveWidgetSize(dims.w, dims.h, supported);
             const renderSize =
               layoutMode === 'one' && derivedSize !== 'S'
                 ? supported.includes('L')
@@ -546,47 +542,47 @@ export function WidgetGrid({
                   : derivedSize
                 : derivedSize;
             return (
-            <div key={inst.id} className="relative widget-cell">
-              {/* 拖拽手柄层（编辑态覆盖整个 widget） */}
-              {isEditMode && (
-                <div className="widget-drag-handle absolute inset-0 z-raised" />
-              )}
-              {/* widget 内容 + 右键菜单 */}
-              <WidgetContextMenu
-                menuContent={
-                  <>
-                    <Heading
-                      level={3}
-                      className="hidden max-md:pointer-coarse:block px-2 pb-2"
-                    >
-                      Widget：{WIDGET_REGISTRY[inst.widgetKey].label}
-                    </Heading>
-                    {getWidgetMenuContent(inst, {
-                      onResize,
-                      onRemove,
+              <div key={inst.id} className="relative widget-cell">
+                {/* 拖拽手柄层（编辑态覆盖整个 widget） */}
+                {isEditMode && (
+                  <div className="widget-drag-handle absolute inset-0 z-raised" />
+                )}
+                {/* widget 内容 + 右键菜单 */}
+                <WidgetContextMenu
+                  menuContent={
+                    <>
+                      <Heading
+                        level={3}
+                        className="hidden max-md:pointer-coarse:block px-2 pb-2"
+                      >
+                        Widget：{WIDGET_REGISTRY[inst.widgetKey].label}
+                      </Heading>
+                      {getWidgetMenuContent(inst, {
+                        onResize,
+                        onRemove,
+                        onReconfigureQb: () => setQbReconfigureOpen(true),
+                      })}
+                    </>
+                  }
+                  label={`Widget：${WIDGET_REGISTRY[inst.widgetKey].label}`}
+                >
+                  {/* @container：widget 内部用容器查询做响应式（字档/间距随单元格宽度流式变化） */}
+                  <div className="@container relative h-full w-full overflow-hidden rounded-widget">
+                    {WIDGET_RENDERERS[inst.widgetKey]({
+                      instance: inst,
+                      // 自定义宽高时按实际尺寸推导密度档位；
+                      // 真单列铺满时 M/L 内容切到更宽松的详细版（若支持 L）
+                      size: renderSize,
+                      inEditMode: isEditMode,
+                      dockerStats,
+                      qbStats,
+                      systemStats,
+                      onDockerAction: handleDockerAction,
                       onReconfigureQb: () => setQbReconfigureOpen(true),
                     })}
-                  </>
-                }
-                label={`Widget：${WIDGET_REGISTRY[inst.widgetKey].label}`}
-              >
-                {/* @container：widget 内部用容器查询做响应式（字档/间距随单元格宽度流式变化） */}
-                <div className="@container relative h-full w-full overflow-hidden rounded-widget">
-                  {WIDGET_RENDERERS[inst.widgetKey]({
-                    instance: inst,
-                    // 自定义宽高时按实际尺寸推导密度档位；
-                    // 真单列铺满时 M/L 内容切到更宽松的详细版（若支持 L）
-                    size: renderSize,
-                    inEditMode: isEditMode,
-                    dockerStats,
-                    qbStats,
-                    systemStats,
-                    onDockerAction: handleDockerAction,
-                    onReconfigureQb: () => setQbReconfigureOpen(true),
-                  })}
-                </div>
-              </WidgetContextMenu>
-            </div>
+                  </div>
+                </WidgetContextMenu>
+              </div>
             );
           })}
         </GridLayout>

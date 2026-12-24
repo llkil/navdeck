@@ -3,7 +3,11 @@ import { validateBody, withAuth } from '@/lib/api';
 import { prisma } from '@/lib/db';
 import { getUserPreference, setUserPreference } from '@/lib/preferences';
 import { weatherWidgetConfigSchema } from '@/lib/validation';
-import { fetchWeather, fetchWeatherByIp } from '@/lib/weather';
+import {
+  fetchWeather,
+  fetchWeatherAtCoords,
+  fetchWeatherByIp,
+} from '@/lib/weather';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,8 +31,8 @@ function configKey(instanceId: string) {
  * - mode=manual：使用用户保存的城市
  */
 export const GET = withAuth(async (_session, req) => {
-  const instanceId =
-    new URL(req.url).searchParams.get('instanceId')?.trim() ?? '';
+  const params = new URL(req.url).searchParams;
+  const instanceId = params.get('instanceId')?.trim() ?? '';
   if (!instanceId) {
     return NextResponse.json({ error: '缺少 instanceId' }, { status: 400 });
   }
@@ -45,7 +49,7 @@ export const GET = withAuth(async (_session, req) => {
     null,
   );
   // 旧配置只有 city（无 mode）：非默认城市视为用户手动设置；
-// 旧默认值「东营」视为没改过地点，升级后按新的 IP 自动定位处理
+  // 旧默认值「东营」视为没改过地点，升级后按新的 IP 自动定位处理
   const legacyCity = stored?.city?.trim();
   const mode: WeatherMode =
     stored?.mode ??
@@ -66,6 +70,54 @@ export const GET = withAuth(async (_session, req) => {
         weather: null,
         error: error instanceof Error ? error.message : '天气获取失败',
       });
+    }
+  }
+
+  // 自动定位优先使用浏览器识别出的访问者 IP 归属地（NAS 出口可能走代理），
+  // 参数缺失或解析失败时再回退到服务端出口 IP
+  const clientCity = (params.get('clientCity') ?? '').trim().slice(0, 40);
+  const rawLat = params.get('clientLat');
+  const rawLon = params.get('clientLon');
+  const clientLat = rawLat ? Number(rawLat) : Number.NaN;
+  const clientLon = rawLon ? Number(rawLon) : Number.NaN;
+  const hasClientCoords =
+    Number.isFinite(clientLat) &&
+    Number.isFinite(clientLon) &&
+    Math.abs(clientLat) <= 90 &&
+    Math.abs(clientLon) <= 180;
+
+  if (clientCity || hasClientCoords) {
+    try {
+      let weather;
+      if (clientCity) {
+        try {
+          weather = await fetchWeather(clientCity);
+        } catch (cityError) {
+          if (!hasClientCoords) throw cityError;
+          weather = await fetchWeatherAtCoords(
+            clientLat,
+            clientLon,
+            clientCity,
+          );
+        }
+      } else {
+        weather = await fetchWeatherAtCoords(clientLat, clientLon, '当前位置');
+      }
+      return NextResponse.json({
+        config: {
+          mode: 'auto',
+          city: weather.city,
+          resolvedCity: weather.city,
+        },
+        weather,
+        error: null,
+      });
+    } catch (error) {
+      console.warn(
+        '[weather] 客户端 IP 定位取天气失败，回退服务端 IP:',
+        clientCity,
+        error instanceof Error ? error.message : error,
+      );
     }
   }
 

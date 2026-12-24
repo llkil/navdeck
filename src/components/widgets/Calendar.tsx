@@ -4,9 +4,9 @@ import { Card } from '@astryxdesign/core/Card';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  getCalendarDayInfo,
   type CalendarDayInfo,
   type CalendarTone,
+  getCalendarDayInfo,
 } from '@/lib/calendar-data';
 import type { WidgetSize } from '@/types';
 
@@ -75,17 +75,18 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
   }, []);
 
   const cells = useMemo(() => {
-    return buildMonthGrid(cursor.getFullYear(), cursor.getMonth()).map((cell) =>
-      cell
-        ? {
-            ...cell,
-            info: getCalendarDayInfo(
-              cell.date.getFullYear(),
-              cell.date.getMonth() + 1,
-              cell.date.getDate(),
-            ),
-          }
-        : null,
+    return buildMonthGrid(cursor.getFullYear(), cursor.getMonth()).map(
+      (cell) =>
+        cell
+          ? {
+              ...cell,
+              info: getCalendarDayInfo(
+                cell.date.getFullYear(),
+                cell.date.getMonth() + 1,
+                cell.date.getDate(),
+              ),
+            }
+          : null,
     );
   }, [cursor]);
 
@@ -146,7 +147,9 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
             className="widget-kicker"
             title={todayInfo ? todayInfo.detailText : undefined}
           >
-            {mounted ? `${cursor.getFullYear()}年${cursor.getMonth() + 1}月` : '日历'}
+            {mounted
+              ? `${cursor.getFullYear()}年${cursor.getMonth() + 1}月`
+              : '日历'}
           </span>
           {!compact && (
             <div className="flex items-center gap-0.5">
@@ -307,7 +310,11 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
                 <div className="flex min-w-0 items-baseline justify-between gap-2">
                   <span className="truncate text-[11px] font-medium text-primary">
                     {selectedInfo.month}月{selectedInfo.day}日 星期
-                    {['日', '一', '二', '三', '四', '五', '六'][selectedInfo.weekday]}
+                    {
+                      ['日', '一', '二', '三', '四', '五', '六'][
+                        selectedInfo.weekday
+                      ]
+                    }
                     · 农历{selectedInfo.lunarText}
                   </span>
                   <span className="shrink-0 text-[10px] text-tertiary">
