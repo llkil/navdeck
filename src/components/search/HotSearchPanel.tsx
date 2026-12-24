@@ -37,7 +37,8 @@ export function HotSearchPanel() {
     '/api/hot-search',
     (url: string) => request<HotSearchResponse>(url),
     {
-      refreshInterval: 10 * 60 * 1000,
+      // 热点新闻每小时更新一次；服务端缓存同为 1 小时
+      refreshInterval: 60 * 60 * 1000,
       revalidateOnFocus: false,
       shouldRetryOnError: false,
     },
@@ -70,14 +71,14 @@ export function HotSearchPanel() {
   const expandedItems = items.slice(0, EXPANDED_COUNT);
 
   return (
-    <div className="flex w-full flex-col gap-2 rounded-panel border border-border/70 bg-surface/45 px-3 py-2 backdrop-blur-md">
-      <div className="flex min-w-0 items-center gap-2">
-        <span className="flex flex-none items-center gap-1 text-xs font-medium text-secondary">
-          <Flame size={13} className="text-orange-500" aria-hidden />
+    <div className="flex w-full flex-col gap-2.5 rounded-panel border border-border/70 bg-surface/55 px-4 py-2.5 backdrop-blur-md">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex flex-none items-center gap-1 text-sm font-semibold text-secondary">
+          <Flame size={15} className="text-orange-500" aria-hidden />
           百度热搜
         </span>
         {!expanded && (
-          <div className="flex min-w-0 flex-1 items-center gap-4 overflow-hidden whitespace-nowrap">
+          <div className="flex min-w-0 flex-1 items-center gap-5 overflow-hidden whitespace-nowrap">
             {collapsedItems.map((item, index) => (
               <a
                 key={`${item.title}-${index}`}
@@ -85,12 +86,12 @@ export function HotSearchPanel() {
                 target="_blank"
                 rel="noopener noreferrer"
                 title={item.title}
-                className={`min-w-0 truncate text-xs text-primary transition-colors hover:text-accent ${
-                  index >= 3 ? 'hidden lg:inline' : ''
+                className={`min-w-0 truncate text-sm font-medium text-primary transition-colors hover:text-accent ${
+                  index >= 3 ? 'hidden xl:inline' : ''
                 }`}
               >
                 {item.badge && (
-                  <span className="mr-1 inline-flex items-center rounded-[4px] bg-orange-500/90 px-1 py-px align-middle text-[10px] font-semibold leading-none text-white">
+                  <span className="mr-1 inline-flex items-center rounded-[4px] bg-orange-500/90 px-1.5 py-0.5 align-middle text-[11px] font-semibold leading-none text-white">
                     {item.badge}
                   </span>
                 )}
@@ -105,20 +106,20 @@ export function HotSearchPanel() {
           title={expanded ? '收起' : '展开更多热搜'}
           aria-expanded={expanded}
           onClick={toggleExpanded}
-          className={`flex size-6 flex-none items-center justify-center rounded-full text-tertiary transition-colors hover:bg-overlay-hover hover:text-primary ${
+          className={`flex size-7 flex-none items-center justify-center rounded-full text-tertiary transition-colors hover:bg-overlay-hover hover:text-primary ${
             expanded ? '' : 'ml-auto'
           }`}
         >
           {expanded ? (
-            <ChevronUp size={14} aria-hidden />
+            <ChevronUp size={16} aria-hidden />
           ) : (
-            <ChevronDown size={14} aria-hidden />
+            <ChevronDown size={16} aria-hidden />
           )}
         </button>
       </div>
 
       {expanded && (
-        <div className="grid grid-cols-1 gap-x-5 gap-y-1.5 sm:grid-cols-2 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2 md:grid-cols-3">
           {expandedItems.map((item, index) => (
             <a
               key={`${item.title}-${index}`}
@@ -126,7 +127,7 @@ export function HotSearchPanel() {
               target="_blank"
               rel="noopener noreferrer"
               title={item.title}
-              className="min-w-0 truncate text-xs leading-relaxed text-primary transition-colors hover:text-accent"
+              className="min-w-0 truncate text-sm font-medium leading-relaxed text-primary transition-colors hover:text-accent"
             >
               {item.title}
             </a>

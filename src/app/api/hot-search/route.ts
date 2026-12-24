@@ -4,8 +4,8 @@ import { fetchBaiduHotSearch, type HotSearchItem } from '@/lib/hot-search';
 
 export const dynamic = 'force-dynamic';
 
-/** 服务端缓存 10 分钟，避免每次打开首页都打百度接口 */
-const CACHE_TTL_MS = 10 * 60 * 1000;
+/** 服务端缓存 1 小时（热点新闻每小时更新一次） */
+const CACHE_TTL_MS = 60 * 60 * 1000;
 
 interface HotSearchCache {
   items: HotSearchItem[];

@@ -265,7 +265,7 @@ export default async function HomePage() {
             时钟/搜索更靠上；搜索栏下依次是百度热搜与「最近打开 / 最常使用」快捷条。 */}
         <VStack gap={5} className="mx-auto w-full max-w-[1360px] pt-20">
           {usingDefaultPassword && <DefaultPasswordBanner />}
-          <VStack gap={3} className="mx-auto w-full max-w-[720px]">
+          <VStack gap={3} className="mx-auto w-full max-w-[840px]">
             <HomeClock />
             <SearchBox initialEngine={searchEngine} engines={engines} />
             <HotSearchPanel />
