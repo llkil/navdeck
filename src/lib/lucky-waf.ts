@@ -23,6 +23,8 @@ export interface LuckyWafConfig {
   url: string;
   username: string;
   password: string;
+  /** 额外识别为「VPN 网段」的 CIDR（逗号分隔） */
+  vpnCidrs?: string;
 }
 
 export interface LuckyWafLog {

@@ -42,7 +42,7 @@ export const GET = withAuth(async (_session, req) => {
   if (!config?.url || !config.username || !config.password) {
     return NextResponse.json({
       configured: false,
-      config: { url: '', username: '', hasPassword: false },
+      config: { url: '', username: '', hasPassword: false, vpnCidrs: '' },
       data: null,
       error: null,
     });
@@ -52,6 +52,7 @@ export const GET = withAuth(async (_session, req) => {
     url: luckyAdminUrl(config.url),
     username: config.username,
     hasPassword: true,
+    vpnCidrs: config.vpnCidrs ?? '',
   };
   try {
     const data = await fetchLuckyWafSnapshot(config);
@@ -79,7 +80,7 @@ export const PUT = withAuth(async (_session, req) => {
   const body = await req.json();
   const parsed = validateBody(luckyWafWidgetConfigSchema, body);
   if (!parsed.ok) return parsed.response;
-  const { instanceId, url, username, password } = parsed.data;
+  const { instanceId, url, username, password, vpnCidrs } = parsed.data;
 
   const instance = await prisma.widgetInstance.findUnique({
     where: { id: instanceId },
@@ -122,6 +123,7 @@ export const PUT = withAuth(async (_session, req) => {
     url: normalizedUrl,
     username: username.trim(),
     password: effectivePassword,
+    vpnCidrs: (vpnCidrs ?? existing?.vpnCidrs ?? '').trim(),
   };
 
   try {

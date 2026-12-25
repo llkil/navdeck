@@ -640,6 +640,8 @@ export const luckyWafWidgetConfigSchema = z.object({
   username: z.string().trim().min(1, '请填写 Lucky 管理员账号').max(64),
   /** 编辑时留空表示沿用已保存的密码 */
   password: z.string().max(200).optional(),
+  /** 追加识别为「VPN 网段」的 CIDR（逗号分隔，如 10.126.126.0/24） */
+  vpnCidrs: z.string().trim().max(500).optional(),
 });
 
 /** RSS widget 配置 */

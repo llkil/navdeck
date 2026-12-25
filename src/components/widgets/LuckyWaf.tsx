@@ -12,10 +12,15 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import useSWR from 'swr';
 import { WIDGET_CONFIG_OPEN_EVENT } from '@/components/widgets/widget-events';
 import { DIALOG_WIDTH } from '@/lib/design-tokens';
+import {
+  classifyIp,
+  getCachedIpRegion,
+  resolvePublicIpRegion,
+} from '@/lib/ip-location';
 import {
   formatLuckyWafCategory,
   type LuckyLoginLog,
@@ -31,6 +36,7 @@ interface LuckyWafResponse {
     url: string;
     username: string;
     hasPassword: boolean;
+    vpnCidrs?: string;
   };
   data: LuckyWafSnapshot | null;
   error: string | null;
@@ -64,9 +70,58 @@ function formatLogTime(iso: string, timestampMs: number): string {
     : `${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${time}`;
 }
 
-function WafRow({ item }: { item: LuckyWafLog }) {
+/** IP 归属标签：内网 / VPN 网段 / 外网（自动查国内省份城市或国外国家地区） */
+function IpLocationTag({ ip, vpnCidrs }: { ip: string; vpnCidrs?: string }) {
+  const classification = useMemo(
+    () => classifyIp(ip, vpnCidrs ?? null),
+    [ip, vpnCidrs],
+  );
+  const { kind, normalized } = classification;
+  const [region, setRegion] = useState<string | null>(() =>
+    kind === 'public' ? getCachedIpRegion(normalized) : null,
+  );
+
+  useEffect(() => {
+    if (kind !== 'public') return;
+    let cancelled = false;
+    const cached = getCachedIpRegion(normalized);
+    if (cached) {
+      setRegion(cached);
+      return;
+    }
+    void resolvePublicIpRegion(normalized).then((label) => {
+      if (!cancelled && label) setRegion(label);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [kind, normalized]);
+
+  if (kind === 'invalid' || !normalized) return null;
+
+  const text = kind === 'public' ? (region ?? '外网') : classification.label;
+  const tone =
+    kind === 'vpn'
+      ? 'bg-violet-500/10 text-violet-600'
+      : kind === 'private'
+        ? 'bg-slate-500/10 text-secondary'
+        : 'bg-sky-500/10 text-sky-600';
+  const fullTitle = `${normalized} · ${text}`;
+  return (
+    <span
+      className={`flex-none rounded-[3px] px-1 py-px font-medium ${tone}`}
+      style={{ fontSize: 'calc(0.66rem * var(--widget-fit-scale, 1))' }}
+      title={fullTitle}
+    >
+      {text}
+    </span>
+  );
+}
+
+function WafRow({ item, vpnCidrs }: { item: LuckyWafLog; vpnCidrs?: string }) {
   const blocked = item.action === 'block' || item.statusCode === 403;
   const category = formatLuckyWafCategory(item.category);
+  const service = item.host || item.ruleName || 'Coraza WAF';
   return (
     <li className="min-w-0 rounded-control px-1.5 py-1 transition-colors hover:bg-overlay-hover">
       <div className="flex min-w-0 items-center gap-1.5">
@@ -83,9 +138,9 @@ function WafRow({ item }: { item: LuckyWafLog }) {
         <span
           className="min-w-0 flex-1 truncate font-semibold text-primary"
           style={{ fontSize: 'calc(0.80rem * var(--widget-fit-scale, 1))' }}
-          title={item.message}
+          title={`${service} · ${item.ruleName} · ${item.message}`}
         >
-          {item.ruleName}
+          {service}
         </span>
         <span
           className="flex-none tabular-nums text-tertiary"
@@ -107,12 +162,21 @@ function WafRow({ item }: { item: LuckyWafLog }) {
         <span className="flex-none tabular-nums text-tertiary">
           {item.clientIP}
         </span>
+        <IpLocationTag ip={item.clientIP} vpnCidrs={vpnCidrs} />
       </div>
     </li>
   );
 }
 
-function LoginRow({ item }: { item: LuckyLoginLog }) {
+function LoginRow({
+  item,
+  vpnCidrs,
+  serviceHost,
+}: {
+  item: LuckyLoginLog;
+  vpnCidrs?: string;
+  serviceHost?: string;
+}) {
   return (
     <li className="min-w-0 rounded-control px-1.5 py-1 transition-colors hover:bg-overlay-hover">
       <div className="flex min-w-0 items-center gap-1.5">
@@ -132,6 +196,7 @@ function LoginRow({ item }: { item: LuckyLoginLog }) {
         >
           {item.ip}
         </span>
+        <IpLocationTag ip={item.ip} vpnCidrs={vpnCidrs} />
         <span
           className="flex-none tabular-nums text-tertiary"
           style={{ fontSize: 'calc(0.68rem * var(--widget-fit-scale, 1))' }}
@@ -139,13 +204,27 @@ function LoginRow({ item }: { item: LuckyLoginLog }) {
           {formatLogTime(item.time, item.timestampMs)}
         </span>
       </div>
-      <p
-        className="mt-0.5 line-clamp-2 text-secondary"
+      <div
+        className="mt-0.5 flex min-w-0 items-center gap-1.5 text-secondary"
         style={{ fontSize: 'calc(0.72rem * var(--widget-fit-scale, 1))' }}
-        title={item.message}
       >
-        {item.message}
-      </p>
+        <span
+          className="flex-none rounded-[3px] bg-cyan-500/10 px-1 font-semibold text-cyan-700"
+          title={serviceHost ? `Lucky 后台 ${serviceHost}` : 'Lucky 后台'}
+        >
+          Lucky 后台
+        </span>
+        <span
+          className="min-w-0 flex-1 truncate"
+          title={
+            item.success && serviceHost
+              ? `${serviceHost} · ${item.message}`
+              : item.message
+          }
+        >
+          {item.success && serviceHost ? serviceHost : item.message}
+        </span>
+      </div>
     </li>
   );
 }
@@ -164,6 +243,7 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
   const [urlInput, setUrlInput] = useState('');
   const [usernameInput, setUsernameInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
+  const [vpnCidrsInput, setVpnCidrsInput] = useState('');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -178,6 +258,7 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
     setUrlInput(data?.config?.url ?? '');
     setUsernameInput(data?.config?.username ?? '');
     setPasswordInput('');
+    setVpnCidrsInput(data?.config?.vpnCidrs ?? '');
     setFormError(null);
   }, [data?.config]);
 
@@ -223,6 +304,7 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
           instanceId,
           url,
           username,
+          vpnCidrs: vpnCidrsInput.trim(),
           ...(passwordInput ? { password: passwordInput } : {}),
         },
       });
@@ -252,6 +334,15 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
   const loginLogs = snapshot?.loginLogs ?? [];
   const stats = snapshot?.stats;
   const errorText = error?.message || data?.error;
+  const vpnCidrs = data?.config?.vpnCidrs ?? '';
+  let serviceHost = '';
+  if (adminUrl) {
+    try {
+      serviceHost = new URL(adminUrl).host;
+    } catch {
+      serviceHost = '';
+    }
+  }
 
   return (
     <Card
@@ -273,8 +364,10 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
             <Text as="h2">连接 Lucky 后台</Text>
             <Text size="sm" color="secondary">
               通过 Lucky 管理员账号登录读取日志中心：WAF 拦截记录来自 Coraza WAF
-              各规则流，登录日志来自管理员后台登录记录。账号密码只保存在本机
-              NavDeck 数据库，用于服务端登录 Lucky。
+              各规则流（包含被攻击的服务域名），登录日志来自 Lucky
+              管理员后台登录记录（Lucky
+              不记录反代服务自身的登录）。账号密码只保存在本机 NavDeck
+              数据库，用于服务端登录 Lucky。
             </Text>
           </VStack>
           <label className="flex flex-col gap-1.5">
@@ -319,6 +412,25 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
             <span className="text-[11px] text-tertiary">
               保存时会先用该账号登录 Lucky
               验证，并读取一次日志确认连接正常；自签 HTTPS 证书可直接使用。
+            </span>
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-secondary">
+              VPN 网段（可选）
+            </span>
+            <input
+              value={vpnCidrsInput}
+              onChange={(e) => setVpnCidrsInput(e.target.value)}
+              autoComplete="off"
+              placeholder="如 10.126.126.0/24，多个用逗号分隔"
+              maxLength={500}
+              className={INPUT_CLASS}
+            />
+            <span className="text-[11px] text-tertiary">
+              日志中的 IP 会标注为内网 / VPN 网段 / 外网；默认已把
+              100.64.0.0/10、10.8.0.0/24、10.6.0.0/24 视为 VPN 网段，其余
+              10.x、172.16-31.x、192.168.x 视为内网，公网 IP
+              自动查省份城市或国家地区。
             </span>
           </label>
           {formError && (
@@ -463,6 +575,7 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
                 type="button"
                 role="tab"
                 aria-selected={tab === 'login'}
+                title="Lucky 仅记录管理员后台登录，反代服务（如 tr.chrun.top）自身的登录不在此日志中"
                 onClick={(e) => {
                   e.stopPropagation();
                   setTab('login');
@@ -510,7 +623,7 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
               ) : (
                 <ul className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pr-0.5">
                   {wafLogs.map((item) => (
-                    <WafRow key={item.id} item={item} />
+                    <WafRow key={item.id} item={item} vpnCidrs={vpnCidrs} />
                   ))}
                 </ul>
               )
@@ -528,7 +641,12 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
             ) : (
               <ul className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pr-0.5">
                 {loginLogs.map((item) => (
-                  <LoginRow key={item.id} item={item} />
+                  <LoginRow
+                    key={item.id}
+                    item={item}
+                    vpnCidrs={vpnCidrs}
+                    serviceHost={serviceHost}
+                  />
                 ))}
               </ul>
             )}
