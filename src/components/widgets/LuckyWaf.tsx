@@ -27,6 +27,7 @@ import {
   type LuckyServiceLoginLog,
   type LuckyWafLog,
   type LuckyWafSnapshot,
+  MAX_LOGIN_DISPLAY,
 } from '@/lib/lucky-waf';
 import { request } from '@/lib/request/request';
 import type { WidgetSize } from '@/types';
@@ -407,9 +408,9 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
         log,
       })),
     ];
-    return items.sort((a, b) => b.ts - a.ts);
+    return items.sort((a, b) => b.ts - a.ts).slice(0, MAX_LOGIN_DISPLAY);
   }, [loginLogs, serviceLoginLogs]);
-  const loginTotal = loginLogs.length + serviceLoginLogs.length;
+  const loginTotal = loginTimeline.length;
   const totalLoginFailed =
     (stats?.loginFailed ?? 0) + (stats?.serviceLoginFailed ?? 0);
   const errorText = error?.message || data?.error;
@@ -655,7 +656,7 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
                 type="button"
                 role="tab"
                 aria-selected={tab === 'login'}
-                title="Lucky 后台登录与各反代服务（如 tr.chrun.top:19630）的登录记录"
+                title="Lucky 后台登录与各反代服务（如 tr.chrun.top:19630）的登录记录，最多显示最近 100 条，超出后自动挤掉最旧的一条"
                 onClick={(e) => {
                   e.stopPropagation();
                   setTab('login');

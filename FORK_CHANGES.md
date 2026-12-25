@@ -196,5 +196,6 @@
 
 ## v8.20 Lucky WAF 登录日志显示各反代服务登录
 67. **服务登录记录**：lucky-waf.ts 新增 parseServiceLoginLog 与 dedupeServiceLoginLogs——读取各反代子规则 webservice_rule:<subKey> 的访问日志（web.access.completed），识别登录事件：通用登录接口（POST/PUT 命中 login / signin / auth / authenticate / token / session 等路径，2xx/3xx 记为成功，401/403/429 记为失败）；Transmission WebUI（Basic 认证，GET /transmission/web/ 返回 2xx 视为认证通过，401 首次挑战不记失败）；忽略 HEAD 健康探测与静态资源，并对同服务同 IP 同路径 60 秒内重复事件去重。快照新增 serviceLoginLogs 与 stats.serviceLoginSuccess / serviceLoginFailed。
-68. **登录日志合并展示**：LuckyWaf.tsx 登录日志 tab 将 Lucky 后台登录与反代服务登录按时间合并，新增 ServiceLoginRow：显示 登录成功/失败、IP + 归属标签、时间，第二行青色标签显示服务域名（如 	r.chrun.top:19630），后接规则备注名与登录路径；tab 计数与标题栏「登录失败」统计同步合并；设置说明更新为需在 Lucky 子规则开启「访问日志」。新增 2 个单测。
+68. **登录日志合并展示**：LuckyWaf.tsx 登录日志 tab 将 Lucky 后台登录与反代服务登录按时间合并，新增 ServiceLoginRow：显示 登录成功/失败、IP + 归属标签、时间，第二行青色标签显示服务域名（如 	r.chrun.top:19630），后接规则备注名与登录路径；tab 计数与标题栏「登录失败」统计同步合并；设置说明更新为需在 Lucky 子规则开启「访问日志」；登录日志最多显示最近 100 条（超出后自动挤掉最旧的一条，仅 NavDeck 挂件侧截取，不改 Lucky 配置）。新增 2 个单测。
 69. **Lucky 配置**：已为全部 35 个反代子规则开启访问日志（EnableAccessLog: true、LogLevel: 4，内存每规则 256 条），并验证 	r.chrun.top:19630 访问能写入 webservice_rule:lI9CsYtvPCRb66dA 流。
+

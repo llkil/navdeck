@@ -135,11 +135,13 @@ interface QueryResponse extends LuckyEnvelope {
 const REQUEST_TIMEOUT_MS = 10_000;
 const RSA_CHUNK_MAX_BYTES = 120;
 const WAF_LOG_LIMIT_PER_STREAM = 30;
-const LOGIN_LOG_LIMIT = 100;
+const LOGIN_LOG_LIMIT = 120;
 const MAX_WAF_LOGS = 30;
-const MAX_LOGIN_LOGS = 30;
-const SERVICE_ACCESS_LOG_LIMIT_PER_STREAM = 80;
-const MAX_SERVICE_LOGIN_LOGS = 20;
+/** 挂件最多展示最近 100 条登录记录（超出时挤掉最旧的一条），只在 NavDeck 侧截取 */
+export const MAX_LOGIN_DISPLAY = 100;
+const MAX_LOGIN_LOGS = 100;
+const SERVICE_ACCESS_LOG_LIMIT_PER_STREAM = 200;
+const MAX_SERVICE_LOGIN_LOGS = 100;
 const SERVICE_LOGIN_DEDUPE_WINDOW_MS = 60_000;
 /** 登录接口路径特征（登录、认证、令牌、会话） */
 const SERVICE_LOGIN_PATH_RE =
