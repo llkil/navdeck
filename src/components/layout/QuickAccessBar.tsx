@@ -1,13 +1,9 @@
 'use client';
 
-import { Clock3, Flame } from 'lucide-react';
+import { Flame } from 'lucide-react';
 import { getCardUrl } from '@/components/cards/card-url';
 import { IconImage } from '@/components/icons/IconImage';
-import {
-  type CardUsageRecord,
-  getFrequentCardIds,
-  getRecentCardIds,
-} from '@/lib/card-usage';
+import { type CardUsageRecord, getFrequentCardIds } from '@/lib/card-usage';
 import type { Card, NetworkMode } from '@/types';
 
 interface QuickAccessBarProps {
@@ -18,8 +14,9 @@ interface QuickAccessBarProps {
 }
 
 /**
- * 最近打开 / 最常使用快捷访问条（借鉴 nextDash Smart Collections）
+ * 最常使用快捷访问条（借鉴 nextDash Smart Collections）
  *
+ * 仅保留「最常使用」一栏（原「最近打开」一栏已按需求移除）；
  * 仅存浏览器 localStorage，点击卡片即记录；无记录时不占位。
  */
 export function QuickAccessBar({
@@ -29,35 +26,21 @@ export function QuickAccessBar({
   onOpen,
 }: QuickAccessBarProps) {
   const cardMap = new Map(cards.map((card) => [card.id, card]));
-  const recent = getRecentCardIds(usage)
-    .map((id) => cardMap.get(id))
-    .filter((card): card is Card => Boolean(card));
   const frequent = getFrequentCardIds(usage)
     .map((id) => cardMap.get(id))
     .filter((card): card is Card => Boolean(card));
 
-  if (recent.length === 0 && frequent.length === 0) return null;
+  if (frequent.length === 0) return null;
 
   return (
     <div className="flex flex-col gap-3 rounded-panel border border-border/70 bg-surface/55 px-5 py-3.5 backdrop-blur-md">
-      {recent.length > 0 && (
-        <QuickRow
-          icon={<Clock3 size={17} aria-hidden />}
-          label="最近打开"
-          cards={recent}
-          networkMode={networkMode}
-          onOpen={onOpen}
-        />
-      )}
-      {frequent.length > 0 && (
-        <QuickRow
-          icon={<Flame size={17} aria-hidden />}
-          label="最常使用"
-          cards={frequent}
-          networkMode={networkMode}
-          onOpen={onOpen}
-        />
-      )}
+      <QuickRow
+        icon={<Flame size={17} aria-hidden />}
+        label="最常使用"
+        cards={frequent}
+        networkMode={networkMode}
+        onOpen={onOpen}
+      />
     </div>
   );
 }

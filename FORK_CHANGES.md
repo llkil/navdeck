@@ -182,3 +182,4 @@
 ## v8.17 新增微博热搜 / 热点每 30 分钟更新
 59. **百度热搜下方新增「微博热搜」**：`lib/hot-search.ts` 新增 `parseWeiboHotBoard` / `fetchWeiboHotSearch`（数据源 `weibo.com/ajax/side/hotSearch` 的 `data.realtime`，带话题标签 `topic_flag` 的词条跳微博搜索 `s.weibo.com/weibo?q=#词条#`，角标取 `label_name` 热/新/沸/爆）；`/api/hot-search` 支持 `?source=baidu|weibo`（各自独立缓存与失败回退）；`HotSearchPanel` 改为可复用组件（`source` 属性：标题「微博热搜」+ 微博红图标，展开状态独立记忆 `navdeck:weibo-hot-expanded`），首页搜索栏下方依次渲染百度热搜、微博热搜两条折叠行，样式与字号和百度一致。
 60. **热点更新频率 1 小时 → 30 分钟**：前端 SWR `refreshInterval` 与服务端 `CACHE_TTL_MS` 均改为 30 分钟；新增微博解析单测。
+61. **快捷访问条只保留「最常使用」**：`QuickAccessBar` 移除「最近打开」一栏及 `getRecentCardIds` 引用，只渲染「最常使用」；仍按点击次数 + 最近使用时间排序，无记录时不占位。
