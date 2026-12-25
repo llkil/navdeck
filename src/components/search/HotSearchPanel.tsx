@@ -138,9 +138,7 @@ export function HotSearchPanel({
           title={expanded ? '收起' : '展开更多热搜'}
           aria-expanded={expanded}
           onClick={toggleExpanded}
-          className={`flex size-8 flex-none items-center justify-center rounded-full text-tertiary transition-colors hover:bg-overlay-hover hover:text-primary ${
-            expanded ? '' : 'ml-auto'
-          }`}
+          className="ml-auto flex size-8 flex-none items-center justify-center rounded-full text-tertiary transition-colors hover:bg-overlay-hover hover:text-primary"
         >
           {expanded ? (
             <ChevronUp size={18} aria-hidden />
