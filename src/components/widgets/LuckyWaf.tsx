@@ -76,27 +76,27 @@ function WafRow({ item }: { item: LuckyWafLog }) {
               ? 'bg-rose-500/10 text-rose-600'
               : 'bg-amber-500/10 text-amber-600'
           }`}
-          style={{ fontSize: 'calc(0.62rem * var(--widget-fit-scale, 1))' }}
+          style={{ fontSize: 'calc(0.68rem * var(--widget-fit-scale, 1))' }}
         >
           {category}
         </span>
         <span
           className="min-w-0 flex-1 truncate font-semibold text-primary"
-          style={{ fontSize: 'calc(0.72rem * var(--widget-fit-scale, 1))' }}
+          style={{ fontSize: 'calc(0.80rem * var(--widget-fit-scale, 1))' }}
           title={item.message}
         >
           {item.ruleName}
         </span>
         <span
           className="flex-none tabular-nums text-tertiary"
-          style={{ fontSize: 'calc(0.62rem * var(--widget-fit-scale, 1))' }}
+          style={{ fontSize: 'calc(0.68rem * var(--widget-fit-scale, 1))' }}
         >
           {formatLogTime(item.time, item.timestampMs)}
         </span>
       </div>
       <div
         className="mt-0.5 flex min-w-0 items-center gap-1.5 text-secondary"
-        style={{ fontSize: 'calc(0.66rem * var(--widget-fit-scale, 1))' }}
+        style={{ fontSize: 'calc(0.72rem * var(--widget-fit-scale, 1))' }}
       >
         <span className="flex-none rounded-[3px] bg-muted px-1 font-semibold uppercase text-secondary">
           {item.method || 'REQ'}
@@ -122,26 +122,26 @@ function LoginRow({ item }: { item: LuckyLoginLog }) {
               ? 'bg-emerald-500/10 text-emerald-600'
               : 'bg-rose-500/10 text-rose-600'
           }`}
-          style={{ fontSize: 'calc(0.62rem * var(--widget-fit-scale, 1))' }}
+          style={{ fontSize: 'calc(0.68rem * var(--widget-fit-scale, 1))' }}
         >
           {item.success ? '登录成功' : '登录失败'}
         </span>
         <span
           className="min-w-0 flex-1 truncate font-semibold tabular-nums text-primary"
-          style={{ fontSize: 'calc(0.72rem * var(--widget-fit-scale, 1))' }}
+          style={{ fontSize: 'calc(0.80rem * var(--widget-fit-scale, 1))' }}
         >
           {item.ip}
         </span>
         <span
           className="flex-none tabular-nums text-tertiary"
-          style={{ fontSize: 'calc(0.62rem * var(--widget-fit-scale, 1))' }}
+          style={{ fontSize: 'calc(0.68rem * var(--widget-fit-scale, 1))' }}
         >
           {formatLogTime(item.time, item.timestampMs)}
         </span>
       </div>
       <p
         className="mt-0.5 line-clamp-2 text-secondary"
-        style={{ fontSize: 'calc(0.66rem * var(--widget-fit-scale, 1))' }}
+        style={{ fontSize: 'calc(0.72rem * var(--widget-fit-scale, 1))' }}
         title={item.message}
       >
         {item.message}
@@ -353,7 +353,7 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
             <ShieldAlert size={14} className="flex-none text-cyan-500" />
             <span
               className="truncate font-semibold text-secondary"
-              style={{ fontSize: 'calc(0.74rem * var(--widget-fit-scale, 1))' }}
+              style={{ fontSize: 'calc(0.84rem * var(--widget-fit-scale, 1))' }}
             >
               Lucky WAF
             </span>
@@ -361,7 +361,7 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
               <span
                 className="truncate tabular-nums text-tertiary"
                 style={{
-                  fontSize: 'calc(0.64rem * var(--widget-fit-scale, 1))',
+                  fontSize: 'calc(0.70rem * var(--widget-fit-scale, 1))',
                 }}
               >
                 {compact
@@ -406,7 +406,7 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
             <ShieldAlert size={20} className="text-tertiary" />
             <span
               className="font-medium text-secondary"
-              style={{ fontSize: 'calc(0.8rem * var(--widget-fit-scale, 1))' }}
+              style={{ fontSize: 'calc(0.86rem * var(--widget-fit-scale, 1))' }}
             >
               点击配置 Lucky WAF 日志
             </span>
@@ -414,7 +414,7 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
               <span
                 className="text-tertiary"
                 style={{
-                  fontSize: 'calc(0.66rem * var(--widget-fit-scale, 1))',
+                  fontSize: 'calc(0.72rem * var(--widget-fit-scale, 1))',
                 }}
               >
                 查看 Coraza WAF 拦截与后台登录日志
@@ -450,7 +450,7 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
                     : 'text-secondary hover:text-primary'
                 }`}
                 style={{
-                  fontSize: 'calc(0.68rem * var(--widget-fit-scale, 1))',
+                  fontSize: 'calc(0.74rem * var(--widget-fit-scale, 1))',
                 }}
               >
                 <ShieldAlert size={11} className="flex-none text-rose-500" />
@@ -473,7 +473,7 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
                     : 'text-secondary hover:text-primary'
                 }`}
                 style={{
-                  fontSize: 'calc(0.68rem * var(--widget-fit-scale, 1))',
+                  fontSize: 'calc(0.74rem * var(--widget-fit-scale, 1))',
                 }}
               >
                 <Clock3 size={11} className="flex-none text-cyan-500" />
@@ -491,7 +491,7 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
                   <span
                     className="text-secondary"
                     style={{
-                      fontSize: 'calc(0.72rem * var(--widget-fit-scale, 1))',
+                      fontSize: 'calc(0.80rem * var(--widget-fit-scale, 1))',
                     }}
                   >
                     暂无 WAF 拦截记录
@@ -500,7 +500,7 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
                     <span
                       className="text-tertiary"
                       style={{
-                        fontSize: 'calc(0.62rem * var(--widget-fit-scale, 1))',
+                        fontSize: 'calc(0.68rem * var(--widget-fit-scale, 1))',
                       }}
                     >
                       有攻击请求被 Coraza WAF 拦截时会显示在这里
@@ -519,7 +519,7 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
                 <span
                   className="text-tertiary"
                   style={{
-                    fontSize: 'calc(0.72rem * var(--widget-fit-scale, 1))',
+                    fontSize: 'calc(0.80rem * var(--widget-fit-scale, 1))',
                   }}
                 >
                   暂无后台登录记录
