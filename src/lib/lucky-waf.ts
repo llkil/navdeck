@@ -143,9 +143,9 @@ const MAX_LOGIN_LOGS = 100;
 const SERVICE_ACCESS_LOG_LIMIT_PER_STREAM = 200;
 const MAX_SERVICE_LOGIN_LOGS = 100;
 const SERVICE_LOGIN_DEDUPE_WINDOW_MS = 60_000;
-/** 登录接口路径特征（登录、认证、令牌、会话） */
+/** 登录接口路径特征（按路径段匹配 login / signin / auth 等，避免 prelogin 之类误判） */
 const SERVICE_LOGIN_PATH_RE =
-  /(?:login|signin|sign-in|sign_in|logon|authenticat|passport|oauth|sso|access[-_]token|\/auth(?:\/|$)|\/session(?:\/|$))/i;
+  /(?:^|\/)(?:login|signin|sign-in|sign_in|logon|authenticat[\w-]*|passport|oauth[\w-]*|sso|access[-_]token)(?:\/|$)/i;
 /** Transmission WebUI：Basic 认证通过后 /transmission/web/ 才返回 2xx */
 const TRANSMISSION_WEB_PATHS = new Set([
   '/transmission/web',

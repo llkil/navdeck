@@ -221,6 +221,23 @@ describe('Lucky WAF 日志解析', () => {
     );
     expect(failed?.success).toBe(false);
 
+    // Vaultwarden 的 prelogin 不是登录，不应误判
+    expect(
+      parseServiceLoginLog(
+        access(
+          {
+            host: 'mm.chrun.top:19630',
+            method: 'POST',
+            path: '/identity/accounts/prelogin',
+            statusCode: 200,
+            clientIP: '10.126.126.42',
+          },
+          '7',
+        ),
+        '密码',
+      ),
+    ).toBeNull();
+
     // 普通页面访问不当作登录
     expect(
       parseServiceLoginLog(
