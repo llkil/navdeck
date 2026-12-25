@@ -268,7 +268,8 @@ export default async function HomePage() {
           <VStack gap={3} className="mx-auto w-full max-w-[960px]">
             <HomeClock />
             <SearchBox initialEngine={searchEngine} engines={engines} />
-            <HotSearchPanel />
+            <HotSearchPanel source="baidu" />
+            <HotSearchPanel source="weibo" />
             {quickAccessEnabled && allCards.length > 0 && (
               <HomeQuickAccess
                 cards={allCards}

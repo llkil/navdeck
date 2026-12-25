@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseBaiduHotBoard } from './hot-search';
+import { parseBaiduHotBoard, parseWeiboHotBoard } from './hot-search';
 
 describe('百度热搜解析', () => {
   it('解析 cards[0].content 的词条、链接与角标', () => {
@@ -48,5 +48,41 @@ describe('百度热搜解析', () => {
     expect(
       parseBaiduHotBoard({ data: { cards: [{ content: 'bad' }] } }),
     ).toEqual([]);
+  });
+});
+
+describe('微博热搜解析', () => {
+  it('解析 data.realtime 的词条、链接与角标', () => {
+    const items = parseWeiboHotBoard({
+      data: {
+        realtime: [
+          {
+            word: '第一条微博热搜',
+            topic_flag: 1,
+            num: 1121195,
+            label_name: '热',
+          },
+          { word: '第二条热搜', topic_flag: 0, num: 826330 },
+          { word: '', note: '' },
+        ],
+      },
+    });
+    expect(items).toHaveLength(2);
+    expect(items[0]).toEqual({
+      title: '第一条微博热搜',
+      url: `https://s.weibo.com/weibo?q=${encodeURIComponent('#第一条微博热搜#')}`,
+      hot: '1121195',
+      badge: '热',
+    });
+    expect(items[1].url).toBe(
+      `https://s.weibo.com/weibo?q=${encodeURIComponent('第二条热搜')}`,
+    );
+    expect(items[1].badge).toBeNull();
+  });
+
+  it('异常结构返回空数组', () => {
+    expect(parseWeiboHotBoard(null)).toEqual([]);
+    expect(parseWeiboHotBoard({})).toEqual([]);
+    expect(parseWeiboHotBoard({ data: { realtime: 'bad' } })).toEqual([]);
   });
 });

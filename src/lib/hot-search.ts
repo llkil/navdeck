@@ -81,3 +81,73 @@ export async function fetchBaiduHotSearch(): Promise<HotSearchItem[]> {
   const payload = (await res.json()) as unknown;
   return parseBaiduHotBoard(payload);
 }
+
+/* ------------------------------------------------------------------ */
+/* 微博热搜                                                            */
+/* ------------------------------------------------------------------ */
+
+const WEIBO_HOT_URL = 'https://weibo.com/ajax/side/hotSearch';
+
+/**
+ * 解析微博热搜接口返回的 JSON。
+ *
+ * 数据源：https://weibo.com/ajax/side/hotSearch
+ * data.realtime 为按热度排序的 50 条；word/note 为词条，num 为热度，
+ * label_name / small_icon_desc 为角标（热 / 新 / 沸 / 爆）。
+ */
+export function parseWeiboHotBoard(payload: unknown): HotSearchItem[] {
+  if (!payload || typeof payload !== 'object') return [];
+  const data = (payload as { data?: unknown }).data;
+  if (!data || typeof data !== 'object') return [];
+  const realtime = (data as { realtime?: unknown }).realtime;
+  if (!Array.isArray(realtime)) return [];
+
+  const items: HotSearchItem[] = [];
+  for (const raw of realtime) {
+    if (!raw || typeof raw !== 'object') continue;
+    const entry = raw as Record<string, unknown>;
+    const title =
+      typeof entry.word === 'string'
+        ? entry.word.trim()
+        : typeof entry.note === 'string'
+          ? entry.note.trim()
+          : '';
+    if (!title) continue;
+    const isTopic = entry.topic_flag === 1 || entry.topic_flag === '1';
+    const query = isTopic ? `#${title}#` : title;
+    const url = `https://s.weibo.com/weibo?q=${encodeURIComponent(query)}`;
+    const hot =
+      typeof entry.num === 'number' || typeof entry.num === 'string'
+        ? String(entry.num)
+        : null;
+    const rawBadge =
+      typeof entry.label_name === 'string'
+        ? entry.label_name.trim()
+        : typeof entry.small_icon_desc === 'string'
+          ? entry.small_icon_desc.trim()
+          : '';
+    const badge = rawBadge ? rawBadge.slice(0, 1) : null;
+    items.push({ title, url, hot, badge });
+    if (items.length >= MAX_ITEMS) break;
+  }
+  return items;
+}
+
+/** 抓取微博实时热搜榜 */
+export async function fetchWeiboHotSearch(): Promise<HotSearchItem[]> {
+  const res = await fetch(WEIBO_HOT_URL, {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    headers: {
+      'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+      Referer: 'https://weibo.com/',
+      Accept: 'application/json, text/plain, */*',
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`微博热搜接口返回 ${res.status}`);
+  }
+  const payload = (await res.json()) as unknown;
+  return parseWeiboHotBoard(payload);
+}

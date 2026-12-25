@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import useSWR from 'swr';
 import { request } from '@/lib/request/request';
 
+export type HotSearchSource = 'baidu' | 'weibo';
+
 interface HotSearchItem {
   title: string;
   url: string;
@@ -19,26 +21,56 @@ interface HotSearchResponse {
   error?: string;
 }
 
-const EXPANDED_STORAGE_KEY = 'navdeck:hot-search-expanded';
 /** 折叠态一行最多展示的热搜条数（随宽度隐藏多余项） */
 const COLLAPSED_VISIBLE = 4;
 /** 展开态网格展示的最大条数 */
 const EXPANDED_COUNT = 18;
 
+interface SourceMeta {
+  label: string;
+  /** 图标色（百度橙 / 微博红） */
+  iconClass: string;
+  /** 展开状态存储键：百度沿用旧键保持兼容 */
+  storageKey: string;
+  apiUrl: string;
+}
+
+const SOURCE_META: Record<HotSearchSource, SourceMeta> = {
+  baidu: {
+    label: '百度热搜',
+    iconClass: 'text-orange-500',
+    storageKey: 'navdeck:hot-search-expanded',
+    apiUrl: '/api/hot-search?source=baidu',
+  },
+  weibo: {
+    label: '微博热搜',
+    iconClass: 'text-[#e6162d]',
+    storageKey: 'navdeck:weibo-hot-expanded',
+    apiUrl: '/api/hot-search?source=weibo',
+  },
+};
+
+/** 热点刷新间隔：每 30 分钟拉取一次（与服务端缓存一致） */
+const REFRESH_INTERVAL_MS = 30 * 60 * 1000;
+
 /**
- * 搜索栏下方的「百度热搜」每日热点。
+ * 搜索栏下方的实时热搜条（百度 / 微博）。
  *
  * 折叠时只占一行（前几条热点 + 展开按钮），展开后按宽度自适应 1/2/3 列网格铺开，
- * 点击词条新标签页打开百度搜索结果；展开状态存 localStorage。
+ * 点击词条新标签页打开对应搜索结果；展开状态存 localStorage。
  */
-export function HotSearchPanel() {
+export function HotSearchPanel({
+  source = 'baidu',
+}: {
+  source?: HotSearchSource;
+}) {
+  const meta = SOURCE_META[source];
   const [expanded, setExpanded] = useState(false);
   const { data } = useSWR<HotSearchResponse>(
-    '/api/hot-search',
+    meta.apiUrl,
     (url: string) => request<HotSearchResponse>(url),
     {
-      // 热点新闻每小时更新一次；服务端缓存同为 1 小时
-      refreshInterval: 60 * 60 * 1000,
+      refreshInterval: REFRESH_INTERVAL_MS,
       revalidateOnFocus: false,
       shouldRetryOnError: false,
     },
@@ -46,17 +78,17 @@ export function HotSearchPanel() {
 
   useEffect(() => {
     try {
-      setExpanded(localStorage.getItem(EXPANDED_STORAGE_KEY) === '1');
+      setExpanded(localStorage.getItem(meta.storageKey) === '1');
     } catch {
       // 本地存储不可用时保持默认折叠
     }
-  }, []);
+  }, [meta.storageKey]);
 
   const toggleExpanded = () => {
     setExpanded((prev) => {
       const next = !prev;
       try {
-        localStorage.setItem(EXPANDED_STORAGE_KEY, next ? '1' : '0');
+        localStorage.setItem(meta.storageKey, next ? '1' : '0');
       } catch {
         // 忽略存储失败
       }
@@ -74,8 +106,8 @@ export function HotSearchPanel() {
     <div className="flex w-full flex-col gap-3 rounded-panel border border-border/70 bg-surface/55 px-5 py-3 backdrop-blur-md">
       <div className="flex min-w-0 items-center gap-3">
         <span className="flex flex-none items-center gap-1.5 text-base font-semibold text-secondary">
-          <Flame size={17} className="text-orange-500" aria-hidden />
-          百度热搜
+          <Flame size={17} className={meta.iconClass} aria-hidden />
+          {meta.label}
         </span>
         {!expanded && (
           <div className="flex min-w-0 flex-1 items-center gap-6 overflow-hidden whitespace-nowrap">
@@ -102,7 +134,7 @@ export function HotSearchPanel() {
         )}
         <button
           type="button"
-          aria-label={expanded ? '收起百度热搜' : '展开百度热搜'}
+          aria-label={expanded ? `收起${meta.label}` : `展开${meta.label}`}
           title={expanded ? '收起' : '展开更多热搜'}
           aria-expanded={expanded}
           onClick={toggleExpanded}

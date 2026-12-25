@@ -178,3 +178,7 @@
 56. **百度热搜与快捷访问条字号放大、更清晰**：首屏中轴容器宽度 `max-w-[720px]` → `max-w-[840px]`（搜索栏、热搜、快捷条同步拉宽）；热搜面板内边距加大、文字 `text-xs` → `text-sm` 加粗（`font-medium`），「百度热搜」标题与展开箭头同步放大，展开网格行距/列距放宽（`gap-y-2`、`gap-x-6`）；快捷访问条「最近打开 / 最常使用」标签由 `10px` 提到 `text-sm`，胶囊内图标 16 → 18、文字 `text-xs` → `text-sm` 并加大内边距、名称截断宽度 96 → 120px。
 57. **热点新闻每小时更新一次**：`HotSearchPanel` SWR `refreshInterval` 与 `/api/hot-search` 服务端缓存 TTL 均由 10 分钟改为 1 小时。
 58. **中轴再放宽、字号再上一档（v8.16b）**：首屏中轴容器与搜索框统一为 `max-w-[960px]`（三者左右对齐）；热搜折叠行与展开网格文字 `text-sm` → `text-base`（加粗 `font-medium`），标题/箭头内边距与间距同步放大；快捷访问条标签与胶囊文字 `text-sm` → `text-base`，胶囊图标 18 → 20、内边距与名称截断宽度 150px。
+
+## v8.17 新增微博热搜 / 热点每 30 分钟更新
+59. **百度热搜下方新增「微博热搜」**：`lib/hot-search.ts` 新增 `parseWeiboHotBoard` / `fetchWeiboHotSearch`（数据源 `weibo.com/ajax/side/hotSearch` 的 `data.realtime`，带话题标签 `topic_flag` 的词条跳微博搜索 `s.weibo.com/weibo?q=#词条#`，角标取 `label_name` 热/新/沸/爆）；`/api/hot-search` 支持 `?source=baidu|weibo`（各自独立缓存与失败回退）；`HotSearchPanel` 改为可复用组件（`source` 属性：标题「微博热搜」+ 微博红图标，展开状态独立记忆 `navdeck:weibo-hot-expanded`），首页搜索栏下方依次渲染百度热搜、微博热搜两条折叠行，样式与字号和百度一致。
+60. **热点更新频率 1 小时 → 30 分钟**：前端 SWR `refreshInterval` 与服务端 `CACHE_TTL_MS` 均改为 30 分钟；新增微博解析单测。
