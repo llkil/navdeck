@@ -1,10 +1,12 @@
 import { constants, generateKeyPairSync, privateDecrypt } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
+  dedupeServiceLoginLogs,
   encryptLuckyLoginPayload,
   formatLuckyWafCategory,
   normalizeLuckyWafBaseUrl,
   parseLoginLog,
+  parseServiceLoginLog,
   parseWafLog,
 } from './lucky-waf';
 
@@ -120,6 +122,139 @@ describe('Lucky WAF 日志解析', () => {
       success: false,
     });
     expect(failed?.message.startsWith('登录失败')).toBe(true);
+  });
+
+  it('从反代访问日志识别服务登录（Transmission 与通用登录接口）', () => {
+    const access = (fields: Record<string, unknown>, seq: string) => ({
+      seq,
+      tsMs: 1798160400000,
+      time: '2026-12-25T09:00:00.000+08:00',
+      stream: 'webservice_rule:lI9CsYtvPCRb66dA',
+      level: 'warn',
+      msg: '{"event":"web.access.completed"}',
+      fields: { event: 'web.access.completed', ...fields },
+    });
+
+    const trOk = parseServiceLoginLog(
+      access(
+        {
+          host: 'tr.chrun.top:19630',
+          method: 'GET',
+          path: '/transmission/web/',
+          statusCode: 200,
+          clientIP: '10.126.126.42',
+        },
+        '1',
+      ),
+      '极空间TR',
+    );
+    expect(trOk).toMatchObject({
+      host: 'tr.chrun.top:19630',
+      serviceName: '极空间TR',
+      ip: '10.126.126.42',
+      success: true,
+    });
+
+    // 首次 401 挑战不算登录失败；HEAD 探测忽略
+    expect(
+      parseServiceLoginLog(
+        access(
+          {
+            host: 'tr.chrun.top:19630',
+            method: 'GET',
+            path: '/transmission/web/',
+            statusCode: 401,
+            clientIP: '10.126.126.42',
+          },
+          '2',
+        ),
+        '极空间TR',
+      ),
+    ).toBeNull();
+    expect(
+      parseServiceLoginLog(
+        access(
+          {
+            host: 'tr.chrun.top:19630',
+            method: 'HEAD',
+            path: '/transmission/web/',
+            statusCode: 200,
+            clientIP: '192.168.50.1',
+          },
+          '3',
+        ),
+        '极空间TR',
+      ),
+    ).toBeNull();
+
+    const qbOk = parseServiceLoginLog(
+      access(
+        {
+          host: 'qb.chrun.top:19630',
+          method: 'POST',
+          path: '/api/v2/auth/login',
+          statusCode: 200,
+          clientIP: '172.17.0.10',
+        },
+        '4',
+      ),
+      '极空间qbitt',
+    );
+    expect(qbOk).toMatchObject({
+      host: 'qb.chrun.top:19630',
+      success: true,
+      method: 'POST',
+    });
+
+    const failed = parseServiceLoginLog(
+      access(
+        {
+          host: 'dp.chrun.top:19630',
+          method: 'POST',
+          path: '/dpanel/ui/user/login',
+          statusCode: 401,
+          clientIP: '58.57.152.221',
+        },
+        '5',
+      ),
+      'dpanel',
+    );
+    expect(failed?.success).toBe(false);
+
+    // 普通页面访问不当作登录
+    expect(
+      parseServiceLoginLog(
+        access(
+          {
+            host: 'dp.chrun.top:19630',
+            method: 'GET',
+            path: '/dpanel/static/asset/umi.js',
+            statusCode: 200,
+            clientIP: '172.17.0.10',
+          },
+          '6',
+        ),
+        'dpanel',
+      ),
+    ).toBeNull();
+  });
+
+  it('合并短时间内的重复服务登录事件', () => {
+    const base = {
+      host: 'tr.chrun.top:19630',
+      serviceName: '极空间TR',
+      ip: '10.126.126.42',
+      success: true,
+      method: 'GET',
+      path: '/transmission/web/',
+      statusCode: 200,
+    };
+    const merged = dedupeServiceLoginLogs([
+      { ...base, id: 'a', timestampMs: 1000, time: '' },
+      { ...base, id: 'b', timestampMs: 2000, time: '' },
+      { ...base, id: 'c', timestampMs: 90_000, time: '' },
+    ]);
+    expect(merged.map((item) => item.id)).toEqual(['c', 'a']);
   });
 
   it('归一化后台地址与攻击类型文案', () => {

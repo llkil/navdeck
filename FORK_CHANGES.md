@@ -193,3 +193,8 @@
 64. **IP 归属地标注**：新增 `src/lib/ip-location.ts`（客户端纯函数 + 公网查询缓存）与单测：日志中的 IP 自动标注为「内网」（10/172.16-31/192.168/回环等）、「VPN 网段」（默认 100.64.0.0/10、10.8.0.0/24、10.6.0.0/24，可在挂件设置中追加自定义 CIDR）或「外网」（浏览器端调 ip.zxinc.org 中文库显示省份·城市，国外显示国家·地区，失败回退 ipwho.is；查询失败保持「外网」）；结果带内存 + localStorage 缓存 24 小时。WAF 拦截与登录日志每条都显示 IP 归属标签。
 65. **服务标注**：WAF 拦截行标题改为显示被攻击的服务域名（如 `zs.chrun.top:19630`），命中规则名放在悬浮提示中；登录日志行增加「Lucky 后台」服务标签并显示后台地址（如 `192.168.50.129:3601`），失败时显示失败原因。Lucky 仅记录管理员后台登录，反代服务（如 tr.chrun.top:19630）自身的登录不在其日志中心中，设置弹窗与标签悬浮提示中已注明。
 66. **可配置 VPN 网段**：`luckyWafWidgetConfigSchema`、`/api/widgets/lucky-waf` 与配置弹窗新增可选「VPN 网段」字段（逗号分隔 CIDR），留空使用默认网段。
+
+## v8.20 Lucky WAF 登录日志显示各反代服务登录
+67. **服务登录记录**：lucky-waf.ts 新增 parseServiceLoginLog 与 dedupeServiceLoginLogs——读取各反代子规则 webservice_rule:<subKey> 的访问日志（web.access.completed），识别登录事件：通用登录接口（POST/PUT 命中 login / signin / auth / authenticate / token / session 等路径，2xx/3xx 记为成功，401/403/429 记为失败）；Transmission WebUI（Basic 认证，GET /transmission/web/ 返回 2xx 视为认证通过，401 首次挑战不记失败）；忽略 HEAD 健康探测与静态资源，并对同服务同 IP 同路径 60 秒内重复事件去重。快照新增 serviceLoginLogs 与 stats.serviceLoginSuccess / serviceLoginFailed。
+68. **登录日志合并展示**：LuckyWaf.tsx 登录日志 tab 将 Lucky 后台登录与反代服务登录按时间合并，新增 ServiceLoginRow：显示 登录成功/失败、IP + 归属标签、时间，第二行青色标签显示服务域名（如 	r.chrun.top:19630），后接规则备注名与登录路径；tab 计数与标题栏「登录失败」统计同步合并；设置说明更新为需在 Lucky 子规则开启「访问日志」。新增 2 个单测。
+69. **Lucky 配置**：已为全部 35 个反代子规则开启访问日志（EnableAccessLog: true、LogLevel: 4，内存每规则 256 条），并验证 	r.chrun.top:19630 访问能写入 webservice_rule:lI9CsYtvPCRb66dA 流。

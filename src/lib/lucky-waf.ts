@@ -8,6 +8,8 @@
  *
  * 日志来自 `/api/logscenter/query`：
  * - 登录日志：流 `lucky`（module=luckyweb），关键词「登录」过滤出成功 / 失败记录
+ * - 服务登录日志：`webservice_rule:<subKey>` 各反代子规则的访问日志
+ *   （`web.access.completed`），按登录接口路径 / Transmission Basic 认证识别
  * - WAF 攻击日志：`webservice_rule_corazawaf:*` 各规则流里带 `fields` 的结构化拦截事件
  *   （`coraza_module` 只记录模块启动等运行信息，作为无结构化字段的兜底）
  *
@@ -60,14 +62,33 @@ export interface LuckyLoginLog {
 export interface LuckyWafSnapshot {
   wafLogs: LuckyWafLog[];
   loginLogs: LuckyLoginLog[];
+  /** 各反代服务（如 tr.chrun.top:19630）的登录记录，来自子规则访问日志 */
+  serviceLoginLogs: LuckyServiceLoginLog[];
   stats: {
     wafTotal: number;
     wafBlocked: number;
     loginSuccess: number;
     loginFailed: number;
+    serviceLoginSuccess: number;
+    serviceLoginFailed: number;
     lastBlockAt: string | null;
   };
   fetchedAt: string;
+}
+
+export interface LuckyServiceLoginLog {
+  id: string;
+  time: string;
+  timestampMs: number;
+  /** 访问的服务域名（含端口），如 tr.chrun.top:19630 */
+  host: string;
+  /** Lucky 反代子规则备注名，如「极空间TR」 */
+  serviceName: string;
+  ip: string;
+  success: boolean;
+  method: string;
+  path: string;
+  statusCode: number | null;
 }
 
 interface LuckyEnvelope {
@@ -117,6 +138,17 @@ const WAF_LOG_LIMIT_PER_STREAM = 30;
 const LOGIN_LOG_LIMIT = 100;
 const MAX_WAF_LOGS = 30;
 const MAX_LOGIN_LOGS = 30;
+const SERVICE_ACCESS_LOG_LIMIT_PER_STREAM = 80;
+const MAX_SERVICE_LOGIN_LOGS = 20;
+const SERVICE_LOGIN_DEDUPE_WINDOW_MS = 60_000;
+/** 登录接口路径特征（登录、认证、令牌、会话） */
+const SERVICE_LOGIN_PATH_RE =
+  /(?:login|signin|sign-in|sign_in|logon|authenticat|passport|oauth|sso|access[-_]token|\/auth(?:\/|$)|\/session(?:\/|$))/i;
+/** Transmission WebUI：Basic 认证通过后 /transmission/web/ 才返回 2xx */
+const TRANSMISSION_WEB_PATHS = new Set([
+  '/transmission/web',
+  '/transmission/web/index.html',
+]);
 
 interface CachedToken {
   token: string;
@@ -446,6 +478,93 @@ export function parseLoginLog(
 }
 
 /**
+ * 从反代子规则的访问日志（`webservice_rule:<subKey>` 流）里识别「服务登录」：
+ * - 通用：POST/PUT 到登录类路径（login / signin / auth / authenticate / token…）
+ *   - 2xx/3xx 视为登录成功；401/403/429 视为登录失败
+ * - Transmission WebUI（tr.chrun.top 等）：Basic 认证，GET /transmission/web/ 返回 2xx
+ *   说明认证已通过（未认证时返回 401，仅表示浏览器准备弹出密码框，不算失败）
+ * 健康探测的 HEAD 请求、静态资源等一律忽略。
+ */
+export function parseServiceLoginLog(
+  entry: RawLogEntry,
+  serviceName: string,
+): LuckyServiceLoginLog | null {
+  const fields = entry.fields;
+  if (!fields) return null;
+  if (safeString(fields.event) !== 'web.access.completed') return null;
+  const host = safeString(fields.host);
+  if (!host) return null;
+  const method = safeString(fields.method).toUpperCase();
+  const path = safeString(fields.path) || '/';
+  const pathname = path.split('?')[0] || '/';
+  const statusCode =
+    typeof fields.statusCode === 'number' ? fields.statusCode : null;
+  if (statusCode === null) return null;
+
+  const normalizedPath = pathname.replace(/\/+$/, '') || '/';
+  let success: boolean | null = null;
+
+  if (method === 'GET' && TRANSMISSION_WEB_PATHS.has(normalizedPath)) {
+    // 只有认证通过才会返回 2xx；401 是首次挑战，不记为失败
+    if (statusCode >= 200 && statusCode < 300) success = true;
+  } else if (
+    (method === 'POST' || method === 'PUT') &&
+    SERVICE_LOGIN_PATH_RE.test(pathname)
+  ) {
+    if (statusCode >= 200 && statusCode < 400) success = true;
+    else if (statusCode === 401 || statusCode === 403 || statusCode === 429)
+      success = false;
+  }
+
+  if (success === null) return null;
+
+  const timestampMs =
+    typeof entry.tsMs === 'number'
+      ? entry.tsMs
+      : typeof fields.timestamp === 'number'
+        ? fields.timestamp * 1000
+        : Date.parse(entry.time ?? '') || 0;
+  const stream = entry.stream ?? 'service';
+  const seq = entry.seq ?? String(timestampMs);
+  const ip = safeString(fields.clientIP) || '未知 IP';
+  return {
+    id: `${stream}:${seq}`,
+    time: entry.time ?? new Date(timestampMs).toISOString(),
+    timestampMs,
+    host,
+    serviceName: serviceName && serviceName !== 'default' ? serviceName : host,
+    ip,
+    success,
+    method,
+    path,
+    statusCode,
+  };
+}
+
+/** 合并同一服务、同一 IP、同一路径在短时间内的重复登录事件（如刷新页面重复命中） */
+export function dedupeServiceLoginLogs(
+  logs: LuckyServiceLoginLog[],
+): LuckyServiceLoginLog[] {
+  const sorted = [...logs].sort((a, b) => a.timestampMs - b.timestampMs);
+  const lastKept = new Map<string, number>();
+  const kept: LuckyServiceLoginLog[] = [];
+  for (const item of sorted) {
+    const pathname =
+      (item.path.split('?')[0] || '/').replace(/\/+$/, '') || '/';
+    const key = `${item.host}|${item.ip}|${pathname}|${item.success ? 'ok' : 'fail'}`;
+    const prev = lastKept.get(key);
+    if (
+      prev !== undefined &&
+      item.timestampMs - prev < SERVICE_LOGIN_DEDUPE_WINDOW_MS
+    )
+      continue;
+    lastKept.set(key, item.timestampMs);
+    kept.push(item);
+  }
+  return kept.sort((a, b) => b.timestampMs - a.timestampMs);
+}
+
+/**
  * 登录 Lucky 并拉取 WAF 攻击日志 + 管理后台登录日志。
  * 同时用于「保存配置前验证连接」与挂件数据刷新。
  */
@@ -508,6 +627,35 @@ export async function fetchLuckyWafSnapshot(
   );
   const loginLogs = allLoginLogs.slice(0, MAX_LOGIN_LOGS);
 
+  // 各反代子规则的访问日志流，用来识别服务登录（如 tr.chrun.top:19630）
+  const serviceStreams = streams.filter((item) =>
+    item.stream.startsWith('webservice_rule:'),
+  );
+  const serviceResults = await Promise.all(
+    serviceStreams.map(async (item) => {
+      try {
+        const query = await luckyApiGet<QueryResponse>(
+          baseUrl,
+          `/api/logscenter/query?stream=${encodeURIComponent(item.stream)}&limit=${SERVICE_ACCESS_LOG_LIMIT_PER_STREAM}`,
+          config,
+        );
+        return (query.logs ?? []).flatMap((log) => {
+          const parsed = parseServiceLoginLog(log, item.displayName ?? '');
+          return parsed ? [parsed] : [];
+        });
+      } catch {
+        // 单个服务流读取失败不影响其它服务
+        return [];
+      }
+    }),
+  );
+  const allServiceLogins = dedupeServiceLoginLogs(serviceResults.flat());
+  const serviceLoginLogs = allServiceLogins.slice(0, MAX_SERVICE_LOGIN_LOGS);
+  const serviceLoginSuccess = allServiceLogins.filter(
+    (item) => item.success,
+  ).length;
+  const serviceLoginFailed = allServiceLogins.length - serviceLoginSuccess;
+
   const loginSuccess = allLoginLogs.filter((item) => item.success).length;
   const loginFailed = allLoginLogs.length - loginSuccess;
   const wafBlocked = allWafLogs.filter(
@@ -517,11 +665,14 @@ export async function fetchLuckyWafSnapshot(
   return {
     wafLogs,
     loginLogs,
+    serviceLoginLogs,
     stats: {
       wafTotal: allWafLogs.length,
       wafBlocked,
       loginSuccess,
       loginFailed,
+      serviceLoginSuccess,
+      serviceLoginFailed,
       lastBlockAt: wafLogs[0]?.time ?? null,
     },
     fetchedAt: new Date().toISOString(),

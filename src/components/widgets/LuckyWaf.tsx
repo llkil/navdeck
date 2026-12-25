@@ -24,6 +24,7 @@ import {
 import {
   formatLuckyWafCategory,
   type LuckyLoginLog,
+  type LuckyServiceLoginLog,
   type LuckyWafLog,
   type LuckyWafSnapshot,
 } from '@/lib/lucky-waf';
@@ -229,12 +230,68 @@ function LoginRow({
   );
 }
 
+function ServiceLoginRow({
+  item,
+  vpnCidrs,
+}: {
+  item: LuckyServiceLoginLog;
+  vpnCidrs?: string;
+}) {
+  return (
+    <li className="min-w-0 rounded-control px-1.5 py-1 transition-colors hover:bg-overlay-hover">
+      <div className="flex min-w-0 items-center gap-1.5">
+        <span
+          className={`flex-none rounded-[4px] px-1.5 py-px font-semibold ${
+            item.success
+              ? 'bg-emerald-500/10 text-emerald-600'
+              : 'bg-rose-500/10 text-rose-600'
+          }`}
+          style={{ fontSize: 'calc(0.68rem * var(--widget-fit-scale, 1))' }}
+        >
+          {item.success ? '登录成功' : '登录失败'}
+        </span>
+        <span
+          className="min-w-0 flex-1 truncate font-semibold tabular-nums text-primary"
+          style={{ fontSize: 'calc(0.80rem * var(--widget-fit-scale, 1))' }}
+        >
+          {item.ip}
+        </span>
+        <IpLocationTag ip={item.ip} vpnCidrs={vpnCidrs} />
+        <span
+          className="flex-none tabular-nums text-tertiary"
+          style={{ fontSize: 'calc(0.68rem * var(--widget-fit-scale, 1))' }}
+        >
+          {formatLogTime(item.time, item.timestampMs)}
+        </span>
+      </div>
+      <div
+        className="mt-0.5 flex min-w-0 items-center gap-1.5 text-secondary"
+        style={{ fontSize: 'calc(0.72rem * var(--widget-fit-scale, 1))' }}
+      >
+        <span
+          className="max-w-[62%] flex-none truncate rounded-[3px] bg-cyan-500/10 px-1 font-semibold text-cyan-700"
+          title={`${item.serviceName} · ${item.host}`}
+        >
+          {item.host}
+        </span>
+        <span
+          className="min-w-0 flex-1 truncate"
+          title={`${item.serviceName} · ${item.method} ${item.path} → ${item.statusCode ?? '-'}`}
+        >
+          {item.serviceName !== item.host ? `${item.serviceName} · ` : ''}
+          {item.path}
+        </span>
+      </div>
+    </li>
+  );
+}
+
 /**
  * Lucky WAF 挂件
  *
  * 服务端用管理员账号登录 Lucky 后台读取日志中心：
  * - WAF 拦截：各反代规则 Coraza WAF 流中的结构化拦截记录（攻击类型 / 规则 / IP / 路径）
- * - 登录日志：Lucky 管理后台登录成功与失败记录
+ * - 登录日志：Lucky 管理后台登录记录 + 各反代服务（如 tr.chrun.top:19630）登录记录
  */
 export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
   const compact = size === 'S';
@@ -332,7 +389,29 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
   const snapshot = data?.data ?? null;
   const wafLogs = snapshot?.wafLogs ?? [];
   const loginLogs = snapshot?.loginLogs ?? [];
+  const serviceLoginLogs = snapshot?.serviceLoginLogs ?? [];
   const stats = snapshot?.stats;
+  const loginTimeline = useMemo(() => {
+    const items: Array<
+      | { kind: 'admin'; ts: number; log: LuckyLoginLog }
+      | { kind: 'service'; ts: number; log: LuckyServiceLoginLog }
+    > = [
+      ...loginLogs.map((log) => ({
+        kind: 'admin' as const,
+        ts: log.timestampMs,
+        log,
+      })),
+      ...serviceLoginLogs.map((log) => ({
+        kind: 'service' as const,
+        ts: log.timestampMs,
+        log,
+      })),
+    ];
+    return items.sort((a, b) => b.ts - a.ts);
+  }, [loginLogs, serviceLoginLogs]);
+  const loginTotal = loginLogs.length + serviceLoginLogs.length;
+  const totalLoginFailed =
+    (stats?.loginFailed ?? 0) + (stats?.serviceLoginFailed ?? 0);
   const errorText = error?.message || data?.error;
   const vpnCidrs = data?.config?.vpnCidrs ?? '';
   let serviceHost = '';
@@ -364,9 +443,10 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
             <Text as="h2">连接 Lucky 后台</Text>
             <Text size="sm" color="secondary">
               通过 Lucky 管理员账号登录读取日志中心：WAF 拦截记录来自 Coraza WAF
-              各规则流（包含被攻击的服务域名），登录日志来自 Lucky
-              管理员后台登录记录（Lucky
-              不记录反代服务自身的登录）。账号密码只保存在本机 NavDeck
+              各规则流（包含被攻击的服务域名）；登录日志包含 Lucky
+              管理员后台登录记录，以及各反代服务（如
+              tr.chrun.top:19630）的访问日志中识别出的登录记录——需要在 Lucky
+              对应反代子规则里开启「访问日志」。账号密码只保存在本机 NavDeck
               数据库，用于服务端登录 Lucky。
             </Text>
           </VStack>
@@ -478,7 +558,7 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
               >
                 {compact
                   ? `拦截 ${stats.wafBlocked}`
-                  : `拦截 ${stats.wafBlocked} · 登录失败 ${stats.loginFailed}`}
+                  : `拦截 ${stats.wafBlocked} · 登录失败 ${totalLoginFailed}`}
               </span>
             )}
           </div>
@@ -575,7 +655,7 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
                 type="button"
                 role="tab"
                 aria-selected={tab === 'login'}
-                title="Lucky 仅记录管理员后台登录，反代服务（如 tr.chrun.top）自身的登录不在此日志中"
+                title="Lucky 后台登录与各反代服务（如 tr.chrun.top:19630）的登录记录"
                 onClick={(e) => {
                   e.stopPropagation();
                   setTab('login');
@@ -591,9 +671,7 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
               >
                 <Clock3 size={11} className="flex-none text-cyan-500" />
                 登录日志
-                <span className="tabular-nums text-tertiary">
-                  {loginLogs.length}
-                </span>
+                <span className="tabular-nums text-tertiary">{loginTotal}</span>
               </button>
             </div>
 
@@ -627,7 +705,7 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
                   ))}
                 </ul>
               )
-            ) : loginLogs.length === 0 ? (
+            ) : loginTimeline.length === 0 ? (
               <div className="flex min-h-0 flex-1 items-center justify-center">
                 <span
                   className="text-tertiary"
@@ -635,19 +713,27 @@ export function LuckyWaf({ instanceId, size, inEditMode }: LuckyWafProps) {
                     fontSize: 'calc(0.80rem * var(--widget-fit-scale, 1))',
                   }}
                 >
-                  暂无后台登录记录
+                  暂无登录记录
                 </span>
               </div>
             ) : (
               <ul className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pr-0.5">
-                {loginLogs.map((item) => (
-                  <LoginRow
-                    key={item.id}
-                    item={item}
-                    vpnCidrs={vpnCidrs}
-                    serviceHost={serviceHost}
-                  />
-                ))}
+                {loginTimeline.map((entry) =>
+                  entry.kind === 'admin' ? (
+                    <LoginRow
+                      key={`admin:${entry.log.id}`}
+                      item={entry.log}
+                      vpnCidrs={vpnCidrs}
+                      serviceHost={serviceHost}
+                    />
+                  ) : (
+                    <ServiceLoginRow
+                      key={`service:${entry.log.id}`}
+                      item={entry.log}
+                      vpnCidrs={vpnCidrs}
+                    />
+                  ),
+                )}
               </ul>
             )}
           </>
