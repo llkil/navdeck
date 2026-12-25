@@ -488,7 +488,8 @@ function getWidgetMenuContent(inst: WidgetInstance, cb: WidgetMenuCallbacks) {
       )}
       {(inst.widgetKey === 'weather' ||
         inst.widgetKey === 'rss' ||
-        inst.widgetKey === 'media-library') && (
+        inst.widgetKey === 'media-library' ||
+        inst.widgetKey === 'lucky-waf') && (
         <ContextMenuItem
           icon={<Settings size={14} />}
           label="设置"

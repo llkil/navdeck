@@ -16,16 +16,17 @@ import {
   CloudSun,
   Container,
   Download,
+  Film,
   Gauge,
   HardDrive,
   ListTodo,
   type LucideIcon,
-  Film,
   MemoryStick,
   MonitorCog,
   Network,
   Rss,
   Server,
+  ShieldAlert,
 } from 'lucide-react';
 import { useState } from 'react';
 import useSWR from 'swr';
@@ -109,6 +110,10 @@ const LIBRARY_META: Record<
   'media-library': {
     icon: Film,
     tile: 'bg-purple-500/10 text-purple-500',
+  },
+  'lucky-waf': {
+    icon: ShieldAlert,
+    tile: 'bg-cyan-500/10 text-cyan-500',
   },
   'system-monitor': {
     icon: Gauge,
@@ -212,6 +217,12 @@ const PREVIEW_META: Record<
     value: '128',
     unit: '部影片',
     valueClass: 'text-purple-500',
+  },
+  'lucky-waf': {
+    kicker: 'Lucky WAF',
+    value: '9',
+    unit: '次拦截',
+    valueClass: 'text-cyan-500',
   },
   'system-monitor': {
     kicker: '系统监控',

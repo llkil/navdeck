@@ -21,6 +21,7 @@ import { Countup } from './Countup';
 import { DiskUsage } from './DiskUsage';
 import { DockerContainers } from './DockerContainers';
 import { HostInfo } from './HostInfo';
+import { LuckyWaf } from './LuckyWaf';
 import { MediaLibrary } from './MediaLibrary';
 import { MemoryUsage } from './MemoryUsage';
 import { NasStatus } from './NasStatus';
@@ -109,6 +110,9 @@ export const WIDGET_RENDERERS: Record<
       size={size}
       inEditMode={inEditMode}
     />
+  ),
+  'lucky-waf': ({ instance, size, inEditMode }) => (
+    <LuckyWaf instanceId={instance.id} size={size} inEditMode={inEditMode} />
   ),
   'system-monitor': ({ size, systemStats }) => (
     <SystemMonitor stats={systemStats} size={size} />

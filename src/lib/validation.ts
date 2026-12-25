@@ -633,6 +633,15 @@ export const mediaLibraryWidgetConfigSchema = z.object({
     .optional(),
 });
 
+/** Lucky WAF / 登录日志 widget 配置（服务端用管理员账号登录 Lucky 读取日志中心） */
+export const luckyWafWidgetConfigSchema = z.object({
+  instanceId: z.string().trim().min(1),
+  url: urlSchema,
+  username: z.string().trim().min(1, '请填写 Lucky 管理员账号').max(64),
+  /** 编辑时留空表示沿用已保存的密码 */
+  password: z.string().max(200).optional(),
+});
+
 /** RSS widget 配置 */
 export const rssWidgetConfigSchema = z.object({
   instanceId: z.string().trim().min(1),

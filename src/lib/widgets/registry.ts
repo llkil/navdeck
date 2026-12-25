@@ -69,7 +69,12 @@ export const WIDGET_REGISTRY = {
   },
   'media-library': {
     label: '媒体库',
-    description: '统计 Jellyfin / Emby / MovieClaw 等媒体服务器的影片、剧集与集数',
+    description:
+      '统计 Jellyfin / Emby / MovieClaw 等媒体服务器的影片、剧集与集数',
+  },
+  'lucky-waf': {
+    label: 'Lucky WAF',
+    description: '查看 Lucky Coraza WAF 拦截的攻击记录与后台登录日志',
   },
   'system-monitor': {
     label: '系统监控',
