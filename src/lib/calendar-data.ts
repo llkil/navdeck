@@ -1,4 +1,5 @@
 import { HolidayUtil, Solar } from 'lunar-typescript';
+import type { HolidayYearMap, VacationRange } from '@/lib/calendar-types';
 import { DONGYING_VACATIONS } from '@/lib/dongying-vacations';
 
 export type CalendarTone =
@@ -78,10 +79,16 @@ function shortFestivalName(name: string): string {
   return FESTIVAL_SHORT[name] ?? name.replace(/节$/u, '');
 }
 
+export interface CalendarDataOverrides {
+  holidaysByYear?: Record<string, HolidayYearMap>;
+  vacations?: VacationRange[];
+}
+
 export function getCalendarDayInfo(
   year: number,
   month: number,
   day: number,
+  overrides?: CalendarDataOverrides,
 ): CalendarDayInfo {
   const solar = Solar.fromYmd(year, month, day);
   const lunar = solar.getLunar();
@@ -102,12 +109,22 @@ export function getCalendarDayInfo(
     new Set([...lunarFestivals, ...solarFestivals, ...otherFestivals]),
   );
 
-  const holiday = HolidayUtil.getHoliday(year, month, day);
-  const isAdjustedWorkday = !!holiday && holiday.isWork();
-  const isHolidayOff = !!holiday && !holiday.isWork();
-  const holidayName = holiday ? holiday.getName() : null;
+  // 有远程更新的年份时以远程数据为准（整年完整数据），否则回退 lunar-typescript 内置表
+  const remoteHolidayYear = overrides?.holidaysByYear?.[String(year)];
+  const builtinHoliday = remoteHolidayYear
+    ? null
+    : HolidayUtil.getHoliday(year, month, day);
+  const holiday = remoteHolidayYear
+    ? (remoteHolidayYear[key] ?? null)
+    : builtinHoliday
+      ? { name: builtinHoliday.getName(), isOffDay: !builtinHoliday.isWork() }
+      : null;
+  const isAdjustedWorkday = !!holiday && !holiday.isOffDay;
+  const isHolidayOff = !!holiday && holiday.isOffDay;
+  const holidayName = holiday ? holiday.name : null;
 
-  const vacationRange = DONGYING_VACATIONS.find((v) => {
+  const vacations = overrides?.vacations ?? DONGYING_VACATIONS;
+  const vacationRange = vacations.find((v) => {
     if (v.dates) return v.dates.includes(key);
     if (v.start && v.end) return key >= v.start && key <= v.end;
     return false;

@@ -8,6 +8,8 @@ import {
   type CalendarTone,
   getCalendarDayInfo,
 } from '@/lib/calendar-data';
+import type { CalendarRuntimeData } from '@/lib/calendar-types';
+import { request } from '@/lib/request/request';
 import type { WidgetSize } from '@/types';
 
 const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
@@ -67,6 +69,9 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
   });
   const [today, setToday] = useState<Date | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [runtimeData, setRuntimeData] = useState<CalendarRuntimeData | null>(
+    null,
+  );
 
   useEffect(() => {
     const now = new Date();
@@ -74,6 +79,41 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
     setToday(now);
     setSelectedKey(dateKey(now));
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const controller = new AbortController();
+    const load = () => {
+      request<CalendarRuntimeData>('/api/calendar', {
+        signal: controller.signal,
+      })
+        .then((data) => {
+          if (!cancelled) setRuntimeData(data);
+        })
+        .catch(() => {
+          // 接口不可用时回退内置日历数据
+        });
+    };
+    load();
+    const handleUpdated = () => load();
+    window.addEventListener('navdeck:calendar-updated', handleUpdated);
+    return () => {
+      cancelled = true;
+      controller.abort();
+      window.removeEventListener('navdeck:calendar-updated', handleUpdated);
+    };
+  }, []);
+
+  const overrides = useMemo(
+    () =>
+      runtimeData
+        ? {
+            holidaysByYear: runtimeData.holidaysByYear,
+            vacations: runtimeData.vacations,
+          }
+        : undefined,
+    [runtimeData],
+  );
 
   const cells = useMemo(() => {
     return buildMonthGrid(cursor.getFullYear(), cursor.getMonth()).map(
@@ -85,11 +125,12 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
                 cell.date.getFullYear(),
                 cell.date.getMonth() + 1,
                 cell.date.getDate(),
+                overrides,
               ),
             }
           : null,
     );
-  }, [cursor]);
+  }, [cursor, overrides]);
 
   const todayInfo = useMemo(
     () =>
@@ -98,9 +139,10 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
             today.getFullYear(),
             today.getMonth() + 1,
             today.getDate(),
+            overrides,
           )
         : null,
-    [today],
+    [today, overrides],
   );
 
   const selectedInfo = useMemo(() => {
@@ -161,6 +203,7 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
         if (!cell) {
           return (
             <div
+              // biome-ignore lint/suspicious/noArrayIndexKey: 固定 42 格日历网格占位
               key={`calendar-blank-${index}`}
               aria-hidden="true"
               className="min-h-0"

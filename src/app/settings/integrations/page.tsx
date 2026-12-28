@@ -1,6 +1,11 @@
 import { VStack } from '@astryxdesign/core/VStack';
+import { CalendarSyncSettings } from '@/components/settings/CalendarSyncSettings';
 import { LuckyConfigForm } from '@/components/settings/LuckyConfigForm';
 import { prisma } from '@/lib/db';
+import {
+  getCalendarSettings,
+  getCalendarSyncStatus,
+} from '@/services/calendar';
 import {
   getLegacySyncProvider,
   getLuckyConfig,
@@ -28,6 +33,8 @@ export default async function IntegrationsSettingsPage() {
     categories,
     luckyMissing,
     gatelyMissing,
+    calendarSettings,
+    calendarStatus,
   ] = await Promise.all([
     getLegacySyncProvider(),
     getLuckyConfig('lucky'),
@@ -38,6 +45,8 @@ export default async function IntegrationsSettingsPage() {
     }),
     getMissingLuckyCards('lucky'),
     getMissingLuckyCards('gately'),
+    getCalendarSettings(),
+    getCalendarSyncStatus(),
   ]);
 
   const initialCategories: Category[] = categories.map((c) => ({
@@ -53,6 +62,10 @@ export default async function IntegrationsSettingsPage() {
         initialConfigs={{ lucky, gately }}
         categories={initialCategories}
         initialMissingCards={{ lucky: luckyMissing, gately: gatelyMissing }}
+      />
+      <CalendarSyncSettings
+        initialSettings={calendarSettings}
+        initialStatus={calendarStatus}
       />
     </VStack>
   );

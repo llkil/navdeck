@@ -592,6 +592,16 @@ export function validatePreferenceValue(key: string, value: unknown): boolean {
   return schema.safeParse(value).success;
 }
 
+export const calendarSettingsUpdateSchema = z.strictObject({
+  holidayAutoUpdate: z.boolean().optional(),
+  vacationAutoUpdate: z.boolean().optional(),
+  tavilyApiKey: z.string().trim().max(200).optional(),
+});
+
+export const calendarSyncSchema = z.strictObject({
+  target: z.enum(['all', 'holiday', 'vacation']).optional(),
+});
+
 /** 天气 widget 配置：默认按当前出口 IP 自动定位，也可切换为手动自定义城市 */
 export const weatherWidgetConfigSchema = z
   .object({

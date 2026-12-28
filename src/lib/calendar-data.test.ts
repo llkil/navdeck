@@ -55,12 +55,45 @@ describe('getCalendarDayInfo 万年历信息', () => {
     expect(summer.vacation?.label).toBe('暑假');
     expect(summer.cellLabel).toBe('暑');
 
+    const autumn = getCalendarDayInfo(2026, 11, 12);
+    expect(autumn.vacation?.label).toBe('秋假');
+    expect(autumn.cellLabel).toBe('秋');
+
     const spring = getCalendarDayInfo(2027, 4, 1);
     expect(spring.vacation?.label).toBe('春假');
     expect(spring.cellLabel).toBe('春');
 
     const notSpring = getCalendarDayInfo(2027, 4, 4);
     expect(notSpring.vacation).toBeNull();
+  });
+
+  it('远程自动更新数据可覆盖内置节假日与假期', () => {
+    const holiday = getCalendarDayInfo(2028, 1, 1, {
+      holidaysByYear: {
+        '2028': {
+          '2028-01-01': { name: '元旦', isOffDay: true },
+        },
+      },
+    });
+    expect(holiday.holidayName).toBe('元旦');
+    expect(holiday.isHolidayOff).toBe(true);
+    expect(holiday.cellTone).toBe('holiday');
+
+    const remoteVacation = getCalendarDayInfo(2027, 7, 15, {
+      vacations: [
+        {
+          id: '2027-summer',
+          type: 'summer',
+          label: '暑假',
+          short: '暑',
+          scope: '东营义务教育',
+          start: '2027-07-10',
+          end: '2027-08-31',
+        },
+      ],
+    });
+    expect(remoteVacation.vacation?.label).toBe('暑假');
+    expect(remoteVacation.cellLabel).toBe('暑');
   });
 
   it('二月廿九/三十按农历库正常解析', () => {
