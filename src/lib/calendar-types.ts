@@ -39,7 +39,17 @@ export interface CalendarHolidayCache {
   years: Record<string, CalendarHolidayYearCache>;
 }
 
+export type CalendarLocationMode = 'auto' | 'manual';
+
+export interface CalendarLocationInfo {
+  mode: CalendarLocationMode;
+  city: string;
+  source: 'manual' | 'client-ip' | 'server-ip' | 'legacy' | 'unknown';
+}
+
 export interface CalendarVacationCache {
+  /** 缓存对应的归属地城市（旧数据没有该字段时按东营兼容） */
+  city?: string;
   items: VacationRange[];
   updatedAt: string;
 }
@@ -48,6 +58,10 @@ export interface CalendarSyncSettings {
   holidayAutoUpdate: boolean;
   vacationAutoUpdate: boolean;
   tavilyApiKey: string;
+  /** 寒暑假/春秋假归属地：默认按当前 IP 自动识别，也可手动指定城市 */
+  locationMode: CalendarLocationMode;
+  /** 手动模式下的城市名 */
+  location: string;
 }
 
 export interface CalendarSyncStatus {
@@ -61,11 +75,14 @@ export interface CalendarSyncStatus {
   vacationLastSlot?: string;
   vacationMessage?: string;
   vacationSourceUrl?: string;
+  /** 最近一次寒暑假搜索使用的归属地城市 */
+  vacationLocation?: string;
 }
 
 export interface CalendarRuntimeData {
   holidaysByYear: Record<string, HolidayYearMap>;
   vacations: VacationRange[];
+  location: CalendarLocationInfo;
   status: CalendarSyncStatus;
   updatedAt?: string;
 }

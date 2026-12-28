@@ -596,6 +596,12 @@ export const calendarSettingsUpdateSchema = z.strictObject({
   holidayAutoUpdate: z.boolean().optional(),
   vacationAutoUpdate: z.boolean().optional(),
   tavilyApiKey: z.string().trim().max(200).optional(),
+  locationMode: z.enum(['auto', 'manual']).optional(),
+  location: z.string().trim().max(40, '城市名过长').optional(),
+});
+
+export const calendarLocationReportSchema = z.strictObject({
+  city: z.string().trim().min(1, '城市名不能为空').max(40, '城市名过长'),
 });
 
 export const calendarSyncSchema = z.strictObject({

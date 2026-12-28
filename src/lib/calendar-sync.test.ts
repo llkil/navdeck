@@ -3,9 +3,11 @@ import {
   getLatestVacationSlotKey,
   isSameVacationSchedule,
   mergeVacationRanges,
+  normalizeVacationCity,
   parseHolidayCnYear,
   parseVacationNoticeText,
   parseVacationRangesFromResults,
+  vacationCityLabel,
 } from './calendar-sync';
 
 const NOTICE_2027 = `关于公布2027年中小学寒假和春假时间安排的通知
@@ -91,7 +93,32 @@ describe('calendar-sync', () => {
     expect(autumn?.dates).toEqual(['2026-11-12', '2026-11-13', '2026-11-16']);
   });
 
-  it('从 Tavily 结果中只采纳东营相关通知', () => {
+  it('解析非东营归属地的寒暑假通知', () => {
+    const ranges = parseVacationNoticeText(
+      NOTICE_2026_SUMMER.replaceAll('东营', '青岛'),
+      {
+        defaultYear: 2026,
+        city: '青岛',
+      },
+    );
+    expect(ranges.find((r) => r.id === '2026-winter')).toMatchObject({
+      start: '2026-02-04',
+      end: '2026-03-04',
+      scope: '青岛义务教育',
+    });
+    expect(ranges.find((r) => r.id === '2026-summer')).toMatchObject({
+      scope: '青岛义务教育',
+    });
+  });
+
+  it('归一化城市名并生成搜索城市标签', () => {
+    expect(normalizeVacationCity(' 东营市 ')).toBe('东营');
+    expect(normalizeVacationCity('青岛地区')).toBe('青岛');
+    expect(vacationCityLabel('青岛')).toBe('青岛市');
+    expect(vacationCityLabel('北京市')).toBe('北京市');
+  });
+
+  it('从 Tavily 结果中只采纳当前归属地相关通知', () => {
     const ranges = parseVacationRangesFromResults(
       [
         {
@@ -107,9 +134,34 @@ describe('calendar-sync', () => {
         },
       ],
       2026,
+      '东营',
     );
     expect(ranges.map((r) => r.id)).toEqual(['2026-autumn']);
     expect(ranges[0].sourceUrl).toContain('163.com');
+
+    const qingdaoRanges = parseVacationRangesFromResults(
+      [
+        {
+          title: '东营市公布2026年中小学秋假时间安排',
+          url: 'https://example.com/dongying',
+          content: NOTICE_2026_AUTUMN,
+          rawContent: NOTICE_2026_AUTUMN,
+        },
+        {
+          title: '青岛市教育局公布2026年中小学寒暑假时间安排',
+          url: 'https://example.com/qingdao',
+          content: NOTICE_2026_SUMMER.replaceAll('东营', '青岛'),
+          rawContent: NOTICE_2026_SUMMER.replaceAll('东营', '青岛'),
+        },
+      ],
+      2026,
+      '青岛',
+    );
+    expect(qingdaoRanges.map((r) => r.id)).toEqual([
+      '2026-winter',
+      '2026-summer',
+    ]);
+    expect(qingdaoRanges.every((r) => r.scope === '青岛义务教育')).toBe(true);
   });
 
   it('每月 10 日、20 日调度槽计算', () => {

@@ -4,12 +4,15 @@ import {
   getLatestVacationSlotKey,
   isSameVacationSchedule,
   mergeVacationRanges,
+  normalizeVacationCity,
   parseHolidayCnYear,
   parseVacationRangesFromResults,
+  vacationCityLabel,
 } from '@/lib/calendar-sync';
 import type {
   CalendarHolidayCache,
   CalendarHolidayDay,
+  CalendarLocationInfo,
   CalendarRuntimeData,
   CalendarSyncSettings,
   CalendarSyncStatus,
@@ -20,27 +23,40 @@ import type {
 import { DONGYING_VACATIONS } from '@/lib/dongying-vacations';
 import { getUserPreference, setUserPreference } from '@/lib/preferences';
 import { type TavilySearchResult, tavilySearch } from '@/lib/tavily';
+import { fetchIpLocation } from '@/lib/weather';
 
 const SETTINGS_KEY = 'calendar:settings';
 const HOLIDAY_CACHE_KEY = 'calendar:holiday-cache';
 const VACATION_CACHE_KEY = 'calendar:vacation-cache';
+const DETECTED_LOCATION_KEY = 'calendar:detected-location';
 const STATUS_KEY = 'calendar:sync-status';
 
 const HOLIDAY_FRESH_MS = 30 * 24 * 60 * 60 * 1000;
 const HOLIDAY_FETCH_TIMEOUT_MS = 15_000;
 const CALENDAR_CHECK_INTERVAL_MS = 30 * 60 * 1000;
+const DEFAULT_CITY = '东营';
 
 const DEFAULT_SETTINGS: CalendarSyncSettings = {
   holidayAutoUpdate: true,
   vacationAutoUpdate: true,
   tavilyApiKey: '',
+  locationMode: 'auto',
+  location: '',
 };
 
 const EMPTY_HOLIDAY_CACHE: CalendarHolidayCache = { years: {} };
 const EMPTY_VACATION_CACHE: CalendarVacationCache = {
+  city: '',
   items: [],
   updatedAt: '',
 };
+
+interface DetectedLocation {
+  city: string;
+  updatedAt: string;
+  provider?: string;
+  source?: 'client-ip' | 'server-ip' | 'legacy';
+}
 
 class HolidayNotPublishedError extends Error {}
 
@@ -71,6 +87,14 @@ export async function getCalendarSettings(): Promise<CalendarSyncSettings> {
       typeof stored.tavilyApiKey === 'string'
         ? stored.tavilyApiKey
         : DEFAULT_SETTINGS.tavilyApiKey,
+    locationMode:
+      stored.locationMode === 'manual' || stored.locationMode === 'auto'
+        ? stored.locationMode
+        : DEFAULT_SETTINGS.locationMode,
+    location:
+      typeof stored.location === 'string'
+        ? normalizeVacationCity(stored.location)
+        : DEFAULT_SETTINGS.location,
   };
 }
 
@@ -85,9 +109,135 @@ export async function updateCalendarSettings(
       update.tavilyApiKey !== undefined
         ? update.tavilyApiKey.trim()
         : current.tavilyApiKey,
+    locationMode: update.locationMode ?? current.locationMode,
+    location:
+      update.location !== undefined
+        ? normalizeVacationCity(update.location)
+        : current.location,
   };
   await setUserPreference(SETTINGS_KEY, next);
   return next;
+}
+
+async function getDetectedLocation(): Promise<DetectedLocation | null> {
+  const stored = await getUserPreference<DetectedLocation | null>(
+    DETECTED_LOCATION_KEY,
+    null,
+  );
+  if (stored?.city && normalizeVacationCity(stored.city)) {
+    return {
+      ...stored,
+      city: normalizeVacationCity(stored.city),
+    };
+  }
+  // 旧版本固定东营缓存：升级后自动作为初始归属地，浏览器打开页面后会更新
+  const legacyCache = await getUserPreference<CalendarVacationCache>(
+    VACATION_CACHE_KEY,
+    EMPTY_VACATION_CACHE,
+  );
+  if (Array.isArray(legacyCache.items) && legacyCache.items.length > 0) {
+    return {
+      city: normalizeVacationCity(legacyCache.city) || DEFAULT_CITY,
+      updatedAt: legacyCache.updatedAt || '',
+      provider: 'legacy',
+      source: 'legacy',
+    };
+  }
+  return null;
+}
+
+/** 浏览器端检测到当前 IP 归属地后上报；仅自动模式生效 */
+export async function recordDetectedLocation(cityRaw: string): Promise<{
+  changed: boolean;
+  location: CalendarLocationInfo;
+}> {
+  const city = normalizeVacationCity(cityRaw);
+  if (!city) {
+    return { changed: false, location: await getCalendarLocationInfo() };
+  }
+  const settings = await getCalendarSettings();
+  if (settings.locationMode !== 'auto') {
+    return { changed: false, location: await getCalendarLocationInfo() };
+  }
+  const existing = await getDetectedLocation();
+  if (existing?.city === city && existing.source !== 'legacy') {
+    return { changed: false, location: await getCalendarLocationInfo() };
+  }
+  await setUserPreference(DETECTED_LOCATION_KEY, {
+    city,
+    updatedAt: new Date().toISOString(),
+    provider: 'client-ip',
+    source: 'client-ip',
+  } satisfies DetectedLocation);
+  return {
+    changed: existing?.city !== city || existing.source === 'legacy',
+    location: await getCalendarLocationInfo(),
+  };
+}
+
+export async function getCalendarLocationInfo(): Promise<CalendarLocationInfo> {
+  const [settings, detected, status] = await Promise.all([
+    getCalendarSettings(),
+    getDetectedLocation(),
+    getCalendarSyncStatus(),
+  ]);
+  if (settings.locationMode === 'manual') {
+    const city = normalizeVacationCity(settings.location);
+    return { mode: 'manual', city, source: city ? 'manual' : 'unknown' };
+  }
+  if (detected?.city) {
+    const source =
+      detected.source === 'legacy' || detected.provider === 'legacy'
+        ? 'legacy'
+        : detected.source === 'server-ip' || detected.provider === 'server-ip'
+          ? 'server-ip'
+          : 'client-ip';
+    return { mode: 'auto', city: detected.city, source };
+  }
+  const lastCity = normalizeVacationCity(status.vacationLocation);
+  if (lastCity) {
+    return { mode: 'auto', city: lastCity, source: 'legacy' };
+  }
+  return { mode: 'auto', city: '', source: 'unknown' };
+}
+
+async function resolveVacationCityForSync(
+  now: Date,
+): Promise<CalendarLocationInfo> {
+  const settings = await getCalendarSettings();
+  if (settings.locationMode === 'manual') {
+    const city = normalizeVacationCity(settings.location);
+    if (!city) throw new Error('请先在设置中填写寒暑假归属地城市');
+    return { mode: 'manual', city, source: 'manual' };
+  }
+  let detected = await getDetectedLocation();
+  if (!detected?.city) {
+    try {
+      const ipLocation = await fetchIpLocation();
+      const city = normalizeVacationCity(ipLocation.city);
+      if (city) {
+        detected = {
+          city,
+          updatedAt: now.toISOString(),
+          provider: 'server-ip',
+          source: 'server-ip',
+        };
+        await setUserPreference(DETECTED_LOCATION_KEY, detected);
+      }
+    } catch {
+      // 自动识别失败时由后续判断给出明确提示
+    }
+  }
+  if (detected?.city) {
+    const source =
+      detected.source === 'legacy' || detected.provider === 'legacy'
+        ? 'legacy'
+        : detected.source === 'server-ip' || detected.provider === 'server-ip'
+          ? 'server-ip'
+          : 'client-ip';
+    return { mode: 'auto', city: detected.city, source };
+  }
+  throw new Error('无法识别当前归属地，请在设置中手动填写城市');
 }
 
 export async function getCalendarSyncStatus(): Promise<CalendarSyncStatus> {
@@ -241,13 +391,14 @@ export interface VacationUpdateResult {
   message: string;
   addedIds: string[];
   parsed: VacationRange[];
+  location?: string;
 }
 
-function vacationQuery(year: number): string {
-  return `东营市 ${year}年 中小学 寒假 暑假 春假 秋假 放假 开学 时间安排 通知`;
+function vacationQuery(year: number, city: string): string {
+  return `${vacationCityLabel(city)} ${year}年 中小学 义务教育 寒假 暑假 春假 秋假 放假 开学 时间安排 通知`;
 }
 
-/** 用 Tavily 搜索东营市教育局寒暑假/春秋假通知并解析更新 */
+/** 用 Tavily 搜索当前归属地教育局寒暑假/春秋假通知并解析更新 */
 export async function runVacationUpdate(
   options: { manual?: boolean; now?: Date; slot?: string } = {},
 ): Promise<VacationUpdateResult> {
@@ -257,7 +408,7 @@ export async function runVacationUpdate(
   if (!manual && !config.vacationAutoUpdate) {
     return {
       ok: true,
-      message: '东营寒暑假自动检查已关闭',
+      message: '寒暑假自动检查已关闭',
       addedIds: [],
       parsed: [],
     };
@@ -273,8 +424,24 @@ export async function runVacationUpdate(
     return { ok: false, message, addedIds: [], parsed: [] };
   }
 
+  let location: CalendarLocationInfo;
+  try {
+    location = await resolveVacationCityForSync(now);
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : '无法识别当前归属地';
+    await updateCalendarSyncStatus({
+      vacationLastAttemptAt: now.toISOString(),
+      vacationMessage: message,
+      ...(options.slot ? { vacationLastSlot: options.slot } : {}),
+    });
+    return { ok: false, message, addedIds: [], parsed: [], location: '' };
+  }
+  const city = location.city;
+
   await updateCalendarSyncStatus({
     vacationLastAttemptAt: now.toISOString(),
+    vacationLocation: city,
     ...(options.slot ? { vacationLastSlot: options.slot } : {}),
   });
 
@@ -283,7 +450,7 @@ export async function runVacationUpdate(
   const errors: string[] = [];
   for (const year of years) {
     try {
-      const found = await tavilySearch(apiKey, vacationQuery(year), {
+      const found = await tavilySearch(apiKey, vacationQuery(year, city), {
         maxResults: 8,
         includeRawContent: true,
         searchDepth: 'advanced',
@@ -297,32 +464,38 @@ export async function runVacationUpdate(
   }
 
   if (results.length === 0 && errors.length > 0) {
-    const message = `寒暑假检查失败：${errors[0]}`;
+    const message = `${city}寒暑假检查失败：${errors[0]}`;
     await updateCalendarSyncStatus({ vacationMessage: message });
-    return { ok: false, message, addedIds: [], parsed: [] };
+    return { ok: false, message, addedIds: [], parsed: [], location: city };
   }
 
-  const parsed = parseVacationRangesFromResults(results, now.getFullYear());
+  const parsed = parseVacationRangesFromResults(
+    results,
+    now.getFullYear(),
+    city,
+  );
   const cache = await getUserPreference<CalendarVacationCache>(
     VACATION_CACHE_KEY,
     EMPTY_VACATION_CACHE,
   );
-  const previousItems = Array.isArray(cache.items) ? cache.items : [];
+  const cacheCity = normalizeVacationCity(cache.city) || DEFAULT_CITY;
+  const sameCity = cacheCity === city;
+  const previousItems =
+    sameCity && Array.isArray(cache.items) ? cache.items : [];
   const mergedRemote = mergeVacationRanges(previousItems, parsed);
   const changed =
     JSON.stringify(mergedRemote) !== JSON.stringify(previousItems);
-  if (changed) {
+  if (changed || cache.city !== city) {
     await setUserPreference(VACATION_CACHE_KEY, {
+      city,
       items: mergedRemote,
       updatedAt: now.toISOString(),
     } satisfies CalendarVacationCache);
   }
 
+  const builtin = city === '东营' ? DONGYING_VACATIONS : [];
   const previousById = new Map(
-    mergeVacationRanges(DONGYING_VACATIONS, previousItems).map((item) => [
-      item.id,
-      item,
-    ]),
+    mergeVacationRanges(builtin, previousItems).map((item) => [item.id, item]),
   );
   const added = parsed.filter((item) => !previousById.has(item.id));
   const changedExisting = parsed.filter((item) => {
@@ -332,21 +505,22 @@ export async function runVacationUpdate(
 
   let message: string;
   if (added.length > 0) {
-    message = `发现并添加 ${added.length} 条假期安排：${added
+    message = `发现并添加 ${added.length} 条${city}假期安排：${added
       .map((item) => item.id)
       .join('、')}`;
   } else if (changedExisting.length > 0) {
-    message = `已更新 ${changedExisting.length} 条假期安排`;
+    message = `已更新 ${changedExisting.length} 条${city}假期安排`;
   } else if (errors.length > 0) {
     message = `检查完成，部分搜索失败（${errors[0]}）`;
   } else if (parsed.length > 0) {
-    message = '检查完成，未发现新的寒暑假/春秋假安排';
+    message = `检查完成，未发现${city}新的寒暑假/春秋假安排`;
   } else {
-    message = '检查完成，未发现新的寒暑假/春秋假安排';
+    message = `检查完成，未发现${city}新的寒暑假/春秋假安排`;
   }
 
   const patch: Partial<CalendarSyncStatus> = {
     vacationMessage: message,
+    vacationLocation: city,
   };
   if (errors.length === 0) {
     patch.vacationLastSuccessAt = now.toISOString();
@@ -369,11 +543,12 @@ export async function runVacationUpdate(
     message,
     addedIds: added.map((item) => item.id),
     parsed,
+    location: city,
   };
 }
 
 export async function getCalendarRuntimeData(): Promise<CalendarRuntimeData> {
-  const [holidayCache, vacationCache, status] = await Promise.all([
+  const [holidayCache, vacationCache, status, location] = await Promise.all([
     getUserPreference<CalendarHolidayCache>(
       HOLIDAY_CACHE_KEY,
       EMPTY_HOLIDAY_CACHE,
@@ -383,6 +558,7 @@ export async function getCalendarRuntimeData(): Promise<CalendarRuntimeData> {
       EMPTY_VACATION_CACHE,
     ),
     getCalendarSyncStatus(),
+    getCalendarLocationInfo(),
   ]);
 
   const holidaysByYear: Record<string, HolidayYearMap> = {};
@@ -395,25 +571,28 @@ export async function getCalendarRuntimeData(): Promise<CalendarRuntimeData> {
     holidaysByYear[year] = map;
   }
 
-  const remoteVacations = Array.isArray(vacationCache.items)
-    ? vacationCache.items
-    : [];
-  const builtinById = new Map(
-    DONGYING_VACATIONS.map((item) => [item.id, item]),
-  );
+  const runtimeCity = normalizeVacationCity(location.city);
+  const cacheCity = normalizeVacationCity(vacationCache.city) || DEFAULT_CITY;
+  const cacheMatchesCity = !runtimeCity || cacheCity === runtimeCity;
+  const remoteVacations =
+    cacheMatchesCity && Array.isArray(vacationCache.items)
+      ? vacationCache.items
+      : [];
+  const builtin = runtimeCity === '东营' ? DONGYING_VACATIONS : [];
+  const builtinById = new Map(builtin.map((item) => [item.id, item]));
   const preparedRemote = remoteVacations.map((item) => {
-    const builtin = builtinById.get(item.id);
-    if (builtin && isSameVacationSchedule(builtin, item)) {
+    const builtinItem = builtinById.get(item.id);
+    if (builtinItem && isSameVacationSchedule(builtinItem, item)) {
       // 日期相同则保留内置数据更详细的备注/口径，同时补上更新来源
       return {
-        ...builtin,
+        ...builtinItem,
         ...(item.sourceUrl ? { sourceUrl: item.sourceUrl } : {}),
         ...(item.sourceTitle ? { sourceTitle: item.sourceTitle } : {}),
       };
     }
     return item;
   });
-  const vacations = mergeVacationRanges(DONGYING_VACATIONS, preparedRemote);
+  const vacations = mergeVacationRanges(builtin, preparedRemote);
 
   const updatedTimestamps = [
     vacationCache.updatedAt,
@@ -422,7 +601,7 @@ export async function getCalendarRuntimeData(): Promise<CalendarRuntimeData> {
   const updatedAt =
     updatedTimestamps.length > 0 ? updatedTimestamps.sort().at(-1) : undefined;
 
-  return { holidaysByYear, vacations, status, updatedAt };
+  return { holidaysByYear, vacations, location, status, updatedAt };
 }
 
 export interface CalendarSyncResult {

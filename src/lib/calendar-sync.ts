@@ -15,6 +15,21 @@ export function getHolidaySourceUrls(year: number): string[] {
   return HOLIDAY_CN_MIRRORS.map((base) => `${base}/${year}.json`);
 }
 
+/** 统一归属地城市名：去掉多余空格和「市/地区/盟」后缀 */
+export function normalizeVacationCity(raw?: string): string {
+  return (raw ?? '')
+    .trim()
+    .replace(/\s+/g, '')
+    .replace(/(市|地区|盟)$/u, '');
+}
+
+/** 搜索关键词用的城市显示名，如「东营」→「东营市」 */
+export function vacationCityLabel(raw?: string): string {
+  const city = normalizeVacationCity(raw);
+  if (!city) return '';
+  return /(市|州|盟|区)$/u.test(city) ? city : `${city}市`;
+}
+
 function pad2(value: number): string {
   return String(value).padStart(2, '0');
 }
@@ -199,23 +214,44 @@ function stripOtherHolidayTail(sentence: string): string {
 function inferNoticeYear(
   result: TavilySearchResult,
   fallbackYear: number,
+  cityName: string,
 ): number {
   const titleYear = result.title.match(/(20\d{2})\s*年/);
   if (titleYear) return Number(titleYear[1]);
   const urlYear = result.url.match(/\/art\/(20\d{2})\//);
   if (urlYear) return Number(urlYear[1]);
+  const escapedCity = cityName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const contentYear = result.content.match(
-    /(20\d{2})\s*年(?:东营|全市|中小学)/,
+    new RegExp(`(20\\d{2})\\s*年(?:${escapedCity}|全市|中小学)`),
   );
   if (contentYear) return Number(contentYear[1]);
   return fallbackYear;
 }
 
-function focusDongyingText(text: string): string {
+function focusCityText(text: string, cityName: string): string {
   let focused = text;
-  // 多城市汇总文章：截断到下一个城市的小节标题
-  const cutoff =
-    /\n\s*(?:#{1,4}\s*)?(?:[-*+]\s*)?(?:临沂|潍坊|青岛|济南|淄博|枣庄|烟台|威海|日照|滨州|德州|聊城|济宁|泰安|菏泽)市?(?:\s*[:：]|\s*\n|\s*$)/;
+  // 多城市汇总文章：截断到下一个其他城市的小节标题
+  const otherCities = [
+    '临沂',
+    '潍坊',
+    '青岛',
+    '济南',
+    '淄博',
+    '枣庄',
+    '烟台',
+    '威海',
+    '日照',
+    '滨州',
+    '德州',
+    '聊城',
+    '济宁',
+    '泰安',
+    '菏泽',
+  ].filter((name) => name !== cityName);
+  if (otherCities.length === 0) return focused;
+  const cutoff = new RegExp(
+    `\\n\\s*(?:#{1,4}\\s*)?(?:[-*+]\\s*)?(?:${otherCities.join('|')})市?(?:\\s*[:：]|\\s*\\n|\\s*$)`,
+  );
   const match = cutoff.exec(focused);
   if (match && match.index > 300) {
     focused = focused.slice(0, match.index);
@@ -264,6 +300,7 @@ function parseSeasonRange(
   keyword: '寒假' | '暑假',
   defaultYear: number,
   source: { sourceUrl: string; sourceTitle: string },
+  cityName: string,
 ): VacationRange | null {
   const keyIndex = sentence.indexOf(keyword);
   if (keyIndex < 0) return null;
@@ -340,7 +377,9 @@ function parseSeasonRange(
     type,
     label: meta.label,
     short: meta.short,
-    scope: sentence.includes('义务教育') ? '东营义务教育' : '东营中小学',
+    scope: sentence.includes('义务教育')
+      ? `${cityName}义务教育`
+      : `${cityName}中小学`,
     note: `${startKey} 放假，${shiftDateKey(endKey, 1)} 开学`,
     start: startKey,
     end: endKey,
@@ -353,6 +392,7 @@ function parseDiscreteSeason(
   keyword: '春假' | '秋假',
   defaultYear: number,
   source: { sourceUrl: string; sourceTitle: string },
+  cityName: string,
 ): VacationRange | null {
   const keyIndex = sentence.indexOf(keyword);
   if (keyIndex < 0) return null;
@@ -414,7 +454,9 @@ function parseDiscreteSeason(
     type,
     label: meta.label,
     short: meta.short,
-    scope: sentence.includes('义务教育') ? '东营义务教育' : '东营中小学',
+    scope: sentence.includes('义务教育')
+      ? `${cityName}义务教育`
+      : `${cityName}中小学`,
     note: uniqueKeys.join('、'),
     dates: uniqueKeys,
     ...source,
@@ -425,29 +467,38 @@ export interface VacationNoticeParseOptions {
   defaultYear?: number;
   sourceUrl?: string;
   sourceTitle?: string;
+  /** 归属地城市，如「东营」；用于匹配通知范围和生成假期标识 */
+  city?: string;
 }
 
-/** 从一篇东营市教育局通知/通报正文中解析寒暑假与春秋假安排 */
+/** 从一篇当地教育局通知/通报正文中解析寒暑假与春秋假安排 */
 export function parseVacationNoticeText(
   rawText: string,
   options: VacationNoticeParseOptions = {},
 ): VacationRange[] {
   const defaultYear = options.defaultYear ?? new Date().getFullYear();
+  const cityName = normalizeVacationCity(options.city) || '东营';
   const source = {
     sourceUrl: options.sourceUrl ?? '',
     sourceTitle: options.sourceTitle ?? '',
   };
-  const focused = focusDongyingText(rawText);
+  const focused = focusCityText(rawText, cityName);
   const compulsory = extractCompulsoryText(focused);
   const sentences = splitSentences(compulsory);
   const results = new Map<string, VacationRange>();
   const compulsoryScope = compulsory.includes('义务教育')
-    ? '东营义务教育'
-    : '东营中小学';
+    ? `${cityName}义务教育`
+    : `${cityName}中小学`;
 
   for (const sentence of sentences) {
     for (const keyword of ['寒假', '暑假'] as const) {
-      const parsed = parseSeasonRange(sentence, keyword, defaultYear, source);
+      const parsed = parseSeasonRange(
+        sentence,
+        keyword,
+        defaultYear,
+        source,
+        cityName,
+      );
       if (parsed && !results.has(parsed.id)) {
         results.set(parsed.id, { ...parsed, scope: compulsoryScope });
       }
@@ -458,6 +509,7 @@ export function parseVacationNoticeText(
         keyword,
         defaultYear,
         source,
+        cityName,
       );
       if (parsed && !results.has(parsed.id)) {
         results.set(parsed.id, { ...parsed, scope: compulsoryScope });
@@ -469,17 +521,20 @@ export function parseVacationNoticeText(
 
 const EXCLUDED_TITLE_PATTERN =
   /招聘|教师|咨询|办件|建议|答复|投诉|问政|招生|考试|中考|高考|校历|工作计划|会议/;
-const DONGYING_TITLE_PATTERN = /东营|利津|河口|垦利|广饶/;
 const VACATION_KEYWORD_PATTERN = /寒假|暑假|春假|秋假/;
+const EDUCATION_BUREAU_PATTERN = /教育局|教育体育局|教育和体育局|教体局/;
 
-function isDongyingVacationResult(result: TavilySearchResult): boolean {
+function isVacationResult(
+  result: TavilySearchResult,
+  cityName: string,
+): boolean {
   if (!result.url || !result.title) return false;
-  if (!DONGYING_TITLE_PATTERN.test(result.title)) return false;
+  if (!result.title.includes(cityName)) return false;
   if (EXCLUDED_TITLE_PATTERN.test(result.title)) return false;
   const text = `${result.title}\n${result.content}\n${result.rawContent ?? ''}`;
   return (
-    text.includes('东营') &&
-    text.includes('教育局') &&
+    text.includes(cityName) &&
+    EDUCATION_BUREAU_PATTERN.test(text) &&
     VACATION_KEYWORD_PATTERN.test(text)
   );
 }
@@ -488,7 +543,7 @@ function resultPriority(result: TavilySearchResult): number {
   let score = result.score ?? 0;
   try {
     const host = new URL(result.url).hostname;
-    if (host.endsWith('dongying.gov.cn')) score += 100;
+    if (host.endsWith('gov.cn')) score += 100;
     if (host.endsWith('iqilu.com') || host.endsWith('dzng.com')) score += 20;
   } catch {
     // 忽略非法 URL
@@ -498,13 +553,15 @@ function resultPriority(result: TavilySearchResult): number {
   return score;
 }
 
-/** 从 Tavily 搜索结果中筛选东营官方通知并解析假期 */
+/** 从 Tavily 搜索结果中筛选当地官方通知并解析假期 */
 export function parseVacationRangesFromResults(
   results: TavilySearchResult[],
   fallbackYear = new Date().getFullYear(),
+  city = '东营',
 ): VacationRange[] {
+  const cityName = normalizeVacationCity(city) || '东营';
   const ranked = results
-    .filter(isDongyingVacationResult)
+    .filter((result) => isVacationResult(result, cityName))
     .map((result) => ({ result, priority: resultPriority(result) }))
     .sort((a, b) => b.priority - a.priority);
 
@@ -513,9 +570,10 @@ export function parseVacationRangesFromResults(
     const text = result.rawContent || result.content;
     if (!text) continue;
     const ranges = parseVacationNoticeText(text, {
-      defaultYear: inferNoticeYear(result, fallbackYear),
+      defaultYear: inferNoticeYear(result, fallbackYear, cityName),
       sourceUrl: result.url,
       sourceTitle: result.title,
+      city: cityName,
     });
     for (const range of ranges) {
       if (!byId.has(range.id)) byId.set(range.id, range);

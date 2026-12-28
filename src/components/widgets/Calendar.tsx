@@ -9,6 +9,7 @@ import {
   getCalendarDayInfo,
 } from '@/lib/calendar-data';
 import type { CalendarRuntimeData } from '@/lib/calendar-types';
+import { detectClientIpLocation } from '@/lib/client-ip-location';
 import { request } from '@/lib/request/request';
 import type { WidgetSize } from '@/types';
 
@@ -60,7 +61,7 @@ function eventSummary(info: CalendarDayInfo): string {
   return '';
 }
 
-/** 日历 widget：月历 + 农历 + 节气 + 农历节日 + 法定节假日 + 东营寒暑假 */
+/** 日历 widget：月历 + 农历 + 节气 + 农历节日 + 法定节假日 + 当前归属地寒暑假/春秋假 */
 export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
   const [mounted, setMounted] = useState(false);
   const [cursor, setCursor] = useState(() => {
@@ -101,6 +102,30 @@ export function Calendar({ size = 'M' }: { size?: WidgetSize }) {
       cancelled = true;
       controller.abort();
       window.removeEventListener('navdeck:calendar-updated', handleUpdated);
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void detectClientIpLocation().then(async (location) => {
+      if (cancelled || !location?.city) return;
+      try {
+        const result = await request<{ changed: boolean }>(
+          '/api/calendar/location',
+          {
+            method: 'POST',
+            body: { city: location.city },
+          },
+        );
+        if (!cancelled && result.changed) {
+          window.dispatchEvent(new Event('navdeck:calendar-updated'));
+        }
+      } catch {
+        // 归属地上报失败时沿用服务端缓存
+      }
+    });
+    return () => {
+      cancelled = true;
     };
   }, []);
 
