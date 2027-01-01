@@ -17,6 +17,7 @@ import {
   ArrowUpCircle,
   BookOpenText,
   Check,
+  ChevronRight,
   CircleUserRound,
   Command,
   Ellipsis,
@@ -31,6 +32,7 @@ import {
   Pencil,
   Scaling,
   Settings,
+  SlidersHorizontal,
   Star,
   Sun,
 } from 'lucide-react';
@@ -87,6 +89,8 @@ interface ToolbarAction
   id: string;
   onClick: () => void;
 }
+
+const TOOLBAR_COLLAPSED_KEY = 'navdeck:floating-toolbar-collapsed';
 
 /** ESC 逐层退出画布模式：批量删除 → 编辑模式（统一管理，HomeContent/WidgetBar 不再各自监听 ESC） */
 function useEscapeExitModes(
@@ -175,6 +179,7 @@ export function FloatingToolbar({
   const [iconSizeOpen, setIconSizeOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [batchMode, setBatchMode] = useState(false);
+  const [toolbarCollapsed, setToolbarCollapsed] = useState(false);
   const [simpleMode, setSimpleMode] = useState(cardSimpleMode);
   const [netMode, setNetMode] = useState<NetworkMode>(networkMode);
   const { mode, resolved, setMode } = useTheme();
@@ -185,6 +190,29 @@ export function FloatingToolbar({
     useToolbarUpdate();
   // 批量删除仅作用于主页卡片，设置页不显示入口
   const pathname = usePathname();
+
+  const handleToolbarCollapsedChange = useCallback((next: boolean) => {
+    setToolbarCollapsed(next);
+    try {
+      window.localStorage.setItem(TOOLBAR_COLLAPSED_KEY, next ? '1' : '0');
+    } catch {}
+  }, []);
+
+  // 恢复工具栏上次的收缩状态
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(TOOLBAR_COLLAPSED_KEY) === '1') {
+        setToolbarCollapsed(true);
+      }
+    } catch {}
+  }, []);
+
+  // 进入编辑/批量删除时自动展开，避免找不到完成按钮
+  useEffect(() => {
+    if (editMode || batchMode) {
+      handleToolbarCollapsedChange(false);
+    }
+  }, [editMode, batchMode, handleToolbarCollapsedChange]);
 
   // dispatch 编辑模式变更（同时通知 HomeContent + WidgetBar）
   const dispatchEditModeChange = useCallback((value: boolean) => {
@@ -421,6 +449,8 @@ export function FloatingToolbar({
           ...(updateAction ? [updateAction] : []),
         ]}
         exitAction={exitAction}
+        collapsed={toolbarCollapsed}
+        onCollapsedChange={handleToolbarCollapsedChange}
         onOpenAbout={() => setAboutOpen(true)}
         onOpenAppearance={
           appearance ? () => setAppearanceOpen(true) : undefined
@@ -463,6 +493,8 @@ function ToolbarControls({
   menuActions,
   exitAction,
   iconSize,
+  collapsed,
+  onCollapsedChange,
   ...menuHandlers
 }: {
   withinFrame: boolean;
@@ -470,6 +502,8 @@ function ToolbarControls({
   menuActions: ToolbarAction[];
   exitAction: ToolbarAction | null;
   iconSize?: ToolbarIconSizeConfig;
+  collapsed: boolean;
+  onCollapsedChange: (collapsed: boolean) => void;
   onOpenAbout: () => void;
   onOpenAppearance?: () => void;
 }) {
@@ -479,34 +513,58 @@ function ToolbarControls({
     <HStack
       gap={1}
       align="center"
-      className={`${withinFrame ? 'absolute' : 'fixed'} top-6 right-4 md:right-6 z-chrome rounded-full bg-surface/80 backdrop-blur-md border border-border shadow-float p-1 sm:px-3 sm:py-1`}
+      className={`${withinFrame ? 'absolute' : 'fixed'} top-6 right-4 md:right-6 z-chrome rounded-full bg-surface/80 backdrop-blur-md border border-border shadow-float ${
+        collapsed ? 'p-1' : 'p-1 sm:px-3 sm:py-1'
+      }`}
     >
       <HStack gap={1} align="center" className="max-sm:hidden!">
-        {desktopGroups.map((group, index) => (
-          <Fragment key={group[0].id}>
-            {index > 0 && (
-              <Divider
-                orientation="vertical"
-                className="mx-2 h-5"
-                aria-hidden
-              />
-            )}
-            {group.map(({ id, ...action }) =>
-              iconSize && id === 'icon-size' ? (
-                <IconSizeControl
-                  key={id}
-                  action={action}
-                  initialSize={iconSize.initialSize}
-                  open={iconSize.open}
-                  onOpenChange={iconSize.onOpenChange}
-                />
-              ) : (
-                <IconButton key={id} {...action} />
-              ),
-            )}
-          </Fragment>
-        ))}
-        <ToolbarUserMenu {...menuHandlers} />
+        {collapsed ? (
+          <IconButton
+            label="展开工具栏"
+            icon={<SlidersHorizontal size={16} />}
+            variant="ghost"
+            tooltip="展开工具栏"
+            onClick={() => onCollapsedChange(false)}
+          />
+        ) : (
+          <>
+            {desktopGroups.map((group, index) => (
+              <Fragment key={group[0].id}>
+                {index > 0 && (
+                  <Divider
+                    orientation="vertical"
+                    className="mx-2 h-5"
+                    aria-hidden
+                  />
+                )}
+                {group.map(({ id, ...action }) =>
+                  iconSize && id === 'icon-size' ? (
+                    <IconSizeControl
+                      key={id}
+                      action={action}
+                      initialSize={iconSize.initialSize}
+                      open={iconSize.open}
+                      onOpenChange={iconSize.onOpenChange}
+                    />
+                  ) : (
+                    <IconButton key={id} {...action} />
+                  ),
+                )}
+              </Fragment>
+            ))}
+            <ToolbarUserMenu {...menuHandlers} />
+            <IconButton
+              label="收起工具栏"
+              icon={<ChevronRight size={16} />}
+              variant="ghost"
+              tooltip="收起工具栏"
+              onClick={() => {
+                iconSize?.onOpenChange(false);
+                onCollapsedChange(true);
+              }}
+            />
+          </>
+        )}
       </HStack>
       <HStack gap={1} align="center" className="sm:hidden!">
         {exitAction && (
